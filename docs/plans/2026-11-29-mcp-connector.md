@@ -471,7 +471,16 @@ _Empty until PR 0._
 
 ## 11. Open questions
 
-**Lead:**
+**Lead decisions (lead 2026-11-29):**
+- **L1:** the four audit codes and the entity type `connector_grant`: **OK**.
+- **L2:** if OAuth tokens come out at `aal1`, **admin is blocked**. `app.role()` is not changed.
+- **L3:** the separate-role fallback is **OK** if C5 fails; the spike then reports to the lead before PR 2.
+- **L4:** both dependencies are **OK**, pinned exactly; mcp-handler's age is re-checked when PR 3 is built.
+- **L5:** the error codes: **OK**.
+- **L6:** the call-log purge: **OK**.
+- **L7:** the connector block before the PIN branch: **OK**, with the PIN text byte-for-byte unchanged and pinned by a test.
+
+**Lead questions as asked:**
 - **L1:** the four new venue audit codes and the entity type `connector_grant` (§5.3). OK?
 - **L2:** if C4 shows OAuth tokens are `aal1`: (a) admins cannot use the connector until Supabase carries `aal`, owners only where
   enforcement is off; or (b) `connector_grant` records `aal2` at consent and the hook's connector branch is trusted for 30 days, which needs
