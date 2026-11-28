@@ -106,9 +106,17 @@ async function call(method, path, { token, body, form, apikey = true } = {}) {
 const errOf = (r) => (r.json ? r.json.error_code || r.json.code || r.json.error || "" : "") + (r.json && (r.json.msg || r.json.error_description || r.json.message) ? " · " + String(r.json.msg || r.json.error_description || r.json.message).slice(0, 120) : "");
 
 $("bC2").onclick = async () => {
-  const r = await call("GET", `${base()}/.well-known/oauth-authorization-server/auth/v1`, { apikey: false });
-  log(`C2: GET discovery → ${r.status} in ${r.ms} ms`);
-  if (r.status !== 200) { log(`C2: ${errOf(r)}`); return; }
+  // The forms an MCP client tries for an issuer with a path (RFC 8414 path-insert, OIDC path-insert, OIDC suffix),
+  // plus the RFC 8414 suffix form. Each is recorded; the first 200 with a token endpoint is used.
+  const forms = ["/.well-known/oauth-authorization-server/auth/v1", "/.well-known/openid-configuration/auth/v1",
+    "/auth/v1/.well-known/openid-configuration", "/auth/v1/.well-known/oauth-authorization-server"];
+  let r = null;
+  for (const f of forms) {
+    const x = await call("GET", base() + f, { apikey: false });
+    log(`C2: GET ${f} → ${x.status} in ${x.ms} ms`);
+    if (!r && x.status === 200 && x.json && x.json.token_endpoint) r = x;
+  }
+  if (!r) { log("C2: no discovery form answered"); return; }
   const m = (S.meta = r.json);
   log(`C2: issuer=${m.issuer}`);
   log(`C2: authorization_endpoint=${m.authorization_endpoint}`);
