@@ -64,6 +64,11 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const S = { meta: null, user: null, oauth: null, oldRefresh: null, verifier: null, state: null, round: 0 };
+// Optional prefill from the link's fragment (#ref=…&pk=…&cid=…&ruri=…). The fragment never reaches a server,
+// and only public values go in it (the project ref, the publishable key, a client id, a redirect URI).
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
+  if (["ref", "pk", "cid", "ruri"].includes(k) && $(k)) $(k).value = v;
+}
 const lines = [];
 function log(s) { lines.push(s); $("out").textContent = lines.join("\n"); }
 const base = () => `https://${$("ref").value.trim()}.supabase.co`;
