@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { readConsoleHost } from "@/lib/env";
+import { readConsoleHostOrNone } from "@/lib/platform/console-url";
 import { consolePagePath, hostKind, type HostKind, servedOnHost } from "@/lib/platform/host";
 import { cspForRequest } from "@/lib/security/csp";
 import { createNonce } from "@/lib/security/nonce";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /**
- * Host rules first (plan §3.5): a path the host does not serve answers 404, and every answer on the console host is noindex.
+ * Host rules first (plan §3.5; a bad CONSOLE_HOST counts as no console and is reported, so venue pages stay up): a path the host does not serve answers 404, and every answer on the console host is noindex.
  * A console-host page is rewritten to `/console/<p>` (Q-P11); its CSP is built from the visible path.
  * Then session refresh for every matched request, and the per-request CSP nonce for pages (ADR-028).
  * Next.js reads the nonce from the forwarded request policy; `x-nonce` is for our own root layout.
@@ -14,7 +14,7 @@ import { updateSession } from "@/lib/supabase/proxy";
  * `/api/*` gets no nonce: its static policy comes from next.config.ts.
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
-  const kind = hostKind(request.headers.get("host"), readConsoleHost());
+  const kind = hostKind(request.headers.get("host"), readConsoleHostOrNone());
   const response = servedOnHost(kind, request.nextUrl.pathname)
     ? await render(request, kind)
     : new NextResponse(null, { status: 404 });
