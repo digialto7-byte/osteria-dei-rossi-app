@@ -20,6 +20,25 @@ export function consoleHomeUrl(
  * (incident 2026-11-28): the link is left out and the error is reported loudly, with the reason codes and never the value. Both variables are read
  * so one report names both. The console routes and /api/platform/tenants/[id]/open still refuse a bad value with their own error.
  */
+function reportConfigError(error: ConfigError, what: string): void {
+  console.error(`${what}. ${error.message}`);
+  reportError(error);
+}
+
+/**
+ * CONSOLE_HOST for the proxy, which runs on every request: a bad value means "no console" (undefined, as when unset), so console paths answer 404
+ * on every host and venue pages are served. It is reported with the reason codes, never the value, and never corrected (incident 2026-11-28).
+ */
+export function readConsoleHostOrNone(): string | undefined {
+  try {
+    return readConsoleHost();
+  } catch (error) {
+    if (!(error instanceof ConfigError)) throw error;
+    reportConfigError(error, "CONSOLE_HOST refused, so there is no console");
+    return undefined;
+  }
+}
+
 export function readConsoleLink(): string | null {
   const failed: ConfigError[] = [];
   const attempt = <T>(read: () => T): T | undefined => {
@@ -37,7 +56,6 @@ export function readConsoleLink(): string | null {
   const variables = failed.flatMap((error) => error.variables);
   const reasons = Object.assign({}, ...failed.map((error) => error.reasons));
   const error = new ConfigError(variables, reasons);
-  console.error(`Console link left out. ${error.message}`);
-  reportError(error);
+  reportConfigError(error, "Console link left out");
   return null;
 }

@@ -4,6 +4,8 @@ import { NONCE_PATTERN, nonceFromCsp } from "@/lib/security/nonce";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // SP3 step 16 (plan §3.5): the proxy's host rules. updateSession is mocked: it records the headers it is given and passes on.
+const reportError = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/observability/report", () => ({ reportError }));
 let seen: { headers: Headers | undefined; rewriteTo?: URL; kind?: string }[];
 vi.mock("@/lib/supabase/proxy", () => ({
   updateSession: async (
@@ -30,6 +32,7 @@ const request = (host: string, path: string) =>
 
 beforeEach(() => {
   seen = [];
+  reportError.mockReset();
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("VERCEL_ENV", "production");
   vi.stubEnv("CONSOLE_HOST", CONSOLE);
@@ -91,10 +94,46 @@ describe("proxy host rules: CONSOLE_HOST unset means no console anywhere (Q-P12)
   });
 });
 
-describe("proxy host rules: a bad CONSOLE_HOST fails loudly", () => {
-  it("throws ConfigError rather than guessing", async () => {
-    vi.stubEnv("CONSOLE_HOST", "https://console.example.com");
-    await expect(proxy(request(APP, "/tavoli"))).rejects.toThrow(/CONSOLE_HOST/);
+// re-pinned on purpose (incident 2026-11-28; was: throws). A bad CONSOLE_HOST is "no console" (as when unset), reported loudly with the reason
+// codes and never the value; it must not take the venue pages down.
+describe("proxy host rules: a bad CONSOLE_HOST means no console, and is reported", () => {
+  const BAD = "https://Hidden-Console.example.com/";
+  let logged: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    vi.stubEnv("CONSOLE_HOST", BAD);
+    logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => logged.mockRestore());
+
+  it("serves a venue page", async () => {
+    expect((await proxy(request(APP, "/tavoli"))).status).toBe(200);
+    expect((await proxy(request(APP, "/api/menu"))).status).toBe(200);
+  });
+
+  it.each(["/console", "/console/locali", "/api/platform/tenants"])(
+    "answers 404 for %s on every host",
+    async (path) => {
+      expect((await proxy(request(APP, path))).status).toBe(404);
+      expect((await proxy(request(CONSOLE, path))).status).toBe(404);
+    },
+  );
+
+  it("reports the variable and the reason codes, never the value", async () => {
+    await proxy(request(APP, "/tavoli"));
+    expect(reportError).toHaveBeenCalledTimes(1);
+    const message = (reportError.mock.calls[0]![0] as Error).message;
+    expect(message).toContain("CONSOLE_HOST (uppercase, has_scheme, trailing_slash)");
+    expect(message).not.toContain("Hidden-Console");
+    expect(logged.mock.calls.flat().join(" ")).not.toContain("Hidden-Console");
+    expect(logged).toHaveBeenCalled();
+  });
+
+  it("reports nothing for a valid or an unset CONSOLE_HOST", async () => {
+    vi.stubEnv("CONSOLE_HOST", CONSOLE);
+    await proxy(request(APP, "/tavoli"));
+    vi.stubEnv("CONSOLE_HOST", "");
+    await proxy(request(APP, "/tavoli"));
+    expect(reportError).not.toHaveBeenCalled();
   });
 });
 
