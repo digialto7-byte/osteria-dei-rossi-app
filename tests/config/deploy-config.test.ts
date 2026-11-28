@@ -19,9 +19,10 @@ function tomlValue(toml: string, section: string, key: string): string | undefin
 // skipped to save the free plan's build and Function Storage quota; anything under public/ (.md included) is served, so it always builds. The comparison is with VERCEL_GIT_PREVIOUS_SHA, the last successful
 // deployment of the branch (Vercel exposes it only to the Ignored Build Step; empty on a branch's first deployment), so every commit of a
 // push is seen, not only the tip (code review on #119: HEAD^ missed a code commit followed by a docs commit). Empty variable, or a SHA
-// the clone does not have: non-zero, so Vercel builds.
+// the clone does not have: non-zero, so Vercel builds. A redeploy of the commit already deployed (VERCEL_GIT_PREVIOUS_SHA = HEAD) builds too:
+// it is how a changed environment variable reaches the app (2026-11-28: three redeploys after an env change were skipped).
 const IGNORE_COMMAND =
-  'test -n "$VERCEL_GIT_PREVIOUS_SHA" && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- public && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- . \':(exclude)docs\' \':(exclude)*.md\'';
+  'test -n "$VERCEL_GIT_PREVIOUS_SHA" && test "$VERCEL_GIT_PREVIOUS_SHA" != "$(git rev-parse HEAD)" && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- public && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- . \':(exclude)docs\' \':(exclude)*.md\'';
 
 describe("vercel.json", () => {
   const config = JSON.parse(read("vercel.json")) as Record<string, unknown>;
@@ -143,6 +144,13 @@ describe("vercel.json", () => {
         commit(dir, ["docs/plan.md"]);
         expect(ignoreExit(dir, "")).not.toBe(0);
         expect(ignoreExit(dir, undefined)).not.toBe(0);
+      });
+    });
+
+    it("builds (non-zero) on a redeploy of the commit already deployed, so a changed environment variable reaches the app", () => {
+      inScratch(({ dir }) => {
+        commit(dir, ["docs/plan.md"]);
+        expect(ignoreExit(dir, git(dir, "rev-parse", "HEAD"))).not.toBe(0);
       });
     });
 
