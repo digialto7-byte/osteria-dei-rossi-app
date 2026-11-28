@@ -1,0 +1,62 @@
+# ADR-050 — The Claude connector (MCP): Supabase OAuth, a grant per person and client, read-only enforced in Postgres
+
+- **Status:** proposed
+- **Date:** 2026-11-28 · **Decided by:** founder for scope (2026-11-28: after SP3, before SP4/SP5; read-only; owner and admin; bookings as
+  counts only; a per-tenant switch, off by default); design by the MCP planner, for the lead's approval.
+- **Plan:** `docs/plans/2026-11-29-mcp-connector.md`. Migrations `20261208101300`–`101700`; pgTAP `448`–`453`.
+- **Builds on:** ADR-003 (tenant_id, RLS, roles in Postgres), ADR-010 (PIN accounts), ADR-029 (30-day sessions), ADR-036 (second factor),
+  ADR-037 (one identity, modes set by the hook), ADR-038 (memberships), ADR-039 (entitlements, SP5).
+
+## Context
+- The founder wants owners and admins to ask Claude about their venue from their own Claude account (custom connector, Claude Max
+  included). The connector must use the person's own Costì login, carry tenant and role so that RLS applies, never use the secret key
+  (`CLAUDE.md` rule 2), audit every call and rate-limit per tenant.
+- MCP (2025-11-25) treats the server as an OAuth 2.1 resource server with a separate authorisation server, PKCE S256, Protected Resource
+  Metadata (RFC 9728) and audience-bound tokens.
+- Supabase Auth now has an OAuth 2.1 server (beta). Its access tokens are **ordinary Supabase JWTs** (`aud: authenticated`, plus
+  `client_id`). They pass through our access-token hook, and they are **valid on PostgREST, Storage, Realtime and Auth directly**, not only
+  on our MCP route.
+
+## Decision
+1. **Supabase Auth is the authorisation server.** One pre-registered public client for Claude (PKCE, no secret). Dynamic registration is
+   off. Consent is our page `/oauth/consent`, at `aal2`.
+2. **The tenant comes from a grant, not the session.** `public.connector_grant (auth_id, client_id, tenant_id, granted_at, expires_at =
+   +30 days, revoked_at)` is written by `connector_grant` on the consent page. A new hook block, placed before the PIN branch and run only for
+   events with a `client_id`, gives `tenant_id`, `app_role` and `connector: true` from the newest valid grant, only for an active e-mail
+   membership with a role in `app.connector_roles()` (`owner`, `admin`) and only while the switch is on. It never falls through to the PIN,
+   console or SP2 branches, whose text is unchanged.
+3. **Read-only, enforced in Postgres.** A PostgREST pre-request function (`app.pre_request`) runs every connector request in a read-only
+   transaction and accepts only a path whitelist generated from the tool registry. The one exception is `connector_call_begin`, which
+   checks the switch, the grant, the role and the rate limits, and writes the call log. Storage, Realtime and the personal-data and staff
+   tables refuse connector tokens with restrictive policies. `withApi` refuses connector tokens on every `/api` route. The MCP route
+   accepts only tokens with our issuer, our client id and the `connector` claim.
+4. **No new data logic.** Each MCP tool calls the same `src/server/*` service as its `/api` route, through a bearer-token client with the
+   publishable key. Its output passes the route's schema, then a whitelist projection and a string sanitiser. Tool descriptions are static.
+5. **The switch** is the append-only `public.tenant_connector_event`, read only through `app.connector_enabled(tenant)`, which SP5
+   redefines as "feature `connector` enabled **and** the venue's own switch on".
+6. **Transport:** stateless Streamable HTTP in one Vercel function (`mcp-handler` 2.4.0, `@modelcontextprotocol/server` 2.4.0, exact
+   pins).
+
+## Alternatives
+- **Our own authorisation server in a route:** it needs the JWT signing secret, or a stored refresh token of the user, to reach Postgres as
+  the user. That breaks rule 2 and adds a credential store. Rejected.
+- **Use the secret key and filter in the route:** it bypasses RLS and breaks rule 2. Rejected.
+- **Trust the MCP route to be the only reader:** the token is valid on the Data API, so a stolen token could write. Rejected in favour of
+  Postgres guards.
+- **A separate Postgres role for connector tokens** (as `platform_staff`): stronger isolation, but every read policy and grant would need a
+  copy. Kept as the fallback if the pre-request hook is not allowed on hosted (plan L3).
+- **Dynamic client registration on:** Claude's "automatic" option would work without pasting an id, but anyone could register clients
+  shown on our consent page. Deferred (founder F1).
+- **Tenant by `select_tenant` on the OAuth session:** the session does not exist at consent time. Rejected.
+
+## Consequences
+- Every PostgREST request pays one jsonb read in the pre-request function (measured in PR 2).
+- The hook gains a block and a stripped claim; its md5 pin and branch guard move.
+- We depend on a Supabase beta feature. The PR 0 spike (plan §2.3, C1–C9) must pass before any code. A failing C6 (Auth endpoints change
+  sign-in data with an OAuth token) stops the plan.
+- Revocation and the switch act on the next call. An access token stays syntactically valid for up to 1 h, but it can no longer do
+  anything.
+- Data sent to the venue's own Claude account falls under the venue's terms with Anthropic; the DPA and privacy notice must say so (plan
+  F4).
+- Revisit when: Supabase supports RFC 8707 `resource` or CIMD; chef/waiter access is wanted; write tools are proposed (a new ADR); SP5
+  lands.
