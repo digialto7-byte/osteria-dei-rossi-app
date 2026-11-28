@@ -204,7 +204,9 @@ select is((select count(*)::int from public.reservation where tenant_id = '11111
 select is((select count(*)::int from public.reservation_contact where email = 'cliente.demo@example.com'), 1, 'its contact');
 select is((select count(*)::int from public.reservation_email where kind = 'received' and status = 'queued'), 1, 'and one queued received e-mail');
 select is((select count(*)::int from app.reservation_throttle where tenant_id = '11111111-1111-4111-8111-111111111111'), 3, 'the throttle holds the IP, e-mail and phone hashes');
-select is((select count(*)::int from app.reservation_throttle where key_hash ~ '203|cliente|0000'), 0, 'and none of them is a raw value');
+-- Shape, not substrings: the hash is keyed by the day, so a substring of the raw values ('203', '0000') turns up in a hex digest by chance on some dates (the phone digest of 2026-11-29 contains '203').
+-- A raw IP, e-mail or phone can never be 64 lowercase hex characters.
+select is((select count(*)::int from app.reservation_throttle where tenant_id = '11111111-1111-4111-8111-111111111111' and key_hash !~ '^[0-9a-f]{64}$'), 0, 'and none of them is a raw value');
 select is(pg_temp.req('osteria-demo-a', '{"time": "22:15"}', '203.0.113.8'), 'P0001 slot_unavailable {"reason": "seating"}', 'a slot rule is the same as in A3: 22:15 is outside the booking times');
 -- Review of PR2: a null or blank p_ip would switch the per-IP daily limit off without a word (AT-R8); the wrapper refuses it after the gate.
 select is(pg_temp.req('osteria-demo-a', '{}', '  '), 'P0001 request_invalid {"reason": "ip"}', 'a blank p_ip is refused, so the per-IP limit can never be skipped');
