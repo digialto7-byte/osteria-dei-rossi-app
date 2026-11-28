@@ -77,3 +77,59 @@ describe("the signed-in layout and the page", () => {
     );
   });
 });
+
+// Incident 2026-11-28: a bad APP_ORIGIN made readAppOrigin() throw inside this layout and every owner page answered 500.
+describe("the signed-in layout and the console link", () => {
+  const LINK = "Torna alla console";
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("shows the link to an admin when CONSOLE_HOST and APP_ORIGIN are valid", async () => {
+    role = "admin";
+    vi.stubEnv("CONSOLE_HOST", "console.example.com");
+    vi.stubEnv("APP_ORIGIN", "https://app.example.com");
+    renderPage();
+    const links = await screen.findAllByRole("link", { name: LINK });
+    expect(links[0]!.getAttribute("href")).toBe("https://console.example.com/");
+  });
+
+  it("renders the page without the link, and reports the reason codes, when APP_ORIGIN is invalid", async () => {
+    role = "admin";
+    vi.stubEnv("CONSOLE_HOST", "console.example.com");
+    vi.stubEnv("APP_ORIGIN", "https://Secret-Venue.example.com/\n");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderPage();
+    await screen.findByRole("heading", { name: "Pagina" });
+    await screen.findByRole("navigation", { name: "Sezioni" });
+    expect(screen.queryByRole("link", { name: LINK })).toBeNull();
+    const text = logged.mock.calls.flat().join(" ");
+    expect(text).toContain("APP_ORIGIN");
+    expect(text).toContain("uppercase");
+    expect(text).toContain("trailing_slash");
+    expect(text).not.toContain("Secret-Venue");
+    logged.mockRestore();
+  });
+
+  it("renders the page without the link when CONSOLE_HOST is invalid", async () => {
+    role = "admin";
+    vi.stubEnv("CONSOLE_HOST", "https://console.example.com");
+    vi.stubEnv("APP_ORIGIN", "https://app.example.com");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderPage();
+    await screen.findByRole("heading", { name: "Pagina" });
+    expect(screen.queryByRole("link", { name: LINK })).toBeNull();
+    expect(logged.mock.calls.flat().join(" ")).toContain("has_scheme");
+    logged.mockRestore();
+  });
+
+  it("reports both variables when both are invalid", async () => {
+    vi.stubEnv("CONSOLE_HOST", "Console.example.com");
+    vi.stubEnv("APP_ORIGIN", "app.example.com");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderPage();
+    await screen.findByRole("heading", { name: "Pagina" });
+    const text = logged.mock.calls.flat().join(" ");
+    expect(text).toContain("CONSOLE_HOST");
+    expect(text).toContain("APP_ORIGIN");
+    logged.mockRestore();
+  });
+});

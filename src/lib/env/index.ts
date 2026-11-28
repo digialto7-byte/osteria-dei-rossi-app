@@ -6,8 +6,22 @@ export const MIN_CRON_SECRET_CHARS = 32;
 
 /** Raised when the process environment is missing or has an invalid variable. */
 export class ConfigError extends Error {
-  constructor(public readonly variables: string[]) {
-    super(`Invalid or missing environment variables: ${variables.join(", ")}`);
+  /**
+   * @param variables the names of the missing or invalid variables
+   * @param reasons per variable, the reason codes of an invalid value (see `originReasons`); never the value or a part of it
+   */
+  constructor(
+    public readonly variables: string[],
+    public readonly reasons: Readonly<Record<string, readonly string[]>> = {},
+  ) {
+    super(
+      `Invalid or missing environment variables: ${variables
+        .map((name) => {
+          const codes = reasons[name];
+          return codes && codes.length > 0 ? `${name} (${codes.join(", ")})` : name;
+        })
+        .join(", ")}`,
+    );
     this.name = "ConfigError";
   }
 }
@@ -32,9 +46,15 @@ const serverSchema = publicSchema.extend({
 function parse<T extends z.ZodType>(schema: T, source: Source): z.infer<T> {
   const result = schema.safeParse(source);
   if (!result.success) {
-    // Only variable names go into the error; values may be secrets.
+    // Only variable names and reason codes go into the error; values may be secrets.
     const names = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
-    throw new ConfigError(names);
+    const reasons: Record<string, string[]> = {};
+    for (const name of names) {
+      const value = source[name];
+      const diagnose = Object.hasOwn(DIAGNOSERS, name) ? DIAGNOSERS[name] : undefined;
+      if (diagnose && typeof value === "string" && value !== "") reasons[name] = diagnose(value);
+    }
+    throw new ConfigError(names, reasons);
   }
   return result.data;
 }
@@ -260,6 +280,81 @@ export function readMailEnv(source: Source = processSource()): MailEnv {
     mailpitUrl: parsed.MAILPIT_URL?.replace(/\/+$/, ""),
   };
 }
+
+// Why an origin-style value was refused, as codes. The value is never quoted: it may be a secret by mistake, and the point of a code is that
+// the person fixing it in the Vercel console can see the flaw (an invisible newline, a capital) the dashboard hides. Nothing here corrects a value.
+const WHITESPACE_EDGE = /^[ \t\r\n]+|[ \t\r\n]+$/g;
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Z}]/u;
+const QUOTES = /["'`]/;
+const SCHEME = /^([a-z][a-z0-9+.-]*):\/\//i;
+
+/** The codes every origin-style value shares; `rest` is the value with the quotes and invisible characters removed, for the checks after them. */
+function commonReasons(raw: string): { codes: string[]; rest: string } {
+  const codes: string[] = [];
+  if (raw !== raw.trim()) codes.push("leading_or_trailing_whitespace");
+  // An ASCII blank or newline at an edge is the whitespace code above; any other invisible character, or one inside the value, is this one.
+  if (INVISIBLE.test(raw.replace(WHITESPACE_EDGE, ""))) codes.push("invisible_character");
+  if (QUOTES.test(raw)) codes.push("quotes_or_backticks");
+  const rest = raw.replace(/[\p{Cc}\p{Cf}\p{Z}"'`]/gu, "");
+  if (rest !== rest.toLowerCase()) codes.push("uppercase");
+  return { codes, rest };
+}
+
+/** Reason codes for a refused APP_ORIGIN (or APP_PUBLIC_ORIGIN). Never returns an empty list. */
+export function originReasons(raw: string): string[] {
+  const { codes, rest } = commonReasons(raw);
+  const scheme = SCHEME.exec(rest)?.[1]?.toLowerCase();
+  if (scheme !== "http" && scheme !== "https") {
+    codes.push("not_http_scheme");
+  } else {
+    const url = URL.parse(rest);
+    if (url === null) {
+      codes.push("unparseable");
+    } else {
+      if (url.username !== "" || url.password !== "") codes.push("has_credentials");
+      if (url.search !== "" || url.hash !== "" || url.pathname !== "/") codes.push("has_path");
+      else if (rest.endsWith("/")) codes.push("trailing_slash");
+      else if (/[?#]/.test(rest)) codes.push("has_path");
+    }
+  }
+  return codes.length > 0 ? codes : ["unparseable"];
+}
+
+/** Reason codes for a refused CONSOLE_HOST. Never returns an empty list. */
+export function hostReasons(raw: string): string[] {
+  const { codes, rest } = commonReasons(raw);
+  let host = rest.replace(SCHEME, () => {
+    codes.push("has_scheme");
+    return "";
+  });
+  const cut = host.search(/[/?#]/);
+  if (cut !== -1) {
+    codes.push(host.slice(cut) === "/" ? "trailing_slash" : "has_path");
+    host = host.slice(0, cut);
+  }
+  if (host.includes("@")) {
+    codes.push("has_credentials");
+    host = host.slice(host.lastIndexOf("@") + 1);
+  }
+  const colon = host.lastIndexOf(":");
+  if (colon !== -1) {
+    const port = host.slice(colon + 1);
+    const valid =
+      /^[1-9]\d*$/.test(port) && Number(port) <= 65535 && port !== "80" && port !== "443";
+    if (!valid) codes.push("invalid_port");
+    host = host.slice(0, colon);
+  }
+  if (!new RegExp(`^${HOST_LABEL}(?:\\.${HOST_LABEL})*$`).test(host.toLowerCase())) {
+    codes.push("unparseable");
+  }
+  return codes.length > 0 ? codes : ["unparseable"];
+}
+
+const DIAGNOSERS: Record<string, (raw: string) => string[]> = {
+  APP_ORIGIN: originReasons,
+  APP_PUBLIC_ORIGIN: originReasons,
+  CONSOLE_HOST: hostReasons,
+};
 
 // The console's two settings (SP3, plan §3.5). Neither is a secret. Read by the proxy and the console routes only, so never part of serverSchema.
 const HOST_LABEL = "[a-z0-9](?:[a-z0-9-]*[a-z0-9])?";
