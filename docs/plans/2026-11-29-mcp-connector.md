@@ -23,7 +23,10 @@ with their **own Costì login** (password and code). On our consent page they pi
    only while the venue's switch is on and the role is `owner` or `admin`.
 3. **Read-only is enforced in Postgres, not by trust.** The same token also works on the Data API (PostgREST), Storage, Realtime and Auth
    directly. So:
-   - a PostgREST **pre-request** function puts every connector request in a read-only transaction and accepts only a whitelist of paths;
+   - a token counts as a connector token if it has the hook's `connector` claim **or** any `client_id` (fail closed);
+   - a PostgREST **pre-request** function re-checks the grant and the switch, accepts only a list of paths, and puts every connector request
+     in a read-only transaction;
+   - every table no tool reads is denied by default, and the definer reads of personal data refuse connector tokens;
    - Storage and Realtime policies refuse connector tokens;
    - every tool call first runs `connector_call_begin`, which checks the switch, the grant and the role, applies the rate limits and writes
      the call log, all in one transaction.
@@ -37,7 +40,7 @@ with their **own Costì login** (password and code). On our consent page they pi
 
 **Scope:** 5 migrations (`20261208101300`–`101700`, after `main`'s newest `20261208101200_console_session_purge.sql`); pgTAP **448–453**;
 two new dependencies; one MCP route and two metadata routes; one consent page; one Impostazioni section; four new venue audit codes (L1);
-three new error codes; one new cron job (call-log purge). **No secret key**, no new secret value. One new public env var name
+four new error codes; no new cron job (the call-log purge joins `auth-purge`). **No secret key**, no new secret value. One new public env var name
 (`CONNECTOR_OAUTH_CLIENT_ID`).
 
 ---
@@ -85,10 +88,10 @@ owner's own role and RLS, with nothing written and nothing outside that venue.
 | Client registration | **One pre-registered public client** "Claude", created by the lead in the Supabase dashboard (OAuth Server › Clients), with redirect URIs `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`, no secret, PKCE required. Its id goes in `CONNECTOR_OAUTH_CLIENT_ID` (not a secret) and is typed by the user in Claude's "OAuth client" field. **DCR stays off** (F1): with DCR on, anyone could register a client whose name shows up on our consent page. |
 | Audience binding (MCP MUST) | Supabase does not bind `resource`. Our `verifyToken` accepts only tokens with `iss` = our issuer, `aud` = `authenticated`, **`client_id` = `CONNECTOR_OAUTH_CLIENT_ID`**, and a `connector` claim set by the hook (§2.4). A browser session token (no `client_id`) is refused on `/api/mcp`. A connector token is refused on every `/api/*` route (`withApi`, step 9). |
 | PKCE | S256, enforced by Supabase (C2 confirms the metadata lists `code_challenge_methods_supported`). |
-| Consent screen | `/oauth/consent?authorization_id=…` in the app, Italian. It asks for the normal sign-in (password, then code: `aal2`) and keeps `next`. It shows the client name, **what Claude may read** and **what it never sees**, and a venue chooser listing only memberships with role `owner`/`admin` where the switch is on. «Consenti» calls `POST /api/connector/grants`, which runs `connector_grant` and then `approveAuthorization`. «Rifiuta» calls `denyAuthorization`. With no eligible venue, only «Rifiuta» is shown, with the reason (switch off / role). |
+| Consent screen | `/oauth/consent?authorization_id=…` in the app, Italian. It asks for the normal sign-in (password, then code: `aal2`) and keeps `next`. It shows the client name, **what Claude may read** and **what it never sees**, and a venue chooser listing only memberships with role `owner`/`admin` where the switch is on. The page reads only `GET /api/connector/consent?authorization_id=` (`{ authenticated: true }`, works for a multi-venue login with no tenant claim). That route calls `getAuthorizationDetails` **server-side** with the cookie session, and the SECURITY DEFINER `connector_eligible_tenants()` (aal2; the caller's own active memberships only; role `owner`/`admin`; switch on; per venue the reason when not eligible). «Consenti» calls `POST /api/connector/grants`, which runs `connector_grant` and then `approveAuthorization` server-side. «Rifiuta» calls `POST /api/connector/consent/deny`, which runs `denyAuthorization` server-side. The browser makes no Supabase call (rule 6). With no eligible venue, only «Rifiuta» is shown, with the reason. |
 | Tenant choice (multi-membership) | **The grant, not the session**: `app.session_tenant` is keyed by session id, and the OAuth session does not exist yet at consent time. `public.connector_grant (auth_id, client_id, tenant_id, …)`; the newest unrevoked grant per `(auth_id, client_id)` wins. SP2's `select_tenant` and E1–E4 do not apply to connector tokens. One venue per Claude connection (F6); switching venue = disconnect and reconnect in Claude. |
 | Token lifetime | Access token: the project's `jwt_expiry` (3600 s). Refresh: Supabase rotation. **Grant lifetime: 30 days from consent** (F2), matching the 30-day session cap of ADR-029. After that, every call answers 401 with `WWW-Authenticate`, and Claude starts the sign-in again. |
-| Revocation | Three ways. Each takes effect **on the next call**, because `connector_call_begin` re-checks in Postgres every time and does not wait for the token to expire. (a) The person revokes their own connection in Impostazioni: `connector_revoke` plus Supabase `revokeGrant`, which kills the refresh tokens. (b) The owner or admin revokes anyone's grant in that venue: `connector_revoke`. (c) The switch goes off. Deactivating the membership or changing its role also ends access (the hook and `connector_call_begin` re-read `app_user`). |
+| Revocation | Three ways. Each takes effect **on the next request**, on `/api/mcp` and on the Data API directly: `connector_call_begin` and the pre-request grant check (§5.1, step 0) re-check in Postgres every time, without waiting for the token to expire. (a) The person revokes their own connection in Impostazioni: `connector_revoke` plus Supabase `revokeGrant`, which kills the refresh tokens. (b) The owner or admin revokes anyone's grant in that venue: `connector_revoke`. (c) The switch goes off. Deactivating the membership or changing its role also ends access (the hook and `connector_call_begin` re-read `app_user`). |
 | Second factor | Admin always needs `aal2`; owners need it where enforcement is on. Whether an OAuth-issued token carries `aal2` after an `aal2` consent is **C4**. If not, see L2. |
 
 ### 2.3 PR 0 spike on hosted staging (C1–C9, lead or founder steps; results recorded in this file §10)
@@ -97,21 +100,35 @@ owner's own role and RLS, with nothing written and nothing outside that venue.
 |---|---|---|---|
 | C1 | OAuth server can be enabled with the authorisation path `https://<app host>/oauth/consent` and a pre-registered public client | yes | stop; report to the lead |
 | C2 | Discovery metadata lists `code_challenge_methods_supported: [S256]`, a token endpoint that accepts form bodies, and answers within 10 s from outside | yes | stop |
-| C3 | Hook event of an OAuth token: where `client_id` is (top level or `claims`), whether `claims.session_id` is set, `authentication_method` value on issue and on refresh | recorded | the hook branch reads what is there |
+| C3 | Hook event of an OAuth token, **on issue and on refresh**: where `client_id` is (top level or `claims`), whether `claims.session_id` is set, the `authentication_method` value; and whether the issued JWT itself carries `client_id` | `client_id` present in the event **and** in the JWT on both issue and refresh | **stop**: without it a refreshed OAuth token would fall through to E1–E4 as a full owner token (review finding 1) |
 | C4 | `aal` of an OAuth token after consent at `aal2` | `aal2` | L2 |
 | C5 | `alter role authenticator set pgrst.db_pre_request = 'app.pre_request'` is allowed on hosted, and `set_config('transaction_read_only','on',true)` inside it refuses an insert (25006) | yes | L3 fallback: a Postgres role swap in the hook (§4.2 V-B) |
 | C6 | With an OAuth token: `PUT /auth/v1/user` (e-mail, password, data), `/auth/v1/factors` (enrol, unenrol), `/auth/v1/logout`, `/auth/v1/oauth/grants` | refused, or harmless and listed | stop: any change of sign-in data through a connector token is a blocker (§4.1 R1) |
-| C7 | When a grant exists, does Supabase skip our consent page on re-authorise? | recorded | if skipped, a renewed grant cannot be recorded: `connector_call_begin` then answers `connector_grant_expired` → `/oauth/consent` must be reached by a new authorisation; we call `revokeGrant` at expiry (step 17) |
+| C7 | When a grant exists, does Supabase skip our consent page on re-authorise? | recorded | either way the renewal works without the consent page: Impostazioni › «Rinnova» (`connector_grant_renew`, the person's own browser session at `aal2`, step 17). The expired-grant error text tells the person to renew there. Nobody calls `revokeGrant` for expiry (it needs the user's session; the Admin API needs the secret key) |
 | C8 | Refresh rotation: an old refresh token answers `invalid_grant` | yes | record; Claude needs it |
 | C9 | The local CLI stack (`supabase` 2.121.0) can run the OAuth server (`[auth.oauth_server]` in `config.toml`) | recorded | the integration test runs against staging in a manual job instead |
 
 ### 2.4 The hook's connector branch (step 6)
 
 It is a new block **before** the PIN branch. A PIN account with an OAuth token must never reach the PIN branch, which would give it PIN
-claims. The PIN branch, the console block and E1–E4 keep their text (pinned by `tests/config/sp3-hook-branches.test.ts`, extended):
+claims. The strip line, the PIN branch, the console block and E1–E4 keep their text. **M11's strip is not changed**: an incoming
+`connector` claim can only restrict a token, never widen it, and `app.is_connector()` keys on `client_id` as well (§5.1).
+
+Guard tests that move on purpose (step 6):
+- `tests/config/sp3-hook-branches.test.ts`: the declarations assertion gains the block's variables; `between()` gets a start offset after
+  the connector block, so it finds the PIN branch's own `return … end if;`.
+- `tests/config/sp2-hook-pin-branch.test.ts`: unchanged (the PIN text is untouched); the builder confirms it stays green.
+- 346: the hook md5.
+
+**Grants (step 6).** GoTrue runs the hook as `supabase_auth_admin`:
+- select on `public.connector_grant` and `public.tenant_connector_event`, one `for select to supabase_auth_admin using (true)` policy
+  each (as `hook_console_mode.sql` lines 8–11 do);
+- execute on `app.connector_enabled` and `app.connector_roles`.
+
+pgTAP 450 runs the branch **under `set local role supabase_auth_admin`**. Run as `postgres`, a missing grant would be swallowed by
+`exception when others` and CI would stay green.
 
 ```
-claims := … - 'tenant_id' - 'app_role' - 'login' - 'session_state' - 'connector';   -- 'connector' joins the strip list
 if <client_id of the event> is not null then                                          -- field from C3
   begin
     select g.tenant_id, u.role into …
@@ -122,10 +139,11 @@ if <client_id of the event> is not null then                                    
        and u.is_active and u.login_method = 'email' and u.role in ('owner','admin')
        and app.connector_enabled(g.tenant_id)
      order by g.granted_at desc limit 1;
-    if found then claims := claims || {tenant_id, app_role, connector: true}
+    if found then claims := claims || {tenant_id, app_role, connector: true, connector_grant: g.id}
     else claims := claims || {connector: true};          -- a connector token, no tenant: every tool answers connector_not_granted
   exception when others then claims := claims || {connector: true};
   end;
+  if claims ->> 'role' = 'platform_staff' then claims := jsonb_set(claims, '{role}', '"authenticated"'); end if;  -- SP3's stale-role reset, here too
   return …;                                              -- never falls through to PIN, console or E1–E4
 end if;
 ```
@@ -176,7 +194,7 @@ tests (§4.3).
 
 | Tool | Input | Output (projected) | Service (= route) | Roles |
 |---|---|---|---|---|
-| `costi_contesto` | none | venue name, business date, time zone, currency, your role, connector status | `src/server/me/output.ts` subset of `/api/me` | owner, admin |
+| `costi_contesto` | none | time zone, locale, currency (from `readTenantSettings`), today's business date (the `business_date_of` RPC that `withBusinessDate` uses), your role (from the verified claims), and the connector state and grant expiry (from `connector_call_begin`'s reply). **No `app_user` read**: `/api/me` reads `app_user` directly in its route, and that table is denied to connector tokens | `readTenantSettings`, `business_date_of`, `connector_call_begin` | owner, admin |
 | `oggi_riepilogo` | none | the dashboard snapshot (sales, covers, food cost %, alerts count) | `dashboardSummary` (`/api/dashboard`) | owner, admin |
 | `kpi_periodo` | `period` as `/api/reports/kpis` | KPIs of the period | `getKpiReport` + `withBusinessDate` | owner, admin |
 | `prenotazioni_coperti` | `date?` (ISO) | **per service: bookings and covers, numbers only** | `getReservationsCovers` (`/api/reservations/covers`) | owner, admin |
@@ -187,7 +205,7 @@ tests (§4.3).
 | `costi_ingredienti` | as `/api/costs/ingredients` | current cost basis per ingredient | its route's service | owner, admin |
 | `fornitori` | `active?` | `id, name, vat_number, payment_terms_days, is_active` (the supplier columns; no contact fields exist) | `listRows(supplierSpec)` | owner, admin |
 | `estratto_fornitore` | `supplier_id` | invoices, payments and balance of one supplier | `/api/suppliers/[id]/statement` service | owner, admin |
-| `fatture` | filters as `/api/invoices`; `id?` for one invoice | header and lines; **no file, no uploader or approver name** | `listInvoices` / `getInvoice` | owner, admin |
+| `fatture` | filters as `/api/invoices`; `id?` for one invoice | the list: `listInvoices`. One invoice: header (`getInvoice`) plus lines (`loadInvoiceReview`, `/api/invoices/[id]/review`). Projected keys, explicitly: id, supplier id and name, number, date, totals, VAT, status, due date; per line: description, quantity, unit, unit price, total, VAT, mapped ingredient. **Dropped:** `originalFilename`, file paths, `extractionError`, any user id or name | `listInvoices`, `getInvoice`, `loadInvoiceReview` | owner, admin |
 | `scadenze` | filters as `/api/payables` | payables with due dates and status | `listPayables` | owner, admin |
 
 Not in v1:
@@ -231,13 +249,17 @@ Storage, Realtime and Auth directly, not only `/api/mcp`.
 
 | Surface | Guard (step) |
 |---|---|
-| PostgREST (tables, RPC, GraphQL) | `app.pre_request()` (step 7), set as `pgrst.db_pre_request`. If `auth.jwt() ->> 'connector' = 'true'`: (1) if `request.path` is `/rpc/connector_call_begin` and the method is POST, allow; (2) else if the path is in `app.connector_paths()` and the method is GET/HEAD, or POST on an `/rpc/` path (supabase-js `rpc()` posts by default), allow, and set the transaction read-only; (3) else raise `connector_forbidden` (42501). **Every** connector transaction except `connector_call_begin` runs with `transaction_read_only = on`, so even a SECURITY DEFINER procedure cannot write. A token without the claim is untouched (one jsonb read). `app.connector_paths()` is generated from the registry and pinned by a test that compares it with what the services actually request (step 12, via a recording fetch). |
+| PostgREST (tables, RPC, GraphQL) | `connector_guard.pre_request()` (step 7), set as `pgrst.db_pre_request`. **Its own schema `connector_guard`**: PostgREST runs the pre-request as the request's role, and `anon` has no usage on `app` (`tenancy_baseline.sql:7`) nor does `platform_staff`. So `connector_guard` gets usage, and that one function gets execute, for `anon`, `authenticated`, `platform_staff` and `service_role`; `app` stays closed. For a non-connector token it returns after one jsonb read. For a connector token (`app.is_connector()`):<br>(0) the grant check: `connector_guard.grant_ok()` (SECURITY DEFINER, one indexed lookup on the `connector_grant` claim) checks that the grant is unrevoked and unexpired, the switch is on, and the membership is active with an allowed role. If not, raise 42501. So **revocation, the switch and a role change act on direct Data API use too**, not only on `/api/mcp` (review finding 5);<br>(1) `POST /rpc/connector_call_begin`: allow;<br>(2) **every other allowed path, `/rpc/` included, must be listed in `app.connector_paths()`** (method + path): GET/HEAD on a listed table path, or POST on a listed `/rpc/` path (supabase-js `rpc()` posts by default). Allow, and set the transaction read-only;<br>(3) anything else: raise `connector_forbidden` (42501).<br>**Every** connector transaction except `connector_call_begin` runs with `transaction_read_only = on`, so even a SECURITY DEFINER procedure cannot write. `app.connector_paths()` is generated from the registry and pinned by a test that compares it with what the services actually request (step 12, via a recording fetch). |
+| SECURITY DEFINER reads of personal data | Restrictive RLS does not bind definer functions, and read-only does not stop reads, so for these the **path list is the first guard**. The second: each definer RPC that returns guest or staff personal data gets `if app.is_connector() then raise … 42501` as its first statement. At least `reservation_detail`, `reservations_day` (`20261124100600_reservation_reads.sql`), the users and devices reads, the audit read, `my_memberships`. Step 7 lists every one by grepping the definer functions that return name, phone, e-mail, PIN, factor or device columns, and pgTAP 452 pins the list. |
 | Storage | Every `storage.objects` policy for bucket `invoices` gains `and not app.is_connector()` (select and insert; the update and delete policies do not exist, and a test pins that). |
-| Realtime | If `realtime.messages` policies exist, they gain `not app.is_connector()`. For postgres_changes, the RLS of each published table gains a restrictive policy `not app.is_connector()` (the list of published tables comes from `pg_publication_tables`, and a pgTAP test re-reads it). |
+| Realtime | Unused today: no publication has tables and no code subscribes. A pgTAP guard (452) fails if `supabase_realtime` gains a table, or `realtime.messages` gains a policy, without a connector decision in the same PR. |
 | Auth | C6 decides. Expected: Supabase refuses OAuth tokens on user and factor management. If it does not, the plan stops (R1). |
-| Guest PII and staff tables (defence in depth) | A restrictive policy `not app.is_connector()` on the reservation contact tables, `app_user` (except the `role` read the hook and helpers need: they run as definer), `venue_device`, `device_enrolment`, `staff_*` PIN tables and `audit_event`. The path whitelist already excludes them; this holds even if the whitelist is wrong. |
+| Tables (deny by default) | The path list names top-level paths, but PostgREST embedding (`/invoice?select=*,app_user(*)`) reaches other tables. So **every `public` table that no tool reads** gets a restrictive policy `as restrictive for all to authenticated using (not app.is_connector())`. That includes the reservation contact tables, `app_user` (the hook and the helpers run as definer, so they are unaffected), `venue_device`, `device_enrolment`, the staff PIN tables and `audit_event`. The list of tables the tools read is `app.connector_tables()`. pgTAP 452 checks that every `public` table is either in that list or has the deny policy, so a new table is denied unless a PR decides otherwise. |
 
-`app.is_connector()` = `coalesce((auth.jwt() ->> 'connector')::boolean, false)`. Stable, SECURITY INVOKER, `search_path = ''`.
+`app.is_connector()` = `coalesce((auth.jwt() ->> 'connector')::boolean, false) or (auth.jwt() ? 'client_id')`. Stable, SECURITY INVOKER,
+`search_path = ''`. Any token Supabase issued for an OAuth client is restricted, even if the hook branch was skipped (fail closed). The
+`withApi` refusal (step 9) uses the same two tests. Granted to `anon`, `authenticated` and `platform_staff` together with
+`connector_guard`, or copied into that schema.
 
 ### 5.2 `public.connector_call_begin(p_tool text) returns jsonb` (step 8)
 
@@ -249,23 +271,31 @@ SECURITY DEFINER, `search_path = ''`, granted to `authenticated` only. In one tr
 4. switch on, else `connector_disabled`;
 5. an active, unexpired grant for `(auth.uid(), client_id, tenant)`, else `connector_grant_expired` or `connector_not_granted`;
 6. the rate limits, under an advisory lock per tenant: **20 calls/minute per grant, 300 calls/hour per tenant, 2,000 per day per tenant**
-   (F3). Over the limit → `rate_limited`, and the refusal is logged too;
+   (F3). Over the limit → `rate_limited`;
 7. insert into `app.connector_call`.
+
+**Refusals are returned as jsonb (`{"ok": false, "code": …}`), never raised**, so the refusal row in the log commits. The route maps the
+code to the MCP error. The per-grant limit counts every call, refusals included. The tenant limits count only `ok` calls. A token holder
+calling `/rpc/connector_call_begin` directly can still use up that tenant's quota. That is accepted and recorded: it denies service only,
+it is visible in the call log, and «Revoca» ends it on the next request (finding 5).
 
 ### 5.3 Call log and audit
 
 - **`app.connector_call`** (schema `app`, like `app.session_tenant`): `id bigint identity`, `tenant_id`, `auth_id`, `grant_id`, `tool`,
   `outcome` (`ok` | `refused:<code>`), `created_at`. Append-only triggers. RLS on; no grant to `anon` or `authenticated`. It is read through
   `connector_calls(p_limit)` (owner and admin of the tenant) for the Impostazioni section ("ultime chiamate"). **No tool inputs are stored**
-  (they can hold free text). It is listed in SP5's non-`public` catalogue test now. It is purged after **13 months** (F5) by the cron job
-  `connector-call-purge`, through an `app.` function that only deletes rows older than the limit. This is a log, not a ledger: the same
-  pattern as `session_tenant_purge` (L6).
-- **New venue audit codes** in `public.audit_event` (L1; lead OK needed). The entity types `tenant` and `connector_grant` join the check:
+  (they can hold free text). It is listed in SP5's non-`public` catalogue test now. It is purged after **13 months** (F5) **inside the existing
+  `auth-purge` job**, as SP3 did in `20261208101200`: no new cron job, and no `job_run_job_check` or `job_health_checks` change. The purge
+  function bypasses the append-only trigger through a transaction-local GUC, as `app.auth_purge` does, and deletes only rows older than
+  the limit. This is a log, not a ledger (L6).
+- **New venue audit codes** in `public.audit_event` (L1; lead OK needed). Entity type `tenant` already exists. Only `connector_grant`
+  joins the check:
   - `tenant.connector_enabled`, `tenant.connector_disabled` (`after {"enabled": bool}`);
   - `connector_grant.created` (`after {"client": "<client name>", "expires_at": …}`);
   - `connector_grant.revoked` (`after {"by": "self" | "owner" | "admin", "reason": "manual"}`).
 - No platform audit code: DigiAlto is not involved. The console's "N codes" pins do not move.
-- **New error codes** (`src/lib/api/errors.ts`): `connector_disabled`, `connector_not_granted`, `connector_grant_expired` (L5).
+- **New error codes** (`src/lib/api/errors.ts`): `connector_disabled`, `connector_not_granted`, `connector_grant_expired`,
+  `connector_token` (L5).
 
 ### 5.4 Rate limits elsewhere
 
@@ -282,7 +312,7 @@ SECURITY DEFINER, `search_path = ''`, granted to `authenticated` only. In one tr
 | Storage | `public.tenant_connector_event (id, tenant_id, enabled boolean, created_by app_user, created_at)`. Append-only, RLS (select for owner and admin of the tenant), no direct insert. `app.connector_enabled(tenant uuid)` = the newest row's `enabled`, else **false**. |
 | Who flips it | `public.set_connector_enabled(p_enabled boolean)`: SECURITY DEFINER, `app.role() in ('owner','admin')` (so `aal2` for admin, as today), writes the event and the audit row (`tenant.connector_enabled` or `tenant.connector_disabled`). A no-op flip (same state) writes nothing and returns the state. Turning it off does **not** delete grants: their calls are refused, and turning it back on revives grants that have not expired. |
 | UI | Impostazioni › «Collegamento a Claude»: the switch; the grants list (who, when, expiry, last call; «Revoca»); the last 50 calls; a «Come collegare Claude» help block (§8). It is shown to owner and admin only. Every read goes through `/api/connector/*` JSON (rule 6). |
-| API | `GET /api/connector` (state, grants, calls); `POST /api/connector/switch {enabled}`; `POST /api/connector/grants {authorization_id, tenant_id}` (consent); `POST /api/connector/grants/[id]/revoke`. All `{ roles: ["owner","admin"] }` with strict bodies, except grants POST: `{ authenticated: true }`, because the tenant comes from the body and `connector_grant` checks the membership and role itself. |
+| API | `GET /api/connector` (state, grants, calls); `POST /api/connector/switch {enabled}`; `POST /api/connector/grants/[id]/revoke`; `POST /api/connector/grants/[id]/renew` (own grant only, `connector_grant_renew`, aal2). All `{ roles: ["owner","admin"] }` with strict bodies. The consent routes are `{ authenticated: true }`, because the tenant comes from the body and the SQL checks the membership and role itself: `GET /api/connector/consent`, `POST /api/connector/grants {authorization_id, tenant_id}` and `POST /api/connector/consent/deny {authorization_id}`. |
 | SP5 mapping | SP5 adds `platform.feature` key **`connector`** (kind `module`; tier candidate: all tiers, add-on at the founder's choice). The tenant switch **stays** as the venue's own opt-in: the plan or override says what a venue *may* use, and the switch says what it *wants*. SP5 redefines `app.connector_enabled(t)` = `app.feature_enabled(t,'connector') and <newest event>`. Every caller (hook, `connector_call_begin`, consent) already goes through that one function, so nothing else changes. During `observe` mode a would-be refusal is logged as SP5 says. `withApi({ feature: 'connector' })` is added to the connector routes then. A note goes in the platform plan §4.2 (step 20). |
 
 ---
@@ -294,19 +324,26 @@ SECURITY DEFINER, `search_path = ''`, granted to `authenticated` only. In one tr
   and one audit row; no-op; append-only; cross-tenant.
 - **449 `mcp_grant`**: grant needs an `aal2` session, an active `owner`/`admin` membership and the switch on; revoke by self, by the owner,
   by the admin; chef cannot revoke; 30-day expiry; the cap of 10 per hour; audit rows.
-- **450 `mcp_hook_connector`**:
+- **450 `mcp_hook_connector`** (run as `supabase_auth_admin`):
   - an event with `client_id` gets claims only from a valid grant (owner, admin), with `connector: true`;
   - chef, waiter, inactive, PIN account, switch off, expired, revoked, another tenant's grant: no tenant claim;
-  - an incoming `connector`, `tenant_id` or `app_role` claim is stripped;
+  - an incoming `tenant_id` or `app_role` claim is stripped (M11's strip); a `client_id` token without the `connector` claim is still
+    `app.is_connector()`;
   - **003, 085, 340, 431, 441 §4 and 445 pass unchanged** (events without `client_id`).
 - **451 `mcp_pre_request`**:
   - a connector GET on a listed table path, or a POST on a listed `/rpc/` path, works; an unlisted path, or a POST/PATCH/DELETE on a table
     path, raises 42501;
   - inside an allowed request, an insert through a SECURITY DEFINER procedure (e.g. `set_connector_enabled`) fails with 25006;
-  - a non-connector request is unaffected.
+  - a connector POST to `/rpc/reservation_detail`, `/rpc/reservations_day`, `/rpc/my_memberships`, and to the users and audit RPCs, gets
+    42501;
+  - a revoked or expired grant, the switch off, or a role change: the next direct request gets 42501;
+  - `anon`, `authenticated` without `client_id`, `platform_staff` and `service_role` requests are unaffected.
 - **452 `mcp_guards`**:
   - Storage select and insert are refused for connector tokens;
-  - restrictive policies on the PII and staff tables and on every published table;
+  - every `public` table is in `app.connector_tables()` or has the deny policy; an embed (`/invoice?select=*,app_user(*)`) returns no
+    `app_user` row;
+  - the list of definer reads that refuse connector tokens is pinned;
+  - the Realtime guard (no published table, no `realtime.messages` policy, without a connector decision);
   - the policy count per table is pinned.
 - **453 `mcp_call_begin`**: every refusal code; the rate limits at their edges with a fake clock; refusals logged; no inputs stored; the
   call log is append-only and closed to API roles; the purge deletes only rows older than 13 months; `connector_call` is in the non-`public`
@@ -356,7 +393,7 @@ the Impostazioni section (switch, revoke).
 | AT4 | No connector request can write anything (451). |
 | AT5 | No guest personal data, staff sign-in data or PIN data reaches a tool output or a direct read. |
 | AT6 | Cross-tenant: tenant B's data is never seen from A's grant. |
-| AT7 | Revocation and the switch take effect on the next call. |
+| AT7 | Revocation and the switch take effect on the next request, on `/api/mcp` and on direct Data API use. |
 | AT8 | Every call is logged; the rate limits hold. |
 | AT9 | Each tool's reply equals its route's reply after projection (parity test with fixtures). |
 | AT10 | Tenant #1 golden suites and the cross-tenant suites stay green, with hook tests 003, 085, 340, 431, 441 and 445 unchanged. |
@@ -382,9 +419,9 @@ the Impostazioni section (switch, revoke).
 |---|---|---|---|---|
 | **PR 0** | `docs/mcp-connector-spike` | 1–2 | (1) Lead or founder: enable the OAuth server on staging, the authorisation path, the pre-registered client, DCR off (dashboard only; no code). (2) Run C1–C9 with a throwaway page or `curl`; record the results in §10 of this plan. | C1, C2, C5, C6 pass; L2 and L3 answered |
 | **PR 1** | `feat/mcp-1-switch-grant` | 3–5 | (3) `20261208101300_connector_switch.sql`: event table, `app.connector_enabled`, `set_connector_enabled`, audit codes and entity types; pgTAP 448. (4) `20261208101400_connector_grant.sql`: grant table, `connector_grant`, `connector_revoke`, `connector_grants`, `app.connector_roles()`; pgTAP 449. (5) `/api/connector`, `/switch`, `/grants/[id]/revoke`; the Impostazioni section (switch and grants; help block text from §8; client ID from `CONNECTOR_OAUTH_CLIENT_ID`); i18n it/en; component and route tests. | CI green; review PASS |
-| **PR 2** | `feat/mcp-2-hook-guards` | 6–9 | (6) `20261208101500_hook_connector_branch.sql`; pgTAP 450; the branch guard and the hook md5 re-pinned. (7) `20261208101600_connector_guards.sql`: `app.is_connector`, `app.connector_paths` (initially the 13 tools' paths), `app.pre_request` and the `authenticator` setting with `notify pgrst, 'reload config'`, Storage, Realtime, PII and staff restrictive policies; pgTAP 451, 452. (8) `20261208101700_connector_call.sql`: `app.connector_call`, `connector_call_begin`, `connector_calls`, purge function and the `connector-call-purge` cron job; pgTAP 453. (9) `withApi` refuses connector tokens (403 `connector_token`); the three error codes. | CI green; review PASS; **the lead re-runs C5 on staging after merge** |
+| **PR 2** | `feat/mcp-2-hook-guards` | 6–9 | (6) `20261208101500_hook_connector_branch.sql`; pgTAP 450; the branch guard and the hook md5 re-pinned. (7) `20261208101600_connector_guards.sql`: `app.is_connector`, `app.connector_paths` (initially the 13 tools' paths), schema `connector_guard` with `pre_request` and `grant_ok` (usage and execute for `anon`, `authenticated`, `platform_staff`, `service_role`), the `authenticator` setting with `notify pgrst, 'reload config'`, `app.connector_tables`, the deny-by-default restrictive policies, the `is_connector` refusal in each listed definer read, Storage, the Realtime guard; pgTAP 451, 452; the public booking e2e (`/prenota`) and the console e2e run in this PR (anon and `platform_staff` requests go through the pre-request). (8) `20261208101700_connector_call.sql`: `app.connector_call`, `connector_call_begin`, `connector_calls`, the purge inside `auth-purge`; pgTAP 453. (9) `withApi` refuses connector tokens (`connector` claim or `client_id`; 403 `connector_token`); the four error codes. | CI green; review PASS; **the lead re-runs C5 on staging after merge** |
 | **PR 3** | `feat/mcp-3-server` | 10–14 | (10) The dependencies (exact pins), `npm audit`. (11) `src/lib/supabase/bearer.ts`, `src/server/connector/verify.ts`, the metadata routes. (12) The registry, projections, sanitiser and the guards of §7. (13) `src/app/api/mcp/route.ts` and the 13 tools. (14) Unit and parity tests; an SDK-client smoke test against `next start` with a fake verifier. | CI green; review PASS |
-| **PR 4** | `feat/mcp-4-consent` | 15–20 | (15) `/oauth/consent` page and `POST /api/connector/grants` (sign-in redirect with `next`, chooser, approve and deny). (16) Integration test (§7). (17) Grant expiry: at expiry `connector_call_begin` answers `connector_grant_expired`; on that refusal `/api/mcp` answers 401 with `WWW-Authenticate` (C7 branch). (18) Playwright for consent and Impostazioni. (19) Runbook «Collegamento a Claude (MCP)»: the dashboard settings, the client, §8, the revoke and switch drills, the manual run. (20) A note in the platform plan §4.2 (`connector` row), ADR-050 status, a draft DPA and privacy paragraph for the founder (F4). | CI green; review PASS; then **AT12** on staging by the founder; production only after F4 |
+| **PR 4** | `feat/mcp-4-consent` | 15–20 | (15) `/oauth/consent` page and `POST /api/connector/grants` (sign-in redirect with `next`, chooser, approve and deny). (16) Integration test (§7). (17) Grant expiry and renewal: at expiry `connector_call_begin` answers `connector_grant_expired`; `/api/mcp` answers 401 with `WWW-Authenticate`, and the error text says «rinnova il collegamento in Costì › Impostazioni». `connector_grant_renew` plus «Rinnova» (works whatever C7 shows). A new consent also renews. (18) Playwright for consent and Impostazioni. (19) Runbook «Collegamento a Claude (MCP)»: the dashboard settings, the client, §8, the revoke and switch drills, the manual run. (20) A note in the platform plan §4.2 (`connector` row), ADR-050 status, a draft DPA and privacy paragraph for the founder (F4). | CI green; review PASS; then **AT12** on staging by the founder; production only after F4 |
 
 Each PR: `code-reviewer` one round, the security checklist (auth, personal data, third-party API, secrets), coverage ≥ 80% on new code. The
 founder enables the switch for tenant #1 only after AT12 and F4.
@@ -395,13 +432,36 @@ founder enables the switch for tenant #1 only after AT12 and F4.
 |---|---|---|
 | R1 | An OAuth token can change sign-in data through Auth endpoints | C6 in PR 0; stop rule |
 | R2 | The Supabase OAuth server is beta and may change | pinned behaviour in the integration test; runbook check after Supabase changelog entries; F7 |
-| R3 | A stolen token reads the venue's data until it is revoked | 1 h access token; per-call grant check; revoke and switch act at once; read-only; path whitelist; no PII |
+| R3 | A stolen token reads the listed paths of the venue until it is revoked | 1 h access token; the grant check on every request (MCP and Data API); revoke and switch act at once; read-only; path list; deny by default; no PII |
 | R4 | The pre-request function slows every PostgREST request | one jsonb read for non-connector tokens; the perf script `perf:dashboard` re-run in PR 2 |
 | R5 | Prompt injection through supplier text | §4.4 |
 | R6 | v2 SDK churn | exact pins; V-T1 fallback |
 | R7 | DCR stays off, so Claude's "automatic" option fails | the help block says to paste the client ID; F1 |
 
 ---
+
+## 9.2 Plan review (one `code-reviewer` round, 2026-11-28)
+
+FAIL on eight findings, all applied in this revision:
+1. the connector mark failed open: now `client_id` also counts, and C3 is a stop condition;
+2. the pre-request needed its own schema so `anon` and `platform_staff` can run it;
+3. every `/rpc/` path must be listed, and the definer reads of personal data refuse connector tokens;
+4. the hook's grants for `supabase_auth_admin`, tested under that role;
+5. the grant check also runs on direct Data API use;
+6. the consent routes (server-side `getAuthorizationDetails` and deny, `connector_eligible_tenants`);
+7. `costi_contesto` no longer reads `app_user`;
+8. renewal through Impostazioni, so step 17 does not depend on C7.
+
+Notes taken:
+- M11's strip is left alone, and the moving guard assertions are named;
+- the token-passthrough deviation is recorded in ADR-050;
+- the deny-by-default policy covers embedding;
+- refusals are returned as jsonb, so they are logged;
+- the `fatture` lines service and the projected keys are named;
+- the entity type `tenant` already exists;
+- four error codes, not three;
+- the purge folds into `auth-purge`;
+- Realtime is a guard (unused today).
 
 ## 10. Spike results (PR 0 fills this in)
 

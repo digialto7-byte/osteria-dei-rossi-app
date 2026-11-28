@@ -25,10 +25,13 @@
    events with a `client_id`, gives `tenant_id`, `app_role` and `connector: true` from the newest valid grant, only for an active e-mail
    membership with a role in `app.connector_roles()` (`owner`, `admin`) and only while the switch is on. It never falls through to the PIN,
    console or SP2 branches, whose text is unchanged.
-3. **Read-only, enforced in Postgres.** A PostgREST pre-request function (`app.pre_request`) runs every connector request in a read-only
-   transaction and accepts only a path whitelist generated from the tool registry. The one exception is `connector_call_begin`, which
-   checks the switch, the grant, the role and the rate limits, and writes the call log. Storage, Realtime and the personal-data and staff
-   tables refuse connector tokens with restrictive policies. `withApi` refuses connector tokens on every `/api` route. The MCP route
+3. **Read-only, enforced in Postgres.** A token is a connector token if it has the hook's `connector` claim **or** any `client_id`, so it
+   fails closed. A PostgREST pre-request function (`connector_guard.pre_request`, in its own schema so `anon` and `platform_staff` can run
+   it) does three things on every connector request: it re-checks the grant and the switch, it accepts only a path list (method and path,
+   `/rpc/` included) generated from the tool registry, and it runs the transaction read-only. The one exception is
+   `connector_call_begin`, which checks the switch, the grant, the role and the rate limits, and writes the call log. Every table no tool
+   reads has a deny-by-default restrictive policy. The SECURITY DEFINER reads of personal data refuse connector tokens themselves. Storage
+   refuses them by policy. `withApi` refuses connector tokens on every `/api` route. The MCP route
    accepts only tokens with our issuer, our client id and the `connector` claim.
 4. **No new data logic.** Each MCP tool calls the same `src/server/*` service as its `/api` route, through a bearer-token client with the
    publishable key. Its output passes the route's schema, then a whitelist projection and a string sanitiser. Tool descriptions are static.
@@ -54,8 +57,12 @@
 - The hook gains a block and a stripped claim; its md5 pin and branch guard move.
 - We depend on a Supabase beta feature. The PR 0 spike (plan §2.3, C1–C9) must pass before any code. A failing C6 (Auth endpoints change
   sign-in data with an OAuth token) stops the plan.
-- Revocation and the switch act on the next call. An access token stays syntactically valid for up to 1 h, but it can no longer do
-  anything.
+- Revocation and the switch act on the next request, on `/api/mcp` and on the Data API directly (the pre-request grant check). An access
+  token stays syntactically valid for up to 1 h, but it can no longer read anything.
+- **Deviation from the MCP "no token passthrough" rule, accepted:** the route forwards the client's token to our own Supabase project. The
+  rule targets forwarding to a *different* upstream API. Here the resource server and the data API are one system, the token was issued
+  by our own authorisation server for our own client (`client_id` checked), and Postgres applies the same restrictions whichever door
+  the token uses.
 - Data sent to the venue's own Claude account falls under the venue's terms with Anthropic; the DPA and privacy notice must say so (plan
   F4).
 - Revisit when: Supabase supports RFC 8707 `resource` or CIMD; chef/waiter access is wanted; write tools are proposed (a new ADR); SP5
