@@ -118,6 +118,12 @@ describe("APP_ORIGIN reason codes", () => {
     ['"https://app.example.com"', "quotes_or_backticks"],
     ["'https://app.example.com'", "quotes_or_backticks"],
     ["`https://app.example.com`", "quotes_or_backticks"],
+    ["https://app.example.com:443", "invalid_port"],
+    ["http://app.example.com:80", "invalid_port"],
+    ["https://app.example.com:0443", "invalid_port"],
+    ["http://localhost:03000", "invalid_port"],
+    ["https://app.example.com:", "invalid_port"],
+    ["https://café.example.com", "host_not_canonical"],
     ["https://", "unparseable"],
     ["http://[", "unparseable"],
   ])("%j gives %s", (value, reason) => {
@@ -147,6 +153,11 @@ describe("APP_ORIGIN reason codes", () => {
         expect(everything).not.toContain("example.com");
       }
     }
+  });
+
+  it("uses unparseable only when the URL parser gives up", () => {
+    expect(origin("https://app.example.com:443")).not.toContain("unparseable");
+    expect(origin("https://café.example.com")).not.toContain("unparseable");
   });
 
   it("does not correct the value: a bad one still throws", () => {

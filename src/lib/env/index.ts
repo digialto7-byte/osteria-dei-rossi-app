@@ -300,7 +300,7 @@ function commonReasons(raw: string): { codes: string[]; rest: string } {
   return { codes, rest };
 }
 
-/** Reason codes for a refused APP_ORIGIN (or APP_PUBLIC_ORIGIN). Never returns an empty list. */
+/** Reason codes for a refused APP_ORIGIN. Never returns an empty list. `unparseable` only when `URL.parse` gives null. */
 export function originReasons(raw: string): string[] {
   const { codes, rest } = commonReasons(raw);
   const scheme = SCHEME.exec(rest)?.[1]?.toLowerCase();
@@ -315,6 +315,17 @@ export function originReasons(raw: string): string[] {
       if (url.search !== "" || url.hash !== "" || url.pathname !== "/") codes.push("has_path");
       else if (rest.endsWith("/")) codes.push("trailing_slash");
       else if (/[?#]/.test(rest)) codes.push("has_path");
+      // An explicit port the URL parser would drop (the scheme's default) or that has a leading zero or no digits can never equal `url.origin`.
+      const authority = rest.slice(rest.indexOf("//") + 2).split(/[/?#]/)[0] ?? "";
+      const port = /:(\d*)$/.exec(authority.slice(authority.lastIndexOf("@") + 1))?.[1];
+      if (port !== undefined) {
+        const standard = scheme === "https" ? "443" : "80";
+        if (!/^[1-9]\d*$/.test(port) || port === standard) codes.push("invalid_port");
+      }
+      // Parsed fine and nothing above explains the refusal: the parser rewrote the host (punycode, dots, percent-escapes).
+      if (codes.length === 0 || codes.every((code) => code === "uppercase")) {
+        if (url.origin !== rest && !codes.includes("uppercase")) codes.push("host_not_canonical");
+      }
     }
   }
   return codes.length > 0 ? codes : ["unparseable"];
@@ -352,7 +363,6 @@ export function hostReasons(raw: string): string[] {
 
 const DIAGNOSERS: Record<string, (raw: string) => string[]> = {
   APP_ORIGIN: originReasons,
-  APP_PUBLIC_ORIGIN: originReasons,
   CONSOLE_HOST: hostReasons,
 };
 
