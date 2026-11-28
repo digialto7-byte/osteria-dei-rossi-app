@@ -492,7 +492,16 @@ _Empty until PR 0._
 - **L6:** the call-log purge (a delete of a log table in schema `app`, as `session_tenant_purge`). OK under rule 6, since it is not a ledger?
 - **L7:** the hook's connector block goes **before** the PIN branch (the PIN text is unchanged but moves down). OK?
 
-**Founder:**
+**Founder decisions (founder 2026-11-29, defaults approved):**
+- **F1:** a pre-registered public client; dynamic registration off.
+- **F2:** a grant lasts 30 days.
+- **F3:** 20 calls/min per person; 300/hour and 2,000/day per venue.
+- **F4:** DigiAlto drafts the DPA and privacy text and the founder approves it. Tenant #1 signs an addendum before its switch is turned on.
+- **F5:** the call log is kept 13 months.
+- **F6:** one venue per Claude connection.
+- **F7:** the Supabase beta is OK; the PR 0 spike comes first.
+
+**Founder questions as asked:**
 - **F1:** a pre-registered client and DCR off. The user pastes one client ID in Claude. Recommended: yes.
 - **F2:** a grant lasts 30 days, then Claude asks to sign in again. Recommended: 30.
 - **F3:** rate limits of 20/min per person, 300/hour and 2,000/day per venue. OK?
