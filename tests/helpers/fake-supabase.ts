@@ -17,6 +17,9 @@ export interface FakeClaims {
    * fresh password entry, so existing tests stay signed in; pass `amr: undefined` or `[]` to test a missing list.
    */
   amr?: { method: string; timestamp: number }[];
+  /** MCP connector (plan §5.1): a token issued to an OAuth client carries client_id; the hook's connector branch adds connector: true. */
+  client_id?: string;
+  connector?: unknown;
   /** Assurance level (P2-1). When the key is absent the fake adds `aal2`; `aal: undefined` leaves it out of the claims (a missing claim is aal1). */
   aal?: string;
 }

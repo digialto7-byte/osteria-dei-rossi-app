@@ -3275,6 +3275,7 @@ export const en: Record<MessageKey, string> = {
   "console.notices.markError": "I cannot mark this venue as notified.", // (da approvare)
   "mfa.account.noFactor": "First turn on two-step verification from the console.", // (da approvare)
   // MCP connector PR 1 (docs/plans/2026-11-29-mcp-connector.md §6, §8): Settings › Claude connection.
+  "authError.connector_token": "This access is reserved for Claude: open Costì to use the app.", // (da approvare)
   "connector.settingsLink": "Claude connection ›", // (da approvare)
   "connector.title": "Claude connection", // (da approvare)
   "connector.intro":

@@ -5,7 +5,7 @@
 -- grants for owner and admin. Audit codes connector_grant.created and connector_grant.revoked, entity type connector_grant. Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(56);
+select plan(57);
 
 insert into auth.users (id, email) values
   ('ac000000-0000-4000-8000-000000000011', 'owner-a@example.test'),
@@ -206,7 +206,10 @@ select is(pg_temp.out(format('update public.connector_grant set expires_at = exp
 select is(pg_temp.out(format('update public.connector_grant set revoked_at = null, revoked_by = null where id = %L', (select id from pg_temp.ids where k = 'owner'))),
   'P0001 connector_grant_immutable', 'a revocation is never undone');
 select is(pg_temp.out($$delete from public.connector_grant$$), 'P0001 append_only', 'grants are never deleted');
-select is(pg_temp.out($$truncate public.connector_grant$$), 'P0001 append_only', 'nor truncated');
+select is(pg_temp.out($$truncate public.connector_grant$$), '0A000 cannot truncate a table referenced in a foreign key constraint',
+  'nor truncated: since PR 2 the call log''s foreign key refuses it first');
+select is((select t.tgenabled::text || ' ' || t.tgfoid::regproc::text from pg_trigger t where t.tgrelid = 'public.connector_grant'::regclass and t.tgname = 'connector_grant_no_truncate'),
+  'O app.append_only_truncate', 'and its own truncate guard is still there, enabled, calling app.append_only_truncate');
 select is((select string_agg(r || ':' || p, ',' order by r, p) from unnest(array['anon', 'authenticated', 'service_role']) r,
             unnest(array['select', 'insert', 'update', 'delete', 'truncate']) p where has_table_privilege(r, 'public.connector_grant', p)), null,
   'no API role has any privilege on the table (reads go through connector_grants)');

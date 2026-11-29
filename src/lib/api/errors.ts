@@ -16,6 +16,11 @@ export type ErrorCode =
   | "mfa_factor_required"
   | "notice_not_found"
   | "digialto_not_attached"
+  // MCP connector (plan §5.3, lead L5): the connector's refusals.
+  | "connector_disabled"
+  | "connector_not_granted"
+  | "connector_grant_expired"
+  | "connector_token"
   | "forbidden"
   | "not_found"
   | "rate_limited"
