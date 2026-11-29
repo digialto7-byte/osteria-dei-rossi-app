@@ -31,7 +31,7 @@ describe("docs/guides/fatture-xml.md", () => {
 
   it("names the buttons of the main steps", () => {
     for (const label of [
-      "«Carica PDF, foto o file XML»",
+      "«Carica PDF, foto, XML o ZIP»",
       "«Carica»",
       "«Controlla ora ›»",
       "«Approva fattura»",
