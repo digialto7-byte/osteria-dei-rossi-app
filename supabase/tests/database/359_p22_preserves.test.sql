@@ -121,6 +121,15 @@ insert into p27_objs values
 -- Step 13 (20261208100900_console_session.sql; re-pinned on purpose by SP3, was: not listed): the console mode switches (select_tenant keeps SP2's line).
 insert into p27_objs values
   ('public_fn', 'select_console'), ('public_fn', 'platform_leave_console');
+-- MCP connector (docs/plans/2026-11-29-mcp-connector.md §9), re-pinned on purpose by the MCP connector: its additions since SP3, in a separate insert
+-- placed right after SP3's. Each MCP migration adds its objects here (tables carry their columns, constraints, triggers, policies and indexes).
+-- Step 3 (20261208101300_connector_switch.sql; was: not listed): the switch's event table, its reader and its writer.
+insert into p27_objs values
+  ('table', 'tenant_connector_event'), ('app_fn', 'connector_enabled'), ('public_fn', 'set_connector_enabled');
+-- Step 4 (20261208101400_connector_grant.sql; was: not listed): the grant table, its guard, the three constants and the three procedures.
+insert into p27_objs values
+  ('table', 'connector_grant'), ('app_fn', 'connector_grant_guard'), ('app_fn', 'connector_roles'), ('app_fn', 'connector_grant_days'),
+  ('app_fn', 'connector_grant_hourly_cap'), ('public_fn', 'connector_grant'), ('public_fn', 'connector_revoke'), ('public_fn', 'connector_grants');
 insert into p27_objs values
   ('app_fn', 'invoice_xml_guard'),
   ('public_fn', 'invoice_xml_precheck'), ('public_fn', 'import_xml_invoices'), ('public_fn', 'review_replace_with_xml'),

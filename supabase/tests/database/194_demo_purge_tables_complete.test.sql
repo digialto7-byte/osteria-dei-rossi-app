@@ -13,8 +13,10 @@ select is_empty(
         and c.table_name <> all (app.demo_purge_tables())
         -- SP1 (2026-11-18, ADR-018 note): tenant configuration tables are not operational data; a purge keeps them (pgTAP 193 asserts it) and
         -- begin_demo_data must still accept a tenant that has them. An exact list: a new table is NOT exempt unless it is named here on purpose.
-        and c.table_name not in ('tenant_vat_rate', 'tenant_close_code') $$,
-  'every public table with a tenant_id column is in the purge list, but the tenant configuration tables (exact list: tenant_vat_rate and tenant_close_code)');
+        -- MCP connector PR 1 (steps 3 and 4), on purpose: the connector switch and the consent grants are the venue's settings and consents, not
+        -- operational data; a demo purge keeps them (the grants stay revocable and their audit trail of record is the grant row itself).
+        and c.table_name not in ('tenant_vat_rate', 'tenant_close_code', 'tenant_connector_event', 'connector_grant') $$,
+  'every public table with a tenant_id column is in the purge list, but the tenant configuration tables (exact list: tenant_vat_rate, tenant_close_code, and the MCP connector''s tenant_connector_event and connector_grant)');
 
 select is_empty(
   $$ select n::text from unnest(app.demo_purge_tables()) n

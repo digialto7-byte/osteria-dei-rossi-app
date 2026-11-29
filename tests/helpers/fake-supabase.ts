@@ -156,6 +156,13 @@ export function fakeSupabase(options: FakeOptions = {}) {
       signOut: vi.fn().mockResolvedValue({ error: null }),
       // SP2 S7: POST /api/me/tenant refreshes the session after select_tenant. Tests script getClaims for the claim after it.
       refreshSession: vi.fn(async (): Promise<unknown> => ({ data: { session: {} }, error: null })),
+      // MCP connector PR 1: the Supabase OAuth server client; revoking one's own connection also revokes its Supabase grant (best effort).
+      oauth: {
+        revokeGrant: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({
+          data: {},
+          error: null,
+        })),
+      },
       // P2-1: the Supabase Auth MFA client (enroll, challengeAndVerify, unenroll, listFactors, getAuthenticatorAssuranceLevel). Tests script what they use.
       mfa: {
         enroll: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({

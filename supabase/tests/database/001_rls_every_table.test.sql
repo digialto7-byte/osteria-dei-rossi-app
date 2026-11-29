@@ -38,11 +38,14 @@ select is_empty(
         -- M20: applied_op is the one table with RLS on and NO policy by design (default deny): no API role reads it, only the
         -- apply_op definer does (pgTAP 208 pins the missing policy and the missing grants).
         and t.tablename <> 'applied_op'
+        -- MCP connector PR 1 (step 4): connector_grant has RLS on and no policy yet, on purpose: no API role reads it (pgTAP 449 pins the missing
+        -- grants), only the definer procedures do. PR 2 (step 6) gives the access-token hook its select policy; this exception then goes.
+        and t.tablename <> 'connector_grant'
         and not exists (
           select 1 from pg_policies p
            where p.schemaname = 'public' and p.tablename = t.tablename
         ) $$,
-  'every public table has at least one policy (applied_op, deliberately policy-free, excepted)'
+  'every public table has at least one policy (applied_op, deliberately policy-free, and connector_grant until MCP PR 2, excepted)'
 );
 
 select is_empty(

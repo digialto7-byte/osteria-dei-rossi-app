@@ -410,3 +410,21 @@ export function readConsoleHost(source: Source = processSource()): string | unde
 export function readAppOrigin(source: Source = processSource()): string | undefined {
   return parse(z.object({ APP_ORIGIN: appOrigin }), source).APP_ORIGIN;
 }
+
+/** An OAuth client id as Supabase issues it (a UUID today): letters, digits and `._:-`, at most 200 characters. Not a secret (MCP plan §2.2). */
+const connectorClientId = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z
+    .string()
+    .regex(/^[A-Za-z0-9._:-]{1,200}$/)
+    .optional(),
+);
+
+/**
+ * The pre-registered public OAuth client "Claude" of the MCP connector (docs/plans/2026-11-29-mcp-connector.md §2.2). The owner pastes it into Claude's
+ * "OAuth client" field, so Impostazioni shows it. Unset or blank is undefined; a bad value throws, like the other config readers.
+ */
+export function readConnectorClientId(source: Source = processSource()): string | undefined {
+  return parse(z.object({ CONNECTOR_OAUTH_CLIENT_ID: connectorClientId }), source)
+    .CONNECTOR_OAUTH_CLIENT_ID;
+}

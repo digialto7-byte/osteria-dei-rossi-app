@@ -1,0 +1,213 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// MCP connector guards (docs/plans/2026-11-29-mcp-connector.md §9, ADR-050). Created by PR 1 (steps 3 and 4); every later MCP migration step adds
+// its file and its objects to STEPS on purpose. The rules are SP3's (sp3-preserves): each file creates or replaces only the objects listed for it;
+// none re-creates a gate helper, the PIN login or the access-token hook (PR 2's step 6 lists the hook on purpose), cascades, deletes, truncates, or
+// names an object for cost, margin, price or service; every new public function is on pgTAP 327's exclusion list with its comment and is pinned by
+// an MCP pgTAP file (448–453) for its definer, search_path and grants.
+const MIGRATIONS = join(process.cwd(), "supabase/migrations");
+const PGTAP_DIR = join(process.cwd(), "supabase/tests/database");
+/** The first MCP migration: the connector's files are this one and every later 20261208* file (SP3 ends at 20261208101200). */
+const FIRST = "20261208101300";
+
+type Step = { file: string; tables: string[]; functions: string[]; triggers: string[] };
+const STEPS: Step[] = [
+  {
+    // Step 3: the venue's switch.
+    file: "20261208101300_connector_switch.sql",
+    tables: ["public.tenant_connector_event"],
+    functions: ["app.connector_enabled", "public.set_connector_enabled"],
+    triggers: ["tenant_connector_event_append_only", "tenant_connector_event_no_truncate"],
+  },
+  {
+    // Step 4: the consent grant.
+    file: "20261208101400_connector_grant.sql",
+    tables: ["public.connector_grant"],
+    functions: [
+      "app.connector_roles",
+      "app.connector_grant_days",
+      "app.connector_grant_hourly_cap",
+      "app.connector_grant_guard",
+      "public.connector_grant",
+      "public.connector_revoke",
+      "public.connector_grants",
+    ],
+    triggers: ["connector_grant_guard", "connector_grant_no_delete", "connector_grant_no_truncate"],
+  },
+];
+
+const FORBIDDEN_DEFINITIONS = [
+  "app.tenant_id",
+  "app.role",
+  "app.app_user_id",
+  "app.mfa_needs_aal2",
+  "app.staff_session_open",
+  "app.pin_sign_in_allowed",
+  "app.custom_access_token_hook",
+  "public.pin_login_begin",
+  "public.pin_login_finish",
+  "public.mfa_reset_service_begin",
+];
+
+/** The connector's migration files, sorted. */
+function mcpMigrations(dir: string): string[] {
+  return readdirSync(dir)
+    .filter((f) => f.startsWith("20261208") && f.endsWith(".sql") && f >= FIRST)
+    .sort();
+}
+
+/** The SQL without its `--` comments, so a name mentioned in a comment is not a definition. */
+function sqlWithoutComments(sql: string): string {
+  return sql
+    .split("\n")
+    .map((l) => l.replace(/--.*$/, ""))
+    .join("\n");
+}
+
+/** Names after `create [or replace] <kind>`, lower-cased (qualified for tables and functions, bare for triggers). */
+function created(sql: string, kind: "table" | "function" | "trigger"): string[] {
+  const re = {
+    table:
+      /create\s+(?:unlogged\s+|temp(?:orary)?\s+)?table\s+(?:if\s+not\s+exists\s+)?([a-z_]+\.[a-z_0-9]+)/gi,
+    function: /create\s+(?:or\s+replace\s+)?function\s+([a-z_]+\.[a-z_0-9]+)/gi,
+    trigger: /create\s+(?:or\s+replace\s+)?trigger\s+([a-z_0-9]+)/gi,
+  }[kind];
+  return [...sql.matchAll(re)].map((m) => m[1]!.toLowerCase());
+}
+
+const readSql = (file: string) => sqlWithoutComments(readFileSync(join(MIGRATIONS, file), "utf8"));
+
+type PgtapFile = { file: string; text: string };
+
+/** Problems with the pin of one new public function; empty when 327 lists it with its comment and an MCP pgTAP file pins its properties. */
+function exclusionProblems(name: string, text327: string, files: PgtapFile[]): string[] {
+  const problems: string[] = [];
+  const line = text327.split("\n").find((l) => l.includes(`'${name}'`));
+  if (line === undefined) problems.push(`${name}: not in 327's exclusion list`);
+  else if (
+    !/MCP connector step \d+/.test(line) ||
+    !/re-pinned on purpose by the MCP connector/.test(line)
+  )
+    problems.push(
+      `${name}: its 327 line lacks "MCP connector step <n>" or "re-pinned on purpose by the MCP connector"`,
+    );
+  const pinning = files.filter(
+    (f) =>
+      f.text.includes(name) &&
+      /prosecdef/.test(f.text) &&
+      /search_path/.test(f.text) &&
+      /has_function_privilege/.test(f.text),
+  );
+  if (pinning.length === 0)
+    problems.push(
+      `${name}: no MCP pgTAP file mentions it with prosecdef, search_path and has_function_privilege`,
+    );
+  return problems;
+}
+
+describe("MCP connector migrations", () => {
+  it("are exactly the steps built so far, after SP3's last file", () => {
+    expect(mcpMigrations(MIGRATIONS)).toEqual(STEPS.map((s) => s.file));
+    for (const step of STEPS)
+      expect(step.file.localeCompare("20261208101200_console_session_purge.sql")).toBeGreaterThan(
+        0,
+      );
+  });
+
+  it("self-test: the listing sees a later file and ignores SP3's", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mcp-"));
+    try {
+      writeFileSync(join(dir, "20261208101200_console_session_purge.sql"), "");
+      writeFileSync(join(dir, STEPS[0]!.file), "");
+      writeFileSync(join(dir, "20261208999999_extra.sql"), "");
+      expect(mcpMigrations(dir)).toEqual([STEPS[0]!.file, "20261208999999_extra.sql"]);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  for (const step of STEPS) {
+    describe(step.file, () => {
+      it("creates and replaces only the tables, functions and triggers listed for it", () => {
+        const sql = readSql(step.file);
+        expect(created(sql, "table")).toEqual(step.tables);
+        expect(created(sql, "function")).toEqual(step.functions);
+        expect(created(sql, "trigger")).toEqual(step.triggers);
+      });
+
+      it("never re-creates the gate helpers, the PIN login or the hook", () => {
+        const defined = created(readSql(step.file), "function");
+        for (const name of FORBIDDEN_DEFINITIONS) expect(defined).not.toContain(name);
+      });
+
+      it("never cascades, truncates or deletes", () => {
+        const sql = readSql(step.file);
+        expect(sql).not.toMatch(/\bdrop\b[^;]*\bcascade\b/i);
+        expect(sql).not.toMatch(/^\s*truncate\s/im);
+        expect(sql).not.toMatch(/^\s*delete\s+from\b/im);
+      });
+
+      it("names no object for cost, margin, price or service (naming rule, pgTAP 286)", () => {
+        const sql = readSql(step.file);
+        for (const name of [
+          ...created(sql, "table"),
+          ...created(sql, "function"),
+          ...created(sql, "trigger"),
+        ])
+          expect(name).not.toMatch(/cost|margin|price|service/);
+      });
+
+      it("keeps the extraction model ID out of SQL", () => {
+        expect(readFileSync(join(MIGRATIONS, step.file), "utf8")).not.toMatch(/claude-[a-z]/i);
+      });
+    });
+  }
+});
+
+describe("MCP connector: pgTAP 327's exclusion list", () => {
+  const text327 = readFileSync(join(PGTAP_DIR, "327_p20b_preserves.test.sql"), "utf8");
+  const mcpFiles: PgtapFile[] = readdirSync(PGTAP_DIR)
+    .filter((f) => /^4(4[89]|5[0-3])_mcp_.*\.test\.sql$/.test(f))
+    .map((file) => ({ file, text: readFileSync(join(PGTAP_DIR, file), "utf8") }));
+  const publicFunctions = STEPS.flatMap((step) => step.functions)
+    .filter((fn) => fn.startsWith("public."))
+    .map((fn) => fn.slice("public.".length));
+
+  it("sees the MCP pgTAP files and at least one public function", () => {
+    expect(mcpFiles.map((f) => f.file)).toEqual([
+      "448_mcp_switch.test.sql",
+      "449_mcp_grant.test.sql",
+    ]);
+    expect(publicFunctions.length).toBeGreaterThan(0);
+  });
+
+  for (const name of publicFunctions) {
+    it(`${name} is excluded in 327 with its comment and pinned by an MCP pgTAP file`, () => {
+      expect(exclusionProblems(name, text327, mcpFiles)).toEqual([]);
+    });
+  }
+
+  it("self-test: a name missing from 327, one without its comment and one with no pinning file are each reported", () => {
+    const good: PgtapFile = {
+      file: "450_mcp_x.test.sql",
+      text: "connector_x prosecdef search_path has_function_privilege",
+    };
+    const listed =
+      "  'connector_x' /* MCP connector step 7: re-pinned on purpose by the MCP connector */\n";
+    expect(exclusionProblems("connector_x", listed, [good])).toEqual([]);
+    expect(exclusionProblems("connector_x", "  'other'\n", [good])).toHaveLength(1);
+    expect(
+      exclusionProblems("connector_x", "  'connector_x' /* MCP connector step 7 */\n", [good]),
+    ).toHaveLength(1);
+    expect(exclusionProblems("connector_x", listed, [])).toHaveLength(1);
+    for (const lacking of ["prosecdef", "search_path", "has_function_privilege"])
+      expect(
+        exclusionProblems("connector_x", listed, [
+          { file: "f", text: good.text.replace(lacking, "") },
+        ]),
+      ).toHaveLength(1);
+  });
+});
