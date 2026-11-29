@@ -513,6 +513,30 @@ _Empty until PR 0._
 
 ---
 
+## 12. Sources (2026-11-28)
+
+- MCP authorization 2025-11-25:
+  `https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/main/docs/specification/2025-11-25/basic/authorization.mdx`
+- Claude and MCP 2026-07-28: `https://claude.com/blog/bringing-mcp-2026-07-28-to-claude`
+- Claude connector authentication: `https://claude.com/docs/connectors/building/authentication.md`
+- Building Claude connectors: `https://claude.com/docs/connectors/building.md`
+- Custom connectors help article: `https://support.claude.com/en/articles/11175166`
+- Claude IP addresses: `https://platform.claude.com/docs/en/api/ip-addresses`
+- Supabase OAuth server docs: `https://supabase.com/docs/guides/auth/oauth-server` (getting-started, oauth-flows, mcp-authentication,
+  token-security), read through the Supabase docs search
+- Supabase OAuth 2.1 server changelog: `https://supabase.com/changelog/38022-oauth-2-1-server-capabilities-for-supabase-auth`
+- Supabase redirect URI issue: `https://github.com/supabase/auth/issues/2285`
+- mcp-handler on npm: `https://registry.npmjs.org/mcp-handler`
+- MCP TypeScript server v2 on npm: `https://registry.npmjs.org/@modelcontextprotocol/server/latest`
+- mcp-handler authorization docs: `https://raw.githubusercontent.com/vercel/mcp-handler/main/docs/AUTHORIZATION.md`
+- Vercel Fluid compute limits: `https://vercel.com/changelog/higher-defaults-and-limits-for-vercel-functions-running-fluid-compute`
+- Vercel function usage and pricing: `https://vercel.com/docs/functions/usage-and-pricing`
+
+modelcontextprotocol.io, supabase.com and vercel.com could not be opened directly from this session. The Vercel Hobby maximum duration is
+therefore unconfirmed; we set 60 s, which is within any limit.
+
+---
+
 ## 13. Addendum: two booking tools in v1 (founder 2026-11-29)
 
 The founder added two booking tools to v1 (relayed by the lead, 2026-11-29). Everything above still holds, except the one exception to the
@@ -587,27 +611,3 @@ Rules for `crea_prenotazione`:
 
 - **Founder 2026-11-29 (relayed by the lead):** v1 adds `disponibilita` (read) and `crea_prenotazione` (write, two steps, destructive),
   with one write exception in the guard and a separate write limit. Built in PR 2 (guard, SQL) and PR 3 (tools).
-
----
-
-## 12. Sources (2026-11-28)
-
-- MCP authorization 2025-11-25:
-  `https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/main/docs/specification/2025-11-25/basic/authorization.mdx`
-- Claude and MCP 2026-07-28: `https://claude.com/blog/bringing-mcp-2026-07-28-to-claude`
-- Claude connector authentication: `https://claude.com/docs/connectors/building/authentication.md`
-- Building Claude connectors: `https://claude.com/docs/connectors/building.md`
-- Custom connectors help article: `https://support.claude.com/en/articles/11175166`
-- Claude IP addresses: `https://platform.claude.com/docs/en/api/ip-addresses`
-- Supabase OAuth server docs: `https://supabase.com/docs/guides/auth/oauth-server` (getting-started, oauth-flows, mcp-authentication,
-  token-security), read through the Supabase docs search
-- Supabase OAuth 2.1 server changelog: `https://supabase.com/changelog/38022-oauth-2-1-server-capabilities-for-supabase-auth`
-- Supabase redirect URI issue: `https://github.com/supabase/auth/issues/2285`
-- mcp-handler on npm: `https://registry.npmjs.org/mcp-handler`
-- MCP TypeScript server v2 on npm: `https://registry.npmjs.org/@modelcontextprotocol/server/latest`
-- mcp-handler authorization docs: `https://raw.githubusercontent.com/vercel/mcp-handler/main/docs/AUTHORIZATION.md`
-- Vercel Fluid compute limits: `https://vercel.com/changelog/higher-defaults-and-limits-for-vercel-functions-running-fluid-compute`
-- Vercel function usage and pricing: `https://vercel.com/docs/functions/usage-and-pricing`
-
-modelcontextprotocol.io, supabase.com and vercel.com could not be opened directly from this session. The Vercel Hobby maximum duration is
-therefore unconfirmed; we set 60 s, which is within any limit.
