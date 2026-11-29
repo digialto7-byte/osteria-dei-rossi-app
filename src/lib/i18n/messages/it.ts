@@ -80,7 +80,6 @@ export const it = {
   "filters.rangeInvalid": "La data di inizio è dopo la data di fine.",
   "common.back": "Indietro",
   "file.choose": "Scegli file",
-  "file.takePhoto": "Scatta foto",
   "file.none": "Nessun file scelto",
   "file.chosen": "File scelto: {name}",
   "menu.recommended": "Consigliato",
@@ -180,19 +179,13 @@ export const it = {
   "import.forbidden": "L'importazione non è disponibile per il tuo ruolo.",
   "invoices.title": "Fatture",
   "invoices.uploadTitle": "Carica una fattura",
-  "invoices.takePhoto": "Scatta foto",
-  "invoices.chooseFile": "Carica PDF, foto o file XML",
-  "invoices.fileHint":
-    "PDF, JPEG, PNG o fattura elettronica (.xml o .xml.p7m), fino a {max}. Le foto iPhone (HEIC) vengono convertite in automatico.",
+  "invoices.chooseFile": "Carica PDF, foto, XML o ZIP", // (da approvare),
+  "invoices.fileHint": "PDF, foto, fattura elettronica (.xml, .p7m) o ZIP, fino a {max}.", // (da approvare),
+  "invoices.oneAtATime": "Più file insieme solo se XML, P7M o ZIP: un PDF o una foto alla volta.", // (da approvare)
   "invoices.submit": "Carica",
   "invoices.uploading": "Caricamento in corso…",
   "invoices.uploaded": "Fattura caricata.",
   "invoices.eInvoice": "Fattura elettronica",
-  "invoices.import.title": "Importa fatture elettroniche",
-  "invoices.import.choose": "Scegli i file XML, P7M o ZIP",
-  "invoices.import.hint":
-    "Scarica le fatture ricevute dal portale Fatture e Corrispettivi dell'Agenzia delle Entrate e caricale qui: più file insieme o uno ZIP, massimo 30 per volta. Nessuna lettura con intelligenza artificiale: i dati sono quelli della fattura.",
-  "invoices.import.submit": "Importa",
   "invoices.import.working": "Importazione in corso…",
   "invoices.import.picked": "{count} file scelti",
   "invoices.import.summary":

@@ -9,37 +9,39 @@ vi.mock("@/lib/api/client", async (original) => ({
   apiUpload: (...args: unknown[]) => apiUpload(...args),
 }));
 
-import { ImportForm } from "@/app/(owner)/fatture/import-form";
+import { UploadForm } from "@/app/(owner)/fatture/upload-form";
 
-const onImported = vi.fn();
+// Home-menu cleanup (founder 2026-11-29): the AdE batch import is the same form and the same picker as a single upload; the
+// helper (tests/lib/invoices/upload-plan.test.ts) routes a .zip or several e-invoice files to POST /api/invoices/import.
+const onUploaded = vi.fn();
 beforeEach(() => {
   apiUpload.mockReset();
-  onImported.mockReset();
+  onUploaded.mockReset();
 });
 afterEach(() => cleanup());
 
 const pick = (...names: string[]) => {
-  render(createElement(ImportForm, { onImported }));
-  const input = screen.getByLabelText(/Scegli i file XML, P7M o ZIP/) as HTMLInputElement;
+  render(createElement(UploadForm, { onUploaded }));
+  const input = screen.getByLabelText(/Carica PDF, foto, XML o ZIP/) as HTMLInputElement;
   fireEvent.change(input, {
     target: { files: names.map((n) => new File([new Uint8Array(10)], n)) },
   });
 };
 const send = async () => {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Importa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Carica" }));
   });
 };
 
-describe("ImportForm", () => {
-  it("keeps Importa disabled until files are chosen", () => {
-    render(createElement(ImportForm, { onImported }));
-    expect((screen.getByRole("button", { name: "Importa" }) as HTMLButtonElement).disabled).toBe(
+describe("UploadForm, the batch path", () => {
+  it("keeps Carica disabled until files are chosen", () => {
+    render(createElement(UploadForm, { onUploaded }));
+    expect((screen.getByRole("button", { name: "Carica" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
   });
 
-  it("sends every file as a `file` part and lists a result per file, in Italian", async () => {
+  it("sends every file as a `file` part to the import endpoint and lists a result per file, in Italian", async () => {
     apiUpload.mockResolvedValue({
       ok: true,
       status: 200,
@@ -74,6 +76,7 @@ describe("ImportForm", () => {
       },
     });
     pick("a.xml", "z.zip");
+    expect(screen.getByText("File scelto: 2 file scelti")).toBeTruthy();
     await send();
     const body = apiUpload.mock.calls[0]![1] as FormData;
     expect(body.getAll("file")).toHaveLength(2);
@@ -82,18 +85,47 @@ describe("ImportForm", () => {
     expect(screen.getByText("z.zip › b.xml")).toBeTruthy();
     expect(screen.getByText("Troppe fatture: massimo 30 per volta.")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Apri" })).toHaveLength(2);
-    expect(onImported).toHaveBeenCalledOnce();
+    expect(onUploaded).toHaveBeenCalledOnce();
   });
 
-  it("shows the server's message when the whole request is refused", async () => {
+  it("sends a single .zip to the import endpoint", async () => {
+    apiUpload.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { totals: { imported: 0, duplicate: 0, refused: 0 }, files: [] },
+    });
+    pick("ade.zip");
+    await send();
+    expect(apiUpload.mock.calls[0]![0]).toBe("/api/invoices/import");
+  });
+
+  it("sends a single .xml to POST /api/invoices, as before", async () => {
+    apiUpload.mockResolvedValue({ ok: false, status: 400, error: { code: "x", message: "x" } });
+    pick("FT1.xml");
+    await send();
+    expect(apiUpload.mock.calls[0]![0]).toBe("/api/invoices");
+  });
+
+  it("refuses a PDF mixed with other files before any request, with one short line", () => {
+    pick("a.xml", "b.pdf");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Più file insieme solo se XML, P7M o ZIP: un PDF o una foto alla volta.",
+    );
+    expect((screen.getByRole("button", { name: "Carica" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(apiUpload).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's message when the whole batch is refused", async () => {
     apiUpload.mockResolvedValue({
       ok: false,
       status: 413,
       error: { code: "payload_too_large", message: "Il file è troppo grande." },
     });
-    pick("a.xml");
+    pick("a.xml", "b.xml");
     await send();
     expect(screen.getByRole("alert").textContent).toBe("Il file è troppo grande.");
-    expect(onImported).not.toHaveBeenCalled();
+    expect(onUploaded).not.toHaveBeenCalled();
   });
 });

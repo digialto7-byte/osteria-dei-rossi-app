@@ -48,7 +48,7 @@ afterEach(() => cleanup());
 
 function pick(name: string, type = "application/xml", size = 100) {
   render(createElement(UploadForm, { onUploaded }));
-  const input = screen.getByLabelText(/Carica PDF, foto o file XML/) as HTMLInputElement;
+  const input = screen.getByLabelText(/Carica PDF, foto, XML o ZIP/) as HTMLInputElement;
   const file = new File([new Uint8Array(size)], name, { type });
   fireEvent.change(input, { target: { files: [file] } });
   return { input, file };
@@ -62,7 +62,7 @@ const send = async () => {
 describe("the file field", () => {
   it("is labelled for XML and accepts the e-invoice types besides PDF and photos", () => {
     render(createElement(UploadForm, { onUploaded }));
-    const input = screen.getByLabelText(/Carica PDF, foto o file XML/);
+    const input = screen.getByLabelText(/Carica PDF, foto, XML o ZIP/);
     const accept = input.getAttribute("accept") ?? "";
     for (const part of [
       "application/pdf",
@@ -79,18 +79,20 @@ describe("the file field", () => {
     }
   });
 
-  it("keeps the camera input to photos only", () => {
+  // Home-menu cleanup (founder 2026-11-29): one picker, no separate camera button, one short line under it.
+  it("has one picker that takes every type, including .zip and several files at once", () => {
     render(createElement(UploadForm, { onUploaded }));
-    const camera = screen.getByLabelText(/Scatta foto/);
-    expect(camera.getAttribute("accept")).toBe("image/jpeg,image/png");
+    expect(screen.queryByLabelText(/Scatta foto/)).toBeNull();
+    const inputs = document.querySelectorAll('input[type="file"]');
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]!.getAttribute("accept")).toContain(".zip");
+    expect(inputs[0]!.hasAttribute("multiple")).toBe(true);
   });
 
-  it("says in the hint that .xml and .xml.p7m files are taken, and keeps the HEIC sentence", () => {
+  it("says in one short line which files are taken and the size limit", () => {
     render(createElement(UploadForm, { onUploaded }));
     expect(
-      screen.getByText(
-        "PDF, JPEG, PNG o fattura elettronica (.xml o .xml.p7m), fino a 4 MB. Le foto iPhone (HEIC) vengono convertite in automatico.",
-      ),
+      screen.getByText("PDF, foto, fattura elettronica (.xml, .p7m) o ZIP, fino a 4 MB."),
     ).toBeTruthy();
   });
 
@@ -422,7 +424,7 @@ describe("refusals (every code, in a live region, nothing cleared)", () => {
     await send();
     await screen.findByText(/letta dal file XML/);
     apiUpload.mockResolvedValueOnce(fatt("xml_unreadable", "x"));
-    fireEvent.change(screen.getByLabelText(/Carica PDF, foto o file XML/), {
+    fireEvent.change(screen.getByLabelText(/Carica PDF, foto, XML o ZIP/), {
       target: { files: [new File(["x"], "B.xml", { type: "application/xml" })] },
     });
     await send();
