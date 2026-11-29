@@ -1,0 +1,252 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler, withMcpAuth } from "mcp-handler";
+import { z } from "zod";
+import { readAppOrigin } from "@/lib/env";
+import { reportError } from "@/lib/observability/report";
+import { createSupabaseBearerClient } from "@/lib/supabase/bearer";
+import { MAX_RESULT_CHARS, sanitiseValue } from "./sanitise";
+import {
+  CONNECTOR_TOOLS,
+  SERVER_INSTRUCTIONS,
+  type BookingInput,
+  type ConnectorTool,
+} from "./tools";
+import { verifyConnectorToken, type ConnectorAuthInfo } from "./verify";
+
+/** The path of the RFC 9728 metadata of /api/mcp (path form, plan §3). */
+export const RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource/api/mcp";
+
+/** The closed set of refusal codes a tool can answer (plan §4.1 and §13.4); anything else becomes `internal`. */
+export const TOOL_CODES = [
+  "connector_disabled",
+  "connector_not_granted",
+  "connector_grant_expired",
+  "rate_limited",
+  "forbidden",
+  "invalid_request",
+  "not_found",
+  "confirmation_invalid",
+  "slot_unavailable",
+  "internal",
+] as const;
+export type ToolCode = (typeof TOOL_CODES)[number];
+
+/** The fixed Italian text of each code (plan §4.1: database messages are never passed through). */
+export const TOOL_MESSAGES: Record<ToolCode, string> = {
+  connector_disabled:
+    "Il collegamento a Claude è spento per questo locale: il titolare o l'amministratore può accenderlo in Costì › Impostazioni.",
+  connector_not_granted:
+    "Questo collegamento non è attivo: ricollega Costì in Claude (Customize › Connectors).",
+  connector_grant_expired:
+    "Il collegamento è scaduto: rinnova il collegamento in Costì › Impostazioni › Collegamento a Claude.",
+  rate_limited: "Troppe richieste in poco tempo: riprova tra qualche minuto.",
+  forbidden: "Operazione non consentita per il tuo ruolo.",
+  invalid_request: "Richiesta non valida: controlla i parametri.",
+  not_found: "Non trovato.",
+  confirmation_invalid:
+    "Il codice di conferma non è valido o è scaduto: ripeti il primo passo per una nuova anteprima.",
+  slot_unavailable:
+    "Quell'orario non è prenotabile (data passata o fuori dal servizio): scegli un altro orario.",
+  internal: "Errore interno: riprova tra poco.",
+};
+
+const reply = z.union([
+  z.strictObject({ ok: z.literal(true), data: z.unknown() }),
+  z.strictObject({ ok: z.literal(false), code: z.string() }),
+]);
+
+export interface McpDeps {
+  verify: (token: string | undefined) => Promise<ConnectorAuthInfo | undefined>;
+  clientFor: (token: string) => SupabaseClient;
+  env: Record<string, string | undefined>;
+}
+
+const DEFAULT_DEPS: McpDeps = {
+  verify: (token) => verifyConnectorToken(token),
+  clientFor: (token) => createSupabaseBearerClient(token),
+  env: process.env,
+};
+
+function toolError(code: ToolCode): CallToolResult {
+  const body = { error: code, message: TOOL_MESSAGES[code] };
+  return { isError: true, content: [{ type: "text", text: JSON.stringify(body) }] };
+}
+
+function toolData(data: unknown): CallToolResult {
+  const structured = { data: sanitiseValue(data) };
+  const text = JSON.stringify(structured);
+  if (text.length > MAX_RESULT_CHARS) return toolError("invalid_request");
+  return { content: [{ type: "text", text }], structuredContent: structured };
+}
+
+const asCode = (code: string): ToolCode =>
+  (TOOL_CODES as readonly string[]).includes(code) ? (code as ToolCode) : "internal";
+
+/** A PostgREST error of the RPC itself (the pre-request guard raises 42501 with a fixed code text). Never the database message. */
+function rpcErrorCode(error: { code?: string; message?: string }): ToolCode {
+  if (error.code === "42501") {
+    return error.message === "connector_not_granted" ? "connector_not_granted" : "forbidden";
+  }
+  return "internal";
+}
+
+/** One RPC, then the reply envelope, then the tool's data schema (a mismatch is reported by path and issue code only). */
+async function callRpc(
+  supabase: SupabaseClient,
+  fn: string,
+  args: Record<string, unknown>,
+  tool: string,
+  data?: z.ZodType,
+): Promise<CallToolResult> {
+  const { data: raw, error } = await supabase.rpc(fn, args);
+  if (error) {
+    const code = rpcErrorCode(error);
+    if (code === "internal")
+      reportError(new Error(`connector: ${fn} failed (${error.code ?? "no_code"})`));
+    return toolError(code);
+  }
+  const envelope = reply.safeParse(raw);
+  if (!envelope.success) {
+    reportError(new Error(`connector: ${fn} reply rejected`));
+    return toolError("internal");
+  }
+  if (!envelope.data.ok) return toolError(asCode(envelope.data.code));
+  if (data === undefined) return toolData(envelope.data.data);
+  const parsed = data.safeParse(envelope.data.data);
+  if (!parsed.success) {
+    const where = parsed.error.issues
+      .slice(0, 5)
+      .map((issue) => `${issue.code}@${issue.path.join(".") || "(root)"}`)
+      .join(", ");
+    reportError(new Error(`connector: ${tool} data rejected: ${where}`));
+    return toolError("internal");
+  }
+  return toolData(parsed.data);
+}
+
+/** The booking tool's two steps (plan §13.1): without `conferma` only prepare is called (read-only), with it only commit. */
+async function callBooking(supabase: SupabaseClient, input: BookingInput): Promise<CallToolResult> {
+  if (input.conferma !== undefined) {
+    return callRpc(
+      supabase,
+      "connector_booking_commit",
+      { p_token: input.conferma },
+      "crea_prenotazione",
+      bookingCommitData,
+    );
+  }
+  const body = {
+    date: input.date,
+    time: input.time,
+    serviceKey: input.serviceKey,
+    party: input.party,
+    name: input.name,
+    phone: input.phone,
+  };
+  return callRpc(
+    supabase,
+    "connector_booking_prepare",
+    { p_body: body },
+    "crea_prenotazione",
+    bookingPrepareData,
+  );
+}
+
+export const bookingPrepareData = z.strictObject({
+  preview: z.strictObject({
+    date: z.iso.date(),
+    time: z.string(),
+    serviceKey: z.string(),
+    serviceName: z.string().nullable(),
+    party: z.number().int(),
+    name: z.string(),
+  }),
+  slotFree: z.boolean(),
+  expiresAt: z.string(),
+  confirmation: z.string().regex(/^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/),
+});
+
+export const bookingCommitData = z.strictObject({
+  id: z.uuid(),
+  date: z.iso.date(),
+  time: z.string(),
+  party: z.number().int(),
+  name: z.string(),
+});
+
+/** Registers every tool of the registry on a fresh server (stateless: one server per request, plan §3). */
+export function registerConnectorTools(
+  server: McpServer,
+  clientFor: (token: string) => SupabaseClient,
+  tools: readonly ConnectorTool[] = CONNECTOR_TOOLS,
+): void {
+  for (const tool of tools) {
+    const annotations =
+      tool.kind === "booking"
+        ? {
+            readOnlyHint: false,
+            destructiveHint: true,
+            idempotentHint: false,
+            openWorldHint: false,
+          }
+        : {
+            readOnlyHint: true,
+            destructiveHint: false,
+            idempotentHint: true,
+            openWorldHint: false,
+          };
+    server.registerTool(
+      tool.name,
+      { title: tool.title, description: tool.description, inputSchema: tool.input, annotations },
+      async (args: unknown, ctx: { http?: { authInfo?: { token: string } } }) => {
+        const token = ctx.http?.authInfo?.token;
+        if (token === undefined) return toolError("connector_not_granted");
+        const supabase = clientFor(token);
+        try {
+          if (tool.kind === "booking") return await callBooking(supabase, args as BookingInput);
+          return await callRpc(
+            supabase,
+            "connector_read",
+            { p_tool: tool.name, p_args: args ?? {} },
+            tool.name,
+            tool.data,
+          );
+        } catch (thrown) {
+          reportError(
+            new Error(`connector: ${tool.name} threw (${(thrown as Error)?.name ?? "unknown"})`),
+          );
+          return toolError("internal");
+        }
+      },
+    );
+  }
+}
+
+/**
+ * The /api/mcp handler (plan §3): stateless Streamable HTTP (mcp-handler 2, no session store), behind withMcpAuth with a required token. A missing,
+ * foreign or expired token answers 401 with `WWW-Authenticate: Bearer resource_metadata="<APP_ORIGIN>/.well-known/oauth-protected-resource/api/mcp"`.
+ * No telemetry spans and no event hook: tool arguments (guest names and phones for a booking) and the token are never logged.
+ */
+export function createConnectorMcpHandler(
+  deps: McpDeps = DEFAULT_DEPS,
+): (req: Request) => Promise<Response> {
+  const mcp = createMcpHandler((server) => registerConnectorTools(server, deps.clientFor), {
+    serverInfo: { name: "costi", version: "1.0.0" },
+    instructions: SERVER_INSTRUCTIONS,
+    telemetry: false,
+    maxSubscriptions: 0,
+    verboseLogs: false,
+  });
+  let origin: string | undefined;
+  try {
+    origin = readAppOrigin(deps.env);
+  } catch (error) {
+    reportError(error);
+  }
+  return withMcpAuth(mcp, (_req, token) => deps.verify(token), {
+    required: true,
+    resourceMetadataPath: RESOURCE_METADATA_PATH,
+    ...(origin === undefined ? {} : { resourceUrl: origin }),
+  });
+}

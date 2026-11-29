@@ -148,3 +148,25 @@ ruling.
 - **Decision b.** `my_memberships`, `select_tenant`, `select_console` and the four `platform_mfa_*` functions refuse a connector token first,
   with the 42501 code each already used. Their text is otherwise unchanged (pgTAP 455).
 - **Booking (`crea_prenotazione`)** stays for the next part of PR 3, with plan §13's prepare/commit and the HMAC key in Vault.
+
+**Addendum 4 (PR 3b, the server, 2026-11-29):**
+- **Transport:** `mcp-handler` 2.4.0 and `@modelcontextprotocol/server` 2.4.0, pinned exactly (the V-T1 fallback was not needed); `@modelcontextprotocol/client`
+  2.4.0 as a devDependency for the SDK-client smoke test. `/api/mcp` is stateless, behind `withMcpAuth` with a required token; no telemetry spans and no
+  event hook, so tool arguments (a guest's name and phone, for a booking) and the token are never logged.
+- **verifyToken** checks the signature through auth-js `getClaims` (JWKS) and refuses any algorithm but ES256 (the project's ECC P-256 key), then `iss`,
+  `aud`, `exp`, `client_id` = `CONNECTOR_OAUTH_CLIENT_ID` and `connector` = true. It never gates on `aal` (OAuth tokens are aal1, addendum 1). An unset
+  client id refuses every token.
+- **Booking (`20261208102000_connector_booking.sql`):** `app.create_staff_reservation_at` gains a six-argument form with the source (`staff` or `claude`);
+  the five-argument form calls it with `staff`, so the staff route is unchanged. `reservation.source` is immutable after insert, so the source had to be a
+  parameter. The ledger event stays `created_by_staff` (Claude books as staff, by the grant's member). Prepare runs the staff procedure itself as a dry
+  run in the read-only transaction: its first write is refused with 25006 once every check has passed, so the preview cannot drift from what the commit
+  creates. Prepare joins the writable paths (it writes its call-log row before it turns the transaction read-only, as `connector_read`).
+- **Used confirmations** are purged by the commit itself (older than one day, at most 100 per call), as `connector_read` purges its context rows: no job
+  and no `purge_auth_data` change. A refused slot rolls the nonce back with the booking, so the token stays unused.
+- **No notes:** the staff procedure refuses a note (20261124100550), so `crea_prenotazione` takes exactly its six fields (plan §13.1's `notes?` is not built).
+- **Consent (plan step 15, built here at the lead's step 7):** `/oauth/consent` and `GET /api/connector/consent`, `POST /api/connector/grants`,
+  `POST /api/connector/consent/deny`, all `{ authenticated: true }`; the consent API is called server-side with an explicit `Origin` of `APP_ORIGIN`
+  (addendum 2). The client name and id come from Supabase's details, never from the body, and only the configured «Claude» client can be allowed.
+  `public.connector_eligible_tenants()` (aal2, the caller's own memberships, refused to connector tokens) lists the venues with the reason when one is
+  not eligible.
+- **Not here (PR 4, step 17):** an expired grant answers a tool error with the renewal text, not yet the 401 with `WWW-Authenticate`.

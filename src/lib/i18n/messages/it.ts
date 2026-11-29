@@ -3353,4 +3353,32 @@ export const it = {
   "connector.error.forbidden": "Operazione non consentita per il tuo ruolo.", // (da approvare)
   "connector.error.invalid": "Richiesta non valida.", // (da approvare)
   "connector.error.notFound": "Collegamento non trovato.", // (da approvare)
+  // MCP connector PR 3b (plan §2.2): the consent page /oauth/consent.
+  "connector.consent.title": "Collegare Claude a Costì?", // (da approvare)
+  "connector.consent.intro":
+    "{client} chiede di leggere i dati del locale che scegli, a tuo nome, per 30 giorni.", // (da approvare)
+  "connector.consent.reads":
+    "Potrà leggere: riepilogo di oggi, KPI, vendite, magazzino, costi e margini, fornitori, fatture, scadenze, prenotazioni e coperti (solo numeri), disponibilità. Potrà creare una prenotazione solo dopo il tuo OK in chat.", // (da approvare)
+  "connector.consent.never":
+    "Non vedrà mai: nomi, telefoni ed e-mail degli ospiti, dati di accesso, PIN, dispositivi, registro delle attività.", // (da approvare)
+  "connector.consent.venue": "Locale", // (da approvare)
+  "connector.consent.reason.pin": "accesso con PIN: non collegabile", // (da approvare)
+  "connector.consent.reason.role": "solo titolare o amministratore", // (da approvare)
+  "connector.consent.reason.disabled": "collegamento spento in Impostazioni", // (da approvare)
+  "connector.consent.none":
+    "Nessun locale collegabile: il collegamento deve essere acceso, e serve il ruolo di titolare o amministratore.", // (da approvare)
+  "connector.consent.unknownClient":
+    "Questa richiesta non viene dal client «Claude» configurato: puoi solo rifiutarla.", // (da approvare)
+  "connector.consent.allow": "Consenti", // (da approvare)
+  "connector.consent.deny": "Rifiuta", // (da approvare)
+  "connector.consent.redirecting": "Ritorno a Claude…", // (da approvare)
+  "connector.consent.loading": "Carico la richiesta…", // (da approvare)
+  "connector.consent.error.mfa": "Per collegare Claude serve il codice di verifica.", // (da approvare)
+  "connector.consent.error.notFound": "Richiesta non trovata o scaduta: riprova da Claude.", // (da approvare)
+  "connector.consent.error.upstream": "Il servizio di accesso non risponde: riprova tra poco.", // (da approvare)
+  "connector.consent.error.disabled": "Il collegamento è spento per questo locale.", // (da approvare)
+  "connector.consent.error.forbidden": "Non puoi collegare Claude a questo locale.", // (da approvare)
+  "connector.consent.error.rateLimited": "Troppi collegamenti nell'ultima ora: riprova più tardi.", // (da approvare)
+  "connector.consent.error.client": "Client non riconosciuto.", // (da approvare)
+  "connector.consent.error.generic": "Non riesco a completare il collegamento.", // (da approvare)
 } as const;

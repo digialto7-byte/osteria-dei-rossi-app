@@ -3313,4 +3313,32 @@ export const en: Record<MessageKey, string> = {
   "connector.error.forbidden": "Not allowed for your role.", // (da approvare)
   "connector.error.invalid": "Invalid request.", // (da approvare)
   "connector.error.notFound": "Connection not found.", // (da approvare)
+  // MCP connector PR 3b (plan §2.2): the consent page /oauth/consent.
+  "connector.consent.title": "Connect Claude to Costì?", // (da approvare)
+  "connector.consent.intro":
+    "{client} asks to read the data of the venue you choose, on your behalf, for 30 days.", // (da approvare)
+  "connector.consent.reads":
+    "It may read: today's summary, KPIs, sales, stock, costs and margins, suppliers, invoices, payables, bookings and covers (numbers only), availability. It may create a booking only after your OK in the chat.", // (da approvare)
+  "connector.consent.never":
+    "It never sees: guests' names, phones and e-mails, sign-in data, PINs, devices, the activity log.", // (da approvare)
+  "connector.consent.venue": "Venue", // (da approvare)
+  "connector.consent.reason.pin": "PIN sign-in: cannot connect", // (da approvare)
+  "connector.consent.reason.role": "owner or admin only", // (da approvare)
+  "connector.consent.reason.disabled": "connection off in Settings", // (da approvare)
+  "connector.consent.none":
+    "No venue can be connected: the connection must be on, and you need the owner or admin role.", // (da approvare)
+  "connector.consent.unknownClient":
+    "This request does not come from the configured «Claude» client: you can only refuse it.", // (da approvare)
+  "connector.consent.allow": "Allow", // (da approvare)
+  "connector.consent.deny": "Refuse", // (da approvare)
+  "connector.consent.redirecting": "Returning to Claude…", // (da approvare)
+  "connector.consent.loading": "Loading the request…", // (da approvare)
+  "connector.consent.error.mfa": "Connecting Claude needs the verification code.", // (da approvare)
+  "connector.consent.error.notFound": "Request not found or expired: try again from Claude.", // (da approvare)
+  "connector.consent.error.upstream": "The sign-in service does not answer: try again shortly.", // (da approvare)
+  "connector.consent.error.disabled": "The connection is off for this venue.", // (da approvare)
+  "connector.consent.error.forbidden": "You cannot connect Claude to this venue.", // (da approvare)
+  "connector.consent.error.rateLimited": "Too many connections in the last hour: try again later.", // (da approvare)
+  "connector.consent.error.client": "Unknown client.", // (da approvare)
+  "connector.consent.error.generic": "I cannot complete the connection.", // (da approvare)
 };

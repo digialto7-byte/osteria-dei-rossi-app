@@ -187,6 +187,15 @@ describe("updateSession forwards the nonce headers (ADR-028, M25)", () => {
 });
 
 describe("staff PIN pages (M11)", () => {
+  it.each([
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/api/mcp",
+  ])("the MCP metadata %s is public (MCP plan §3)", async (path) => {
+    claims = null;
+    const response = await updateSession(new NextRequest(`https://app.example.com${path}`));
+    expect(response.headers.get("location")).toBeNull();
+  });
+
   it.each(["/pin", "/dispositivo"])("%s is public", async (path) => {
     claims = null;
     expect((await updateSession(request(path))).headers.get("location")).toBeNull();

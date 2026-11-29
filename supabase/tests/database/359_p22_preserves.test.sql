@@ -143,6 +143,12 @@ insert into p27_objs values
 insert into p27_objs values
   ('app_table', 'connector_context'), ('app_fn', 'connector_ctx'), ('app_fn', 'connector_args'), ('app_fn', 'connector_dispatch'),
   ('public_fn', 'connector_read'), ('app_fn', 'connector_factor_removed');
+-- Re-pinned on purpose by the MCP connector (PR 3b): 20261208102000_connector_booking.sql, the used-confirmation table (app_table), the key, body and code
+-- helpers, the two booking procedures and the consent page's venue list. The six-argument app.create_staff_reservation_at keeps the five-argument name, so the
+-- app catalogue pin below is re-pinned instead (one more overload).
+insert into p27_objs values
+  ('app_table', 'connector_booking_nonce'), ('app_fn', 'connector_booking_mac'), ('app_fn', 'connector_booking_body'), ('app_fn', 'connector_booking_code'),
+  ('public_fn', 'connector_booking_prepare'), ('public_fn', 'connector_booking_commit'), ('public_fn', 'connector_eligible_tenants');
 insert into p27_objs values
   ('app_fn', 'invoice_xml_guard'),
   ('public_fn', 'invoice_xml_precheck'), ('public_fn', 'import_xml_invoices'), ('public_fn', 'review_replace_with_xml'),
@@ -219,7 +225,7 @@ select is((select count(*)::int || ',' || md5(string_agg(p.oid::regprocedure::te
               and p.proname not in ('require_trace_reader', 'lot_code_norm', 'trace_constants', 'batch_family', 'batch_root', 'trace_lot_search_json', 'lot_capture_json', 'trace_lot_json', 'trace_batch_json',
                                     'trace_line_search_json', 'trace_line_json', 'push_sell_through_json', 'require_covers_reader', 'reservations_covers_json')
               and p.proname not in (select o.name from p27_objs o where o.kind = 'app_fn')),
-          '432,04d11932103a517862e0443c6e504017' /* re-pinned on purpose by comanda-uscite (step 13; was 432,842f4e64b6e0508ee30877add21f58c9: the four keyed kitchen helpers take the uscita key) */, 'the app functions other than the 14 new ones are exactly those of main (432)');
+          '433,0a3618ccb6d95b0adfa5ce155fc151eb' /* re-pinned on purpose by the MCP connector (PR 3b; was 432,04d11932103a517862e0443c6e504017): the six-argument overload of app.create_staff_reservation_at */ /* re-pinned on purpose by comanda-uscite (step 13; was 432,842f4e64b6e0508ee30877add21f58c9: the four keyed kitchen helpers take the uscita key) */, 'the app functions other than the 14 new ones are exactly those of main (432)');
 select is((select count(*)::int from pg_proc p where p.pronamespace = 'app'::regnamespace
               and p.proname in ('require_trace_reader', 'lot_code_norm', 'trace_constants', 'batch_family', 'batch_root', 'trace_lot_search_json', 'lot_capture_json', 'trace_lot_json', 'trace_batch_json',
                                 'trace_line_search_json', 'trace_line_json', 'push_sell_through_json', 'require_covers_reader', 'reservations_covers_json')), 14, 'and the 14 new app functions exist (446 in all)');
