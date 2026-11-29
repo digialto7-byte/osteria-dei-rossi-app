@@ -130,6 +130,9 @@ declare
   a jsonb;
   v_tenant uuid := app.tenant_id();
   v_settings jsonb;
+  v_date date;
+  v_party integer;
+  v_online jsonb;
 begin
   if v_tenant is null then
     raise exception 'insufficient_privilege' using errcode = '42501';
@@ -206,11 +209,35 @@ begin
       return public.payable_list(coalesce(a ->> 'filter', 'unpaid'), (a ->> 'supplierId')::uuid, null, null, 50, (a ->> 'from')::date, (a ->> 'to')::date);
     when 'disponibilita' then
       a := app.connector_args(p_args, '{date,party}');
-      if a ->> 'date' is null or a ->> 'party' is null then
+      v_date := (a ->> 'date')::date;
+      v_party := (a ->> 'party')::integer;
+      if v_date is null or v_party is null or v_party not between 1 and 99 then
         raise exception 'invalid_request' using errcode = '22023';
       end if;
-      -- The public booking page's own calculation (20261124100300), with the tenant of the call; numbers only.
-      return app.reservation_slots_json(v_tenant, (a ->> 'date')::date, (a ->> 'party')::integer, clock_timestamp());
+      -- Claude books as staff (crea_prenotazione runs the staff procedure, 20261124100550), so the availability is the STAFF one (lead V5, ADR-050 addendum 3):
+      -- staff may book any time of a service of the version in force, on today or a later business date, whatever the online limits say. Each service gives
+      -- its window, the bookings and covers already taken (counts only) and, for information, the slots the public page offers online right now.
+      -- The online slots only while the public page takes bookings at all (the switch is checked by the page's routes, not by the slots read).
+      v_online := case when coalesce((app.reservation_settings_row(v_tenant) ->> 'enabled')::boolean, false)
+                       then app.reservation_slots_json(v_tenant, v_date, v_party, clock_timestamp())
+                       else jsonb_build_object('closed', true, 'services', '[]'::jsonb) end;
+      return jsonb_build_object(
+        'date', v_date, 'party', v_party, 'basis', 'staff',
+        'bookable', v_date >= app.business_date(v_tenant, clock_timestamp()),
+        'onlineClosed', coalesce((v_online ->> 'closed')::boolean, false),
+        'services', coalesce((
+          select jsonb_agg(jsonb_build_object(
+                   'key', w ->> 'key', 'name', w ->> 'name', 'from', w ->> 'startsAt', 'until', w ->> 'endsAt',
+                   'reservations', (select count(*)::integer from public.reservation r
+                                     where r.tenant_id = v_tenant and r.business_date = v_date and r.service_key = w ->> 'key'
+                                       and r.status in ('accepted', 'arrived', 'seated')),
+                   'covers', (select coalesce(sum(r.party), 0)::integer from public.reservation r
+                               where r.tenant_id = v_tenant and r.business_date = v_date and r.service_key = w ->> 'key'
+                                 and r.status in ('accepted', 'arrived', 'seated')),
+                   'onlineSlots', coalesce((select o -> 'slots' from jsonb_array_elements(v_online -> 'services') o where o ->> 'key' = w ->> 'key'), '[]'::jsonb))
+                 order by (w ->> 'position')::integer)
+            from jsonb_array_elements(app.service_windows(app.service_periods_at(v_tenant, clock_timestamp()), app.business_day_cutoff(v_tenant))) w),
+          '[]'::jsonb));
     else
       raise exception 'invalid_request' using errcode = '22023';
   end case;
