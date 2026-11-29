@@ -19,7 +19,7 @@ import { t } from "@/lib/i18n";
 interface ImportFile {
   name: string;
   entry: string | null;
-  status: "imported" | "duplicate" | "refused";
+  status: "imported" | "duplicate" | "refused" | "ignored";
   invoices: { id: string }[];
   duplicateOf: string | null;
   error: { code: string; message: string } | null;
@@ -30,7 +30,12 @@ interface ImportReply {
   totals: { imported: number; duplicate: number; refused: number };
 }
 
-const TONE = { imported: "success", duplicate: "info", refused: "danger" } as const;
+const TONE = {
+  imported: "success",
+  duplicate: "info",
+  refused: "danger",
+  ignored: "neutral",
+} as const;
 
 /**
  * Imports the e-invoice files downloaded from the tax portal (several .xml or .p7m, or a .zip of them) through

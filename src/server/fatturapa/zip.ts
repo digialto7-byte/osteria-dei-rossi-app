@@ -4,7 +4,7 @@ import { crc32, inflateRawSync } from "node:zlib";
  * A bounded reader of ZIP archives of e-invoice files. It opens nothing but the bytes it is given: no file system, no
  * network, names are labels only. Limits (the lead's, 2026-11-29): at most 100 entries, 4 MiB per entry, 40 MiB in all,
  * a compression ratio of at most 100 to 1. Only stored and deflate entries; zip64, multi-disk, encrypted and nested
- * archives are refused. Sizes come from the real inflate output, never trusted from the header.
+ * archives are refused. Inflate is bounded by the declared size and the result must match it and the CRC-32; entries must not overlap.
  */
 export const ZIP_MAX_ENTRIES = 100;
 export const ZIP_MAX_ENTRY_BYTES = 4_194_304;
@@ -12,7 +12,7 @@ export const ZIP_MAX_TOTAL_BYTES = 41_943_040;
 export const ZIP_MAX_RATIO = 100;
 
 export type ZipArchiveReason =
-  "not_zip" | "zip64" | "multi_disk" | "too_many_entries" | "total_too_big";
+  "not_zip" | "zip64" | "multi_disk" | "too_many_entries" | "total_too_big" | "overlap";
 
 export type ZipEntryReason =
   | "entry_too_big"
@@ -101,7 +101,10 @@ function inflateEntry(
 }
 
 /** Reads every entry of the archive. A structural problem throws ZipError; a bad entry is marked `refused`. */
-export function readZip(bytes: Uint8Array): { entries: ZipEntry[] } {
+export function readZip(
+  bytes: Uint8Array,
+  maxTotalBytes: number = ZIP_MAX_TOTAL_BYTES,
+): { entries: ZipEntry[]; totalBytes: number } {
   if (bytes.length < EOCD_MIN) throw new ZipError("not_zip");
   const dv = view(bytes);
   const eocd = findEocd(bytes, dv);
@@ -123,6 +126,7 @@ export function readZip(bytes: Uint8Array): { entries: ZipEntry[] } {
   const entries: ZipEntry[] = [];
   let pos = cdOffset;
   let written = 0;
+  const ranges: [number, number][] = [];
   for (let i = 0; i < total; i++) {
     if (pos + 46 > eocd || dv.getUint32(pos, true) !== CD_SIG) throw new ZipError("not_zip");
     const flags = dv.getUint16(pos + 8, true);
@@ -179,13 +183,17 @@ export function readZip(bytes: Uint8Array): { entries: ZipEntry[] } {
       refuse("corrupt");
       continue;
     }
+    // Two entries may never share bytes of the archive: one body listed many times would multiply what it opens to.
+    const end = dataStart + csize;
+    if (ranges.some(([a, b]) => localOffset < b && a < end)) throw new ZipError("overlap");
+    ranges.push([localOffset, end]);
     const result = inflateEntry(bytes.subarray(dataStart, dataStart + csize), method, usize, crc);
     if ("refused" in result) {
       refuse(result.refused);
       continue;
     }
     written += result.bytes.length;
-    if (written > ZIP_MAX_TOTAL_BYTES) throw new ZipError("total_too_big");
+    if (written > maxTotalBytes) throw new ZipError("total_too_big");
     const nested =
       name.toLowerCase().endsWith(".zip") ||
       (result.bytes.length > 3 &&
@@ -196,5 +204,5 @@ export function readZip(bytes: Uint8Array): { entries: ZipEntry[] } {
     if (nested) refuse("nested_zip");
     else entries.push({ name, bytes: result.bytes });
   }
-  return { entries };
+  return { entries, totalBytes: written };
 }

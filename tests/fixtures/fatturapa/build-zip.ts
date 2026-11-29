@@ -10,6 +10,10 @@ export interface ZipSpec {
   /** Raw bytes to put in place of the compressed data (a lying or truncated body). */
   rawBody?: Uint8Array;
   flags?: number;
+  /** Method number written as is (to test an unsupported one). */
+  methodOverride?: number;
+  /** The central directory points this entry at the local header of the entry at this index. */
+  pointAtEntry?: number;
   crc?: number;
   /** Declared sizes in the central directory, when a test wants them to lie. */
   declaredUncompressed?: number;
@@ -33,6 +37,7 @@ export function buildZip(
     }
   };
   const central: number[] = [];
+  const offsets: number[] = [];
   for (const spec of specs) {
     const raw = typeof spec.data === "string" ? new TextEncoder().encode(spec.data) : spec.data;
     const method = spec.method ?? 8;
@@ -43,6 +48,7 @@ export function buildZip(
     const usize = spec.declaredUncompressed ?? raw.length;
     const csize = spec.declaredCompressed ?? body.length;
     const offset = outLength;
+    offsets.push(offset);
     add(
       [
         ...u32(0x04034b50),
@@ -64,7 +70,7 @@ export function buildZip(
       ...u16(20),
       ...u16(20),
       ...u16(flags),
-      ...u16(method),
+      ...u16(spec.methodOverride ?? method),
       ...u32(0),
       ...u32(crc),
       ...u32(csize),
@@ -75,7 +81,7 @@ export function buildZip(
       ...u16(0),
       ...u16(0),
       ...u32(0),
-      ...u32(offset),
+      ...u32(spec.pointAtEntry === undefined ? offset : offsets[spec.pointAtEntry]!),
       ...name,
     );
   }

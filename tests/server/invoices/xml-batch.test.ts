@@ -58,7 +58,7 @@ describe("importEInvoiceBatch", () => {
       ["a.xml", "imported"],
       ["b.xml", "imported"],
     ]);
-    expect(out.totals).toEqual({ imported: 2, duplicate: 0, refused: 0 });
+    expect(out.totals).toEqual({ imported: 2, duplicate: 0, refused: 0, ignored: 0 });
   });
 
   it("a refused file does not stop the others", async () => {
@@ -71,7 +71,7 @@ describe("importEInvoiceBatch", () => {
     const out = await run([file("a.xml"), file("b.xml")]);
     expect(out.files[0]).toMatchObject({ status: "refused", error: { code: "xml_not_fatturapa" } });
     expect(out.files[1]).toMatchObject({ status: "imported" });
-    expect(out.totals).toEqual({ imported: 1, duplicate: 0, refused: 1 });
+    expect(out.totals).toEqual({ imported: 1, duplicate: 0, refused: 1, ignored: 0 });
   });
 
   it("reports a file already uploaded as a duplicate with the first invoice id", async () => {
@@ -112,10 +112,9 @@ describe("importEInvoiceBatch", () => {
     const out = await run([file("fatture.zip", zip)]);
     expect(out.files.map((f) => [f.name, f.entry ?? null, f.status])).toEqual([
       ["fatture.zip", "IT01_a.xml", "imported"],
-      ["fatture.zip", "leggimi.txt", "refused"],
+      ["fatture.zip", "leggimi.txt", "ignored"],
       ["fatture.zip", "inner.zip", "refused"],
     ]);
-    expect(out.files[1]!.error!.code).toBe("unsupported_file_type");
     expect(out.files[2]!.error!.code).toBe("zip_entry_refused");
   });
 
@@ -135,7 +134,7 @@ describe("importEInvoiceBatch", () => {
     ]);
     expect(out.files.map((f) => f.status)).toEqual(["duplicate", "imported"]);
     expect(out.files[0]!.duplicateOf).toBe("old");
-    expect(out.totals).toEqual({ imported: 1, duplicate: 1, refused: 0 });
+    expect(out.totals).toEqual({ imported: 1, duplicate: 1, refused: 0, ignored: 0 });
   });
 
   it("refuses a broken or too-big zip as one result", async () => {
@@ -180,5 +179,38 @@ describe("importEInvoiceBatch", () => {
     expect(JSON.stringify(out)).not.toContain("secret detail");
     expect(reportError).toHaveBeenCalledOnce();
     expect(out.files[1]!.status).toBe("imported");
+  });
+
+  it("ignores the portal's metadata files and Mac junk in a zip, without using a slot", async () => {
+    const zip = buildZip([
+      { name: "IT01_a.xml", data: XML },
+      { name: "IT01_a_metaDato.xml", data: XML },
+      { name: "__MACOSX/._IT01_a.xml", data: "x" },
+    ]);
+    const out = await run([file("f.zip", zip)]);
+    expect(out.files.map((f) => f.status)).toEqual(["imported", "ignored", "ignored"]);
+    expect(out.totals).toEqual({ imported: 1, duplicate: 0, refused: 0, ignored: 2 });
+    expect(store).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not open a zip once the 30 slots are used: it is refused as over the limit", async () => {
+    const files = Array.from({ length: BATCH_MAX_INVOICES }, (_, i) => file(`f${i}.xml`));
+    // Not a valid zip: if it were opened it would be zip_unreadable.
+    const out = await run([...files, file("altro.zip", "PK\u0003\u0004 garbage")]);
+    expect(out.files.at(-1)).toMatchObject({ name: "altro.zip", error: { code: "batch_limit" } });
+  });
+
+  it("keeps the details of a refusal (field and line pointers)", async () => {
+    store.mockReset();
+    store.mockRejectedValueOnce(
+      new ApiError(422, "xml_invalid_content", "Riga non valida.", [
+        { line: 3, field: "x" },
+      ] as never),
+    );
+    const out = await run([file("a.xml")]);
+    expect(out.files[0]!.error).toMatchObject({
+      code: "xml_invalid_content",
+      details: [{ line: 3 }],
+    });
   });
 });

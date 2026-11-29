@@ -153,4 +153,31 @@ describe("readZip", () => {
     const { entries } = readZip(buildZip([{ name: "a.xml", data }]));
     expect(entries[0]!.bytes).toEqual(data);
   });
+
+  it("refuses an archive whose entries share bytes (one body listed many times)", () => {
+    const zip = buildZip([
+      { name: "a.xml", data: "<a/>" },
+      { name: "b.xml", data: "<a/>", pointAtEntry: 0 },
+    ]);
+    expect(reasonOf(zip)).toBe("overlap");
+  });
+
+  it("refuses an unsupported compression method per entry", () => {
+    const { entries } = readZip(
+      buildZip([{ name: "a.xml", data: "x", methodOverride: 12, rawBody: enc.encode("x") }]),
+    );
+    expect(entries[0]!.refused).toBe("unsupported_method");
+  });
+
+  it("refuses an inner archive hidden under an xml name, by its content", () => {
+    const inner = buildZip([{ name: "a.xml", data: "x" }]);
+    const { entries } = readZip(buildZip([{ name: "fattura.xml", data: inner }]));
+    expect(entries[0]!.refused).toBe("nested_zip");
+  });
+
+  it("reports the bytes it opened, and honours a smaller budget", () => {
+    const zip = buildZip([{ name: "a.xml", data: "0123456789" }]);
+    expect(readZip(zip).totalBytes).toBe(10);
+    expect(() => readZip(zip, 5)).toThrow(ZipError);
+  });
 });

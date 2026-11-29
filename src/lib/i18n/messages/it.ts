@@ -196,6 +196,7 @@ export const it = {
   "invoices.import.open": "Apri",
   "invoices.import.duplicate": "Già presente",
   "invoices.import.imported": "Importata",
+  "invoices.import.ignored": "Ignorato",
   "invoices.import.refused": "Non importata",
   "invoices.uploadingXml": "Caricamento e lettura del file…",
   "invoices.tooBigXml":

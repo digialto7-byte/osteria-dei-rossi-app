@@ -63,7 +63,7 @@ describe("POST /api/invoices/import", () => {
       "duplicate",
       "imported",
     ]);
-    expect(body.totals).toEqual({ imported: 2, duplicate: 1, refused: 0 });
+    expect(body.totals).toEqual({ imported: 2, duplicate: 1, refused: 0, ignored: 0 });
   });
 
   it.each(["waiter", "chef"])("answers 403 for a %s before importing anything", async (role) => {

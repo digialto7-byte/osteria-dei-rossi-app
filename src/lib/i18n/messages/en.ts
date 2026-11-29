@@ -196,6 +196,7 @@ export const en: Record<MessageKey, string> = {
   "invoices.import.open": "Open",
   "invoices.import.duplicate": "Already there",
   "invoices.import.imported": "Imported",
+  "invoices.import.ignored": "Ignored",
   "invoices.import.refused": "Not imported",
   "invoices.uploadingXml": "Uploading and reading the file…",
   "invoices.tooBigXml":
