@@ -10,7 +10,8 @@
   It holds no key. The founder types the publishable key and the spike client id.
   Tokens stay in this tab's memory only (no storage). The report never contains a token:
   claim names, a few claim values, status codes, and 8-character prefixes at most.
-  C6 probes are harmless by construction: the current password and the current e-mail are sent back unchanged;
+  Sign-in is by e-mail code (as in Costì, SP2), then the TOTP code to aal2; no password is asked or sent.
+  C6 probes are harmless by construction: the current e-mail is sent back unchanged (no password probe: the account has none);
   only a factor this page just created is unenrolled; the real factor is never touched.
 -->
 <style>
@@ -38,11 +39,13 @@
 <label for="ruri">Redirect URI del client «Costi spike»</label><input id="ruri" placeholder="https://…/oauth/spike-callback">
 <button id="bC2">C2 · Leggi discovery</button>
 
-<h2>2 · Accesso (password e codice)</h2>
+<h2>2 · Accesso (codice e-mail, poi app di autenticazione)</h2>
 <label for="em">E-mail</label><input id="em" type="email" autocomplete="username">
-<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+<button id="bSend">Invia codice</button>
+<label for="ecode">Codice ricevuto per e-mail</label><input id="ecode" inputmode="numeric" autocomplete="one-time-code">
+<button id="bVerify">Verifica codice</button>
 <label for="otp">Codice a 6 cifre dell'app di autenticazione</label><input id="otp" inputmode="numeric" autocomplete="one-time-code">
-<button id="bLogin">Accedi</button>
+<button id="bTotp">Verifica TOTP</button>
 
 <h2>3 · Autorizza</h2>
 <p class="hint">Si apre una nuova scheda. Finirà su una pagina di Costì che non esiste ancora (404 o accesso): va bene. Copia l'indirizzo completo di quella scheda e incollalo qui sotto.</p>
@@ -132,23 +135,35 @@ $("bC2").onclick = async () => {
   log(`C2: scopes_supported=${short(m.scopes_supported)} registration_endpoint=${m.registration_endpoint ? "present" : "absent"}`);
 };
 
-$("bLogin").onclick = async () => {
-  const r = await call("POST", "/token?grant_type=password", { body: { email: $("em").value.trim(), password: $("pw").value } });
-  log(`LOGIN: password → ${r.status} ${r.status === 200 ? "" : errOf(r)}`);
-  if (r.status !== 200) return;
-  let tok = r.json.access_token;
-  const f = (r.json.user.factors || []).find((x) => x.factor_type === "totp" && x.status === "verified");
-  if (f) {
-    const ch = await call("POST", `/factors/${f.id}/challenge`, { token: tok, body: {} });
-    const v = await call("POST", `/factors/${f.id}/verify`, { token: tok, body: { challenge_id: ch.json && ch.json.id, code: $("otp").value.trim() } });
-    log(`LOGIN: code → ${v.status} ${v.status === 200 ? "" : errOf(v)}`);
-    if (v.status !== 200) return;
-    S.user = v.json;
-  } else { log("LOGIN: no verified TOTP factor on this account (aal1 only)"); S.user = r.json; }
-  S.realFactorId = f ? f.id : null;
+$("bSend").onclick = async () => {
+  // create_user false: the code goes only to an existing account; nothing is created.
+  const r = await call("POST", "/otp", { body: { email: $("em").value.trim(), create_user: false } });
+  log(`LOGIN: send e-mail code → ${r.status} ${r.status === 200 ? "" : errOf(r)}`);
+};
+
+$("bVerify").onclick = async () => {
+  const r = await call("POST", "/verify", { body: { type: "email", email: $("em").value.trim(), token: $("ecode").value.trim() } });
+  log(`LOGIN: e-mail code → ${r.status} ${r.status === 200 ? "" : errOf(r)}`);
+  $("ecode").value = "";
+  if (r.status !== 200 || !r.json || !r.json.access_token) return;
+  S.user = r.json;
   S.email = $("em").value.trim();
-  S.password = $("pw").value;
-  $("pw").value = ""; $("otp").value = "";
+  const f = ((r.json.user && r.json.user.factors) || []).find((x) => x.factor_type === "totp" && x.status === "verified");
+  S.realFactorId = f ? f.id : null;
+  log(`LOGIN: browser session aal=${decodeJwt(S.user.access_token).aal}; verified TOTP factor ${f ? "present: enter the app code" : "absent (aal1 only)"}`);
+};
+
+$("bTotp").onclick = async () => {
+  if (!S.user || !S.realFactorId) { log("LOGIN: verify the e-mail code first (and the account needs a verified TOTP factor)."); return; }
+  const tok = S.user.access_token;
+  const ch = await call("POST", `/factors/${S.realFactorId}/challenge`, { token: tok, body: {} });
+  log(`LOGIN: TOTP challenge → ${ch.status} ${ch.status === 200 ? "" : errOf(ch)}`);
+  if (ch.status !== 200) return;
+  const v = await call("POST", `/factors/${S.realFactorId}/verify`, { token: tok, body: { challenge_id: ch.json.id, code: $("otp").value.trim() } });
+  log(`LOGIN: TOTP code → ${v.status} ${v.status === 200 ? "" : errOf(v)}`);
+  $("otp").value = "";
+  if (v.status !== 200) return;
+  S.user = v.json;
   log(`LOGIN: browser session aal=${decodeJwt(S.user.access_token).aal}`);
 };
 
@@ -215,8 +230,7 @@ $("bC6").onclick = async () => {
   const t = S.oauth.access_token;
   let r = await call("GET", "/user", { token: t });
   log(`C6 GET /user → ${r.status} ${errOf(r)}`);
-  r = await call("PUT", "/user", { token: t, body: { password: S.password } });
-  log(`C6 PUT /user {same password} → ${r.status} ${errOf(r)}`);
+  log("C6 PUT /user {password}: not probed (the account signs in by e-mail code and has no password to send back unchanged)");
   r = await call("PUT", "/user", { token: t, body: { email: S.email } });
   log(`C6 PUT /user {same email} → ${r.status} ${errOf(r)}`);
   r = await call("POST", "/factors", { token: t, body: { factor_type: "totp", friendly_name: `costi-spike-${Date.now()}` } });
@@ -249,7 +263,7 @@ $("bC8").onclick = async () => {
 $("bEnd").onclick = async () => {
   if (S.oauth) { const r = await call("POST", "/logout?scope=local", { token: S.oauth.access_token }); log(`C6 POST /logout?scope=local with OAuth token → ${r.status} ${errOf(r)}`); }
   if (S.user) { const r = await call("POST", "/logout?scope=local", { token: S.user.access_token }); log(`END: browser session logout → ${r.status}`); }
-  S.user = S.oauth = S.oldRefresh = S.password = null;
+  S.user = S.oauth = S.oldRefresh = null;
   log("END: done. Copy the report.");
 };
 $("bCopy").onclick = () => navigator.clipboard.writeText($("out").textContent);
