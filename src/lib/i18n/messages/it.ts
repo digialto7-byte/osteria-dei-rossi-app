@@ -184,6 +184,19 @@ export const it = {
   "invoices.uploading": "Caricamento in corso…",
   "invoices.uploaded": "Fattura caricata.",
   "invoices.eInvoice": "Fattura elettronica",
+  "invoices.import.title": "Importa fatture elettroniche",
+  "invoices.import.choose": "Scegli i file XML, P7M o ZIP",
+  "invoices.import.hint":
+    "Scarica le fatture ricevute dal portale Fatture e Corrispettivi dell'Agenzia delle Entrate e caricale qui: più file insieme o uno ZIP, massimo 30 per volta. Nessuna lettura con intelligenza artificiale: i dati sono quelli della fattura.",
+  "invoices.import.submit": "Importa",
+  "invoices.import.working": "Importazione in corso…",
+  "invoices.import.picked": "{count} file scelti",
+  "invoices.import.summary":
+    "Importate: {imported}. Già presenti: {duplicate}. Non importate: {refused}.",
+  "invoices.import.open": "Apri",
+  "invoices.import.duplicate": "Già presente",
+  "invoices.import.imported": "Importata",
+  "invoices.import.refused": "Non importata",
   "invoices.uploadingXml": "Caricamento e lettura del file…",
   "invoices.tooBigXml":
     "Il file supera {max}. Succede quando contiene un PDF allegato: scarica dal portale la fattura senza allegati, oppure carica il PDF.",
