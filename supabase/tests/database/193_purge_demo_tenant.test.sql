@@ -184,6 +184,9 @@ begin
     insert into public.connector_grant (id, tenant_id, auth_id, app_user_id, client_id, client_name, granted_at, expires_at)
       select pg_temp.id(p_tag, 'cgr' || k), p_tenant, u.auth_id, v_owner, 'client-demo', 'Claude', '1998-10-20T10:00:00Z', '1998-11-19T10:00:00Z'
         from public.app_user u where u.id = v_owner;
+    -- MCP connector PR 2 (on purpose): a logged call of the grant; the reset clears it by the cascade from connector_grant (its guard honours the reset).
+    insert into app.connector_call (tenant_id, auth_id, grant_id, tool, outcome, created_at)
+      select p_tenant, g.auth_id, g.id, 'oggi_riepilogo', 'ok', '1998-10-20T11:00:00Z' from public.connector_grant g where g.id = pg_temp.id(p_tag, 'cgr' || k);
     if i = 2 then
       update public.connector_grant set revoked_at = '1998-10-21T10:00:00Z', revoked_by = v_owner where id = pg_temp.id(p_tag, 'cgr' || k);
     end if;

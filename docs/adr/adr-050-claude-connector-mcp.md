@@ -67,3 +67,37 @@
   F4).
 - Revisit when: Supabase supports RFC 8707 `resource` or CIMD; chef/waiter access is wanted; write tools are proposed (a new ADR); SP5
   lands.
+
+## Addendum 2026-11-29: L2 revised (aal1 OAuth tokens, finding C4)
+
+**Finding (local OAuth run, gotrue v2.197.0; hosted confirmation in the PR 0 spike):** an OAuth access token is `aal1` even when the person
+approved on the consent page at `aal2` (`amr` = `oauth_provider/authorization_code`). The hook event carries `client_id` inside `claims`, on
+issue (`authentication_method` `oauth_provider/authorization_code`) and on refresh (`token_refresh`). For a user with a verified TOTP factor,
+the same token is refused by Auth on password, e-mail and factor changes (`insufficient_aal`). Only `user_metadata` stays writable, and the app
+never reads it (guard test). For a user **without** a factor, the token could change the password.
+
+**Decision (lead V5, 2026-11-29), replacing L2 (a):**
+- **A connector token has no tenant and no role, anywhere, at any aal.** The hook's connector branch gives no `tenant_id` or `app_role`
+  claim. `app.tenant_id()`, `app.role()` and `app.app_user_id()` return null for any token that carries `client_id` or the `connector`
+  claim, so every RLS policy and every definer procedure keyed on them denies. The reason: the token is a normal Supabase JWT, so whatever
+  `app.role()` grants it is also reachable through PostgREST with the publishable key, outside the tool scope (guest data, for one).
+- **The "second factor satisfied" rule lives only inside the connector RPCs** (`connector_call_begin`, `connector_guard.grant_ok` and the tool
+  reads). It holds when all of these are true:
+  - a live, unexpired, unrevoked grant exists for `(auth.uid(), claims.client_id)`, and it was made at `aal2` (`connector_grant` refuses aal1);
+  - the switch is on;
+  - the role is in `app.connector_roles()`;
+  - the membership is active;
+  - **the login still has a verified factor** (`app.mfa_has_verified_factor`), so an account without a factor gets nothing (closes the C6
+    residual).
+- `app.mfa_needs_aal2` is unchanged.
+
+**Consequence for PR 3, open with the lead:** the plan said the tools call the same `src/server/*` service as their `/api` route. Those
+services reach Postgres through procedures keyed on `app.tenant_id()`/`app.role()`, which now return null for connector tokens. So each tool
+needs a connector read procedure that takes its tenant from the grant. That is either a parameterised twin of each read, or the existing read
+run under a context set inside the connector RPC. The second would make `app.role()` non-null inside that call, so it needs the lead's
+ruling.
+
+**Known items:**
+- **C8:** reusing an old refresh token after the reuse interval (12 s against 10 s) still answered 200 with new tokens locally. Refresh
+  rotation is therefore not proof against a stolen refresh token. Revocation in Postgres (grant, switch, role, factor) is what ends access.
+- **C7:** re-authorising with an existing Supabase grant skips our consent page, so renewal stays in Impostazioni (plan step 17).

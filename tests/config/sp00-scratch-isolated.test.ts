@@ -35,8 +35,10 @@ const SCRATCH = /sp0_|sp0\.|platform_staff/;
 const SP0_NAMES = /sp0_|sp0\./;
 const STAFF_ROLE = /platform_staff/;
 // re-pinned on purpose by SP3: the only files besides the scratch folder that may name the platform_staff role.
+// Re-pinned on purpose by the MCP connector (PR 2, step 7; was: no MCP pgTAP file): its pre-request runs for every PostgREST role, platform_staff included,
+// so 451_mcp_pre_request names the role (its migrations are already under 2026120810*).
 const SP3_ROLE_PATHS =
-  /^supabase\/(migrations\/2026120810[^/]*|tests\/database\/(4[34][0-9]_sp3_[^/]*|359_p22_preserves\.test\.sql))$/;
+  /^supabase\/(migrations\/2026120810[^/]*|tests\/database\/(4[34][0-9]_sp3_[^/]*|45[0-3]_mcp_[^/]*|359_p22_preserves\.test\.sql))$/;
 
 describe("the SP0 scratch SQL is isolated", () => {
   it("nothing under supabase/ (migrations, pgTAP, native shims, config, seed) mentions sp0_ or sp0., and platform_staff appears only in SP3's own migrations and pgTAP files", () => {

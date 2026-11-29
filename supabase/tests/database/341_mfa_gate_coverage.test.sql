@@ -3,7 +3,7 @@
 -- Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(53); -- re-pinned on purpose by the MCP connector (PR 1, step 4; was 51): the two exempt_connector tests; re-pinned on purpose by SP3 (step 9; was 49): the two exempt_platform tests; re-pinned on purpose by SP2 (step S4; was 47): the two exempt_session tests
+select plan(54); -- re-pinned on purpose by the MCP connector (PR 2, step 8; was 53): connector_call_begin's test; re-pinned on purpose by the MCP connector (PR 1, step 4; was 51): the two exempt_connector tests; re-pinned on purpose by SP3 (step 9; was 49): the two exempt_platform tests; re-pinned on purpose by SP2 (step S4; was 47): the two exempt_session tests
 
 -- 1. Catalogue: every public function executable by authenticated reaches a gated helper (transitive closure over prosrc), is a security
 --    invoker function over RLS tables (the three named below), or is on the exempt list.
@@ -59,7 +59,9 @@ insert into exempt_session (sig, oid)
 -- membership, role and the switch itself; it asks aal2 of every caller (stricter than the gate) and never reads app.membership_ungated.
 create temp table exempt_connector (sig text primary key, oid oid not null);
 insert into exempt_connector (sig, oid)
-  select s, s::regprocedure::oid from unnest(array['public.connector_grant(uuid, text, text)']) as s;
+  select s, s::regprocedure::oid from unnest(array['public.connector_grant(uuid, text, text)',
+    'public.connector_call_begin(text)' /* re-pinned on purpose by the MCP connector (PR 2, step 8): a connector token has no tenant or role (ADR-050 addendum); the
+                                           procedure checks the live grant itself, which includes a verified factor (app.connector_grant_live) */]) as s;
 -- Security invoker functions: they read only RLS tables, so the gate reaches them through the policies (scan 3 below).
 create temp table invoker_ok (proname text primary key);
 insert into invoker_ok values ('extraction_quality'), ('recipe_allergen_summary'), ('set_preferred_supplier_item');
@@ -74,9 +76,11 @@ select is((select string_agg(f.proname || '(' || f.args || ')', ', ' order by f.
 select is((select count(*)::int from exempt_session), 2, 'the session exempt list is exactly two signatures (SP2)');
 select is((select count(*)::int from fn f where f.oid in (select oid from exempt_session) and f.prosrc ~* 'membership_ungated'), 0,
           'neither session function reads app.membership_ungated');
-select is((select count(*)::int from exempt_connector), 1, 'the connector exempt list is exactly one signature (MCP connector, PR 1)');
+select is((select count(*)::int from exempt_connector), 2 /* re-pinned on purpose by the MCP connector (PR 2, step 8; was 1) */, 'the connector exempt list is exactly two signatures (MCP connector, PR 1 and PR 2)');
 select is((select count(*)::int from fn f where f.oid in (select oid from exempt_connector) and f.prosrc ~ 'app\.jwt_aal\(\) <> ''aal2''' and f.prosrc !~* 'membership_ungated'), 1,
-          'it asks aal2 itself and does not read app.membership_ungated');
+          'connector_grant asks aal2 itself and does not read app.membership_ungated');
+select is((select count(*)::int from fn f where f.oid = 'public.connector_call_begin(text)'::regprocedure and f.prosrc ~ 'app\.connector_grant_live\(\)' and f.prosrc !~* 'membership_ungated'), 1,
+          'connector_call_begin requires the live grant (and so a verified factor) and does not read app.membership_ungated');
 select is((select count(*)::int from exempt_auth), 8, 'the authenticated exempt list is exactly eight signatures');
 select is((select count(*)::int from exempt_platform), 5 /* re-pinned on purpose by SP3 (step 13; was 4) */, 'the platform exempt list is exactly the four signatures of step 9 and its follow-up, and select_console of step 13 (re-pinned on purpose by SP3)');
 select is((select string_agg(f.proname, ', ' order by f.proname) from fn f where f.oid in (select oid from exempt_platform) and f.prosrc ~* 'membership_ungated'), null,

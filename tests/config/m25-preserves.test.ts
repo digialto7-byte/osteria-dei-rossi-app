@@ -56,7 +56,8 @@ const ROOT = new URL("../../", import.meta.url);
 // SP3 step 11 (20261208100700_platform_metadata.sql), re-pinned on purpose by SP3 (step 11; was 20261208100600_platform_staff_role.sql): the console's metadata reads.
 // SP3 step 22 (20261208101200_console_session_purge.sql), re-pinned on purpose by SP3 (step 22; was 20261208101100_my_memberships_aal2.sql; step 15 landed before it in the same PR): the purge of console rows and platform code failures.
 // MCP connector step 3 (20261208101300_connector_switch.sql) and step 4 (20261208101400_connector_grant.sql), re-pinned on purpose by the MCP connector (PR 1, steps 3 and 4; was 20261208101200_console_session_purge.sql): the connector switch and the consent grant.
-const LAST_MIGRATION = "20261208101400_connector_grant.sql";
+// MCP connector steps 6–8 (20261208101500_hook_connector_branch.sql, 20261208101600_connector_guards.sql, 20261208101700_connector_call.sql), re-pinned on purpose by the MCP connector (PR 2; was 20261208101400_connector_grant.sql): the hook branch, the guards and the call log.
+const LAST_MIGRATION = "20261208101700_connector_call.sql";
 // md5 of src/lib/nav/nav-model.ts: main after M25b's navigation by job (ADR-030) plus the one Prenotazioni link of the reservations (A13), then P2-1 B5's /doppia-verifica entry (on purpose), then P2-2's /tracciabilita in Cucina (on purpose); M25 itself changes no navigation.
 const NAV_MODEL_MD5 = "2c9f55e8cd55ef3f1cc5a2a46c1795ff";
 

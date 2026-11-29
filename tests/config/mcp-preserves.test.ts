@@ -13,7 +13,16 @@ const PGTAP_DIR = join(process.cwd(), "supabase/tests/database");
 /** The first MCP migration: the connector's files are this one and every later 20261208* file (SP3 ends at 20261208101200). */
 const FIRST = "20261208101300";
 
-type Step = { file: string; tables: string[]; functions: string[]; triggers: string[] };
+type Step = {
+  file: string;
+  tables: string[];
+  functions: string[];
+  triggers: string[];
+  /** Gate helpers or the hook a step re-creates on purpose (lead V5 2026-11-29, ADR-050 addendum). Default: none. */
+  redefines?: string[];
+  /** The only tables a step may delete from, in order (step 8 re-creates the auth purge with one more delete). Default: none. */
+  deletesFrom?: string[];
+};
 const STEPS: Step[] = [
   {
     // Step 3: the venue's switch.
@@ -39,6 +48,54 @@ const STEPS: Step[] = [
       "app.demo_purge_tables",
     ],
     triggers: ["connector_grant_guard", "connector_grant_no_delete", "connector_grant_no_truncate"],
+  },
+  {
+    // Step 6: the hook's connector branch (lead L7: before the PIN branch, whose text is unchanged; sp3-hook-branches pins it).
+    file: "20261208101500_hook_connector_branch.sql",
+    tables: [],
+    functions: ["app.custom_access_token_hook"],
+    triggers: [],
+    redefines: ["app.custom_access_token_hook"],
+  },
+  {
+    // Step 7: the guards. The three gate helpers gain `and not app.is_connector()` (lead V5: a connector token has no tenant and no role anywhere).
+    file: "20261208101600_connector_guards.sql",
+    tables: [],
+    functions: [
+      "app.is_connector",
+      "app.tenant_id",
+      "app.role",
+      "app.app_user_id",
+      "app.connector_grant_live",
+      "app.connector_paths",
+      "app.connector_write_paths",
+      "connector_guard.pre_request",
+    ],
+    triggers: [],
+    redefines: ["app.tenant_id", "app.role", "app.app_user_id"],
+  },
+  {
+    // Step 8: the call log, connector_call_begin, connector_calls and the auth purge with one more delete (13 months, F5).
+    file: "20261208101700_connector_call.sql",
+    tables: ["app.connector_call"],
+    functions: [
+      "app.connector_tools",
+      "app.connector_limits",
+      "app.connector_call_guard",
+      "public.connector_call_begin",
+      "public.connector_calls",
+      "app.purge_auth_data",
+    ],
+    triggers: ["connector_call_append_only", "connector_call_no_truncate"],
+    deletesFrom: [
+      "public.auth_attempt",
+      "public.staff_session",
+      "public.device_enrolment",
+      "app.enrol_failure",
+      "app.session_tenant",
+      "platform.console_session",
+      "app.connector_call",
+    ],
   },
 ];
 
@@ -143,14 +200,22 @@ describe("MCP connector migrations", () => {
 
       it("never re-creates the gate helpers, the PIN login or the hook", () => {
         const defined = created(readSql(step.file), "function");
-        for (const name of FORBIDDEN_DEFINITIONS) expect(defined).not.toContain(name);
+        for (const name of FORBIDDEN_DEFINITIONS.filter((n) => !(step.redefines ?? []).includes(n)))
+          expect(defined).not.toContain(name);
+        for (const name of step.redefines ?? []) expect(FORBIDDEN_DEFINITIONS).toContain(name);
       });
 
-      it("never cascades, truncates or deletes", () => {
+      it("never cascades or truncates, and deletes only from the tables listed for it", () => {
         const sql = readSql(step.file);
         expect(sql).not.toMatch(/\bdrop\b[^;]*\bcascade\b/i);
         expect(sql).not.toMatch(/^\s*truncate\s/im);
-        expect(sql).not.toMatch(/^\s*delete\s+from\b/im);
+        const targets = [...sql.matchAll(/^\s*delete\s+from\s+([a-z_]+\.[a-z_0-9]+)/gim)].map((m) =>
+          m[1]!.toLowerCase(),
+        );
+        expect(targets).toEqual(step.deletesFrom ?? []);
+        expect([...sql.matchAll(/^\s*delete\s+from\b/gim)].length).toBe(
+          (step.deletesFrom ?? []).length,
+        );
       });
 
       it("names no object for cost, margin, price or service (naming rule, pgTAP 286)", () => {
@@ -183,6 +248,10 @@ describe("MCP connector: pgTAP 327's exclusion list", () => {
     expect(mcpFiles.map((f) => f.file)).toEqual([
       "448_mcp_switch.test.sql",
       "449_mcp_grant.test.sql",
+      "450_mcp_hook_connector.test.sql",
+      "451_mcp_pre_request.test.sql",
+      "452_mcp_guards.test.sql",
+      "453_mcp_call_begin.test.sql",
     ]);
     expect(publicFunctions.length).toBeGreaterThan(0);
   });

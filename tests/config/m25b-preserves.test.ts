@@ -264,6 +264,10 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261208101300_connector_switch.sql",
   // MCP connector step 4 (20261208101400_connector_grant.sql), re-pinned on purpose by the MCP connector (PR 1, step 4; was the list ending at 20261208101300_connector_switch.sql): the consent grant.
   "20261208101400_connector_grant.sql",
+  // MCP connector steps 6–8, re-pinned on purpose by the MCP connector (PR 2; was the list ending at 20261208101400_connector_grant.sql).
+  "20261208101500_hook_connector_branch.sql",
+  "20261208101600_connector_guards.sql",
+  "20261208101700_connector_call.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

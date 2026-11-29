@@ -151,6 +151,8 @@ select is((select count(*)::int || ',' || md5(string_agg(p.oid::regprocedure::te
               'connector_revoke' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
               'connector_grants' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
               'connector_state' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
+              'connector_call_begin' /* MCP connector step 8: re-pinned on purpose by the MCP connector (PR 2, step 8; was: not left out, new in 20261208101700_connector_call.sql) */,
+              'connector_calls' /* MCP connector step 8: re-pinned on purpose by the MCP connector (PR 2, step 8; was: not left out, new in 20261208101700_connector_call.sql) */,
               'platform_mfa_enrol_check' /* SP3 step 9: re-pinned on purpose by SP3 (step 9; was: not left out, new in 20261208100550_platform_mfa_enrol_check.sql) */)), -- P2-2 (20261203*): the trace and covers functions are left out on purpose, each step adds its names; re-pinned on purpose by SP1 (step 7: tenant_settings and set_tenant_settings are left out too)
   '182,2f77316efe3cc05186e67da794abc0b6', 'the public functions other than the two new ones are exactly those of before P2-0b (catalogue md5)');
 select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('weight_settings', 'set_weight_settings')), 2, 'and weight_settings and set_weight_settings are the only new ones');

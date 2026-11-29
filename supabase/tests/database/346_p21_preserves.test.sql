@@ -9,7 +9,7 @@ select plan(28);
 -- 1. Unchanged on purpose: md5 on main.
 create temp table pins (fn regprocedure primary key, md5 text not null);
 insert into pins values
-  ('app.custom_access_token_hook(jsonb)', 'b9be22fcd38c10e2934b99bc455490ad'), -- re-pinned on purpose by SP3 (step 14; was 2926d3231eb6bcf843957755f1273899): the console block between the PIN branch and the e-mail branches, both unchanged (tests/config/sp3-hook-branches.test.ts); re-pinned on purpose by SP2 (step S3; was f748cfaaaa9fd22fb48a872745f1bbc5): the e-mail branch reads the session's selection (ADR-038); one pin over both branches, the PIN branch is M11's text (tests/config/sp2-hook-pin-branch.test.ts) and 003 and 085 pass unchanged
+  ('app.custom_access_token_hook(jsonb)', '1dfaf731860e24ab96693bf68da4aaf5' /* re-pinned on purpose by the MCP connector (PR 2, step 6; was b9be22fcd38c10e2934b99bc455490ad): the connector branch before the PIN branch (L7) */), -- re-pinned on purpose by SP3 (step 14; was 2926d3231eb6bcf843957755f1273899): the console block between the PIN branch and the e-mail branches, both unchanged (tests/config/sp3-hook-branches.test.ts); re-pinned on purpose by SP2 (step S3; was f748cfaaaa9fd22fb48a872745f1bbc5): the e-mail branch reads the session's selection (ADR-038); one pin over both branches, the PIN branch is M11's text (tests/config/sp2-hook-pin-branch.test.ts) and 003 and 085 pass unchanged
   ('app.staff_session_open(uuid, uuid, timestamptz)', '57542249aea3b728369c41daf47ea8ff'),
   ('app.pin_sign_in_allowed(uuid, timestamptz)', 'efc44d434d6ec09c0dec5fb4b46ca79d'),
   ('public.pin_login_begin(text, uuid)', 'ac47a9d282b10b025334d9070a133f07'),
@@ -30,9 +30,9 @@ select is(app.custom_access_token_hook(jsonb_build_object('user_id', gen_random_
 -- 2. Replaced on purpose, re-pinned by P2-1.
 create temp table repinned (fn regprocedure primary key, md5 text not null, step text not null);
 insert into repinned values
-  ('app.tenant_id()', '9120a54efc015457eae0667af6f4fe60', 'A1'),
-  ('app.role()', '69915b58e501ac26de0f54d2df409994', 'A1'),
-  ('app.app_user_id()', '1571cf2fb0444cbe443e91eb09cf6045', 'A1'),
+  ('app.tenant_id()', 'e5404d9d82574fe4a76d9c1ec3a9263f' /* re-pinned on purpose by the MCP connector (PR 2, step 7; was 9120a54efc015457eae0667af6f4fe60): `and not app.is_connector()` (lead V5, ADR-050 addendum) */, 'A1'),
+  ('app.role()', 'dd85c28301d5b1e8d50e31d23365d6ae' /* re-pinned on purpose by the MCP connector (PR 2, step 7; was 69915b58e501ac26de0f54d2df409994): `and not app.is_connector()` (lead V5, ADR-050 addendum) */, 'A1'),
+  ('app.app_user_id()', '07766f349f494c2c9937a7dbc26351ba' /* re-pinned on purpose by the MCP connector (PR 2, step 7; was 1571cf2fb0444cbe443e91eb09cf6045): `and not app.is_connector()` (lead V5, ADR-050 addendum) */, 'A1'),
   ('app.pin_login_finish_at(uuid, public.auth_attempt_outcome, uuid, timestamptz)', '3e2a76dbb9b589d8dfcfe73409f1f87f', 'A5'),
   ('app.payload_money_keys(jsonb)', '028401e1ca05beeced0dc1a7fb66572f', 'A6'),
   ('app.job_health_checks(uuid, timestamptz)', 'fd3492f2c76f20ac63795804b3129cb9', 'A4b');
@@ -84,6 +84,8 @@ select is((select count(*)::int || ',' || md5(string_agg(p.oid::regprocedure::te
               'connector_revoke' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
               'connector_grants' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
               'connector_state' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
+              'connector_call_begin' /* MCP connector step 8: re-pinned on purpose by the MCP connector (PR 2, step 8; was: not left out, new in 20261208101700_connector_call.sql) */,
+              'connector_calls' /* MCP connector step 8: re-pinned on purpose by the MCP connector (PR 2, step 8; was: not left out, new in 20261208101700_connector_call.sql) */,
               'platform_mfa_enrol_check' /* SP3 step 9: re-pinned on purpose by SP3 (step 9; was: not left out, new in 20261208100550_platform_mfa_enrol_check.sql) */,
               'invoice_xml_precheck', 'import_xml_invoices', 'review_replace_with_xml', 'trace_lot_search', 'lot_capture', 'trace_lot', 'trace_batch', 'trace_order_line', 'trace_line_search', 'push_sell_through', 'reservations_covers',
               'tenant_settings', 'set_tenant_settings',
@@ -119,6 +121,8 @@ select is((select count(*)::int from pg_proc where pronamespace = 'public'::regn
               'connector_revoke' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
               'connector_grants' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
               'connector_state' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
+              'connector_call_begin' /* MCP connector step 8: re-pinned on purpose by the MCP connector (PR 2, step 8; was: not left out, new in 20261208101700_connector_call.sql) */,
+              'connector_calls' /* MCP connector step 8: re-pinned on purpose by the MCP connector (PR 2, step 8; was: not left out, new in 20261208101700_connector_call.sql) */,
               'platform_mfa_enrol_check' /* SP3 step 9: re-pinned on purpose by SP3 (step 9; was: not left out, new in 20261208100550_platform_mfa_enrol_check.sql) */)), 197, 'so the public surface is main''s 184 plus thirteen (P2-2''s functions left out on purpose)'); -- re-pinned on purpose by SP1 (step 7: the two new public functions are left out, so the count stays 197)
 
 -- 3b. The new app functions are closed to every API role.
