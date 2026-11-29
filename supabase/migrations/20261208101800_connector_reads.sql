@@ -262,15 +262,21 @@ begin
   if p_tool = 'crea_prenotazione' then
     return jsonb_build_object('ok', false, 'code', 'invalid_request');
   end if;
+  -- One call per transaction (PostgREST runs one RPC per transaction; anything else is refused, not a duplicate-key error).
+  if exists (select 1 from app.connector_context c where c.xid = pg_current_xact_id_if_assigned()) then
+    return jsonb_build_object('ok', false, 'code', 'invalid_request');
+  end if;
   v_begin := public.connector_call_begin(p_tool);
   if not coalesce((v_begin ->> 'ok')::boolean, false) then
     return v_begin;
   end if;
-  select * into g from app.connector_grant_live();
+  -- The grant connector_call_begin logged the call against (review of PR 3a: a consent landing in between must not switch venue mid-call).
+  select * into g from app.connector_grant_live() l where l.grant_id = (v_begin ->> 'grantId')::uuid;
   if not found then
     return jsonb_build_object('ok', false, 'code', 'connector_not_granted');
   end if;
-  delete from app.connector_context c where c.xid in (select c2.xid from app.connector_context c2 where c2.created_at < clock_timestamp() - interval '1 day' limit 100);
+  delete from app.connector_context c where c.xid in (select c2.xid from app.connector_context c2 where c2.created_at < clock_timestamp() - interval '1 day'
+                                                        limit 100 for update skip locked);
   insert into app.connector_context (xid, token, tenant_id, app_user_id, role) values (pg_current_xact_id(), v_token, g.tenant_id, g.app_user_id, g.role);
   perform set_config('app.connector_ctx', v_token::text, true);
   perform set_config('transaction_read_only', 'on', true);

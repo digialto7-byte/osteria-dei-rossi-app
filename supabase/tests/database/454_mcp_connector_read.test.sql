@@ -9,7 +9,7 @@
 -- Plus disponibilita on the staff basis (lead V5 point 1): online limits never hide what staff can book. Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(65);
+select plan(67);
 
 insert into auth.users (id, email) values
   ('bb000000-0000-4000-8000-000000000001', 'owner-a@example.test'),
@@ -264,6 +264,9 @@ select is((select count(*)::int from unnest(array['app.connector_ctx()', 'app.co
 select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r
             where has_table_privilege(r, 'app.connector_context', 'select, insert, update, delete')), 0, 'no API role may touch the context table');
 select ok('POST /rpc/connector_read' = any (app.connector_write_paths()), 'connector_read is a writable path of the pre-request');
+-- Review of PR 3a: fornitori, fatture and disponibilita read tables directly and the cost reads carry prices, so they rely on the connector roles being owner
+-- and admin. Widening the roles (plan §4.3) must add a per-tool role check first: this pin fails until then.
+select is(app.connector_roles(), array['owner', 'admin']::public.app_role[], 'the connector roles are owner and admin only (a wider list needs per-tool role checks)');
 
 -- 8. One real call: the log row, read-only, the context cleared (condition 5); last, because the transaction stays read-only ---------------------------------------
 create function pg_temp.calls() returns int language sql security definer as $$ select count(*)::int from app.connector_call $$;
@@ -276,6 +279,7 @@ select is(pg_temp.calls(), :before_calls + 1, 'it wrote exactly one call-log row
 select is(current_setting('app.connector_ctx', true), '', 'the context setting is cleared on return');
 select is(pg_temp.seen(), '- - -', 'so the token has no tenant after the call, though the row is still in this transaction');
 select is(current_setting('transaction_read_only'), 'on', 'and the rest of the transaction is read-only');
+select is(public.connector_read('costi_contesto', '{}') ->> 'code', 'invalid_request', 'a second call in the same transaction is refused, not a duplicate-key error');
 
 select * from finish();
 rollback;

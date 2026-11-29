@@ -90,7 +90,7 @@ delete from auth.mfa_factors where id = 'be000000-0000-4000-8000-000000000002';
 reset role;
 select is((select revoked_at is null from public.connector_grant where id = 'bf000000-0000-4000-8000-000000000001'), true,
   'one of two factors removed: the grant stays live (the trigger''s function is a definer, so the Auth server''s role needs no grant)');
--- An expired, unrevoked grant of the same login (another client) is revoked too; another login's grant is not touched.
+-- Another login's live grant must not be touched.
 insert into public.connector_grant (id, tenant_id, auth_id, app_user_id, client_id, client_name, expires_at) values
   ('bf000000-0000-4000-8000-000000000002', '22222222-2222-4222-8222-222222222222', 'bb000000-0000-4000-8000-000000000003',
    'bd000000-0000-4000-8000-000000000003', 'client-claude', 'Claude', clock_timestamp() + interval '30 days');
