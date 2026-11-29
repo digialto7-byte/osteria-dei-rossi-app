@@ -15,6 +15,7 @@ import { canReadReports } from "@/lib/reports/report-view";
 import { canSeeSafety } from "@/lib/safety/safety-view";
 import { canReadRules } from "@/lib/rules/rules-view";
 import { canManageMfa } from "@/lib/auth/mfa-access";
+import { canConfigureTables } from "@/lib/tables/table-view";
 import { canManageStaff } from "@/lib/staff-auth/staff-view";
 import { canReadStock } from "@/lib/stock/stock-view";
 import { canTrace } from "@/lib/trace/trace-access";
@@ -27,7 +28,10 @@ import { isCurrent } from "./is-current";
 // fetch. Hiding a link is not authorisation: every API role list and RLS policy stays as it is. No URL moved in M25b: only the
 // grouping, the labels "Home" and "Attività" and the new /sicurezza placeholder changed.
 
-export type GroupKey = "home" | "gestione" | "cucina" | "sala" | "anagrafica" | "registro";
+// "impostazioni" (home-menu cleanup, founder 2026-11-29) is the seventh group: owner and admin only, so it always lands inside Altro,
+// before Anagrafica and Registro, and is never a tab of its own.
+export type GroupKey =
+  "home" | "gestione" | "cucina" | "sala" | "impostazioni" | "anagrafica" | "registro";
 
 export interface Section {
   href: string;
@@ -64,6 +68,7 @@ const GROUPS: readonly { key: GroupKey; labelKey: MessageKey }[] = [
   { key: "gestione", labelKey: "nav.group.gestione" },
   { key: "cucina", labelKey: "nav.group.cucina" },
   { key: "sala", labelKey: "nav.group.sala" },
+  { key: "impostazioni", labelKey: "nav.group.impostazioni" },
   { key: "anagrafica", labelKey: "nav.group.anagrafica" },
   { key: "registro", labelKey: "nav.group.registro" },
 ];
@@ -99,6 +104,21 @@ const SECTIONS: readonly Section[] = [
   // Reservations (A13): the day view of bookings, for the roles that serve the room. The chef has no access (the API answers 403 and the database 42501).
   { href: "/prenotazioni", labelKey: "nav.reservations", group: "sala", can: canUseReservations },
   { href: "/menu", labelKey: "nav.menu", group: "sala", can: canEditMenu },
+  // Home-menu cleanup: the settings screens had no place in the nav (the Claude connection was reachable only from /tavoli/impostazioni).
+  // Both are owner and admin only (the pages' own gates). "Dati di prova" is not listed: it exists only while a demo tenant shows the banner.
+  {
+    href: "/impostazioni/claude",
+    labelKey: "nav.claude",
+    group: "impostazioni",
+    // Mirrors GET /api/connector, whose role list is owner and admin.
+    can: (role) => role === "owner" || role === "admin",
+  },
+  {
+    href: "/tavoli/impostazioni",
+    labelKey: "nav.tablesSettings",
+    group: "impostazioni",
+    can: canConfigureTables,
+  },
   {
     href: "/anagrafiche/ubicazioni",
     labelKey: "nav.locations",

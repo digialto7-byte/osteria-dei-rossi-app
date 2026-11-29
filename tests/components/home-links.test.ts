@@ -74,11 +74,26 @@ describe("Oggi, the home page", () => {
     expect(primaries).toHaveLength(1);
   });
 
-  it.each(["owner", "admin"])("%s has the links to the tables and the menu", async (who) => {
-    await open(who);
-    expect(link("Tavoli")?.getAttribute("href")).toBe("/tavoli");
-    expect(link("Menu e prezzi")?.getAttribute("href")).toBe("/menu");
-  });
+  // Home-menu cleanup (founder 2026-11-29): Home keeps one primary and the three daily rows; tables, menu, payables, costs and import
+  // are one tap away in the bar and in Altro (tests/lib/nav/nav-model.test.ts).
+  it.each(["owner", "admin"])(
+    "%s keeps bookings, day close and kitchen tickets on Home, nothing else",
+    async (who) => {
+      await open(who);
+      expect(link("Prenotazioni")?.getAttribute("href")).toBe("/prenotazioni");
+      expect(link("Chiusura del giorno")?.getAttribute("href")).toBe("/chiusura");
+      expect(link("Comande")?.getAttribute("href")).toBe("/cucina");
+      for (const moved of [
+        "Tavoli",
+        "Menu e prezzi",
+        "Pagamenti",
+        "Costi dei piatti",
+        "Importa da file",
+      ]) {
+        expect(screen.queryByRole("link", { name: new RegExp(`^${moved}`) }), moved).toBeNull();
+      }
+    },
+  );
 
   it("gives the admin the staff and devices first, and no alerts", async () => {
     await open("admin");
@@ -89,8 +104,8 @@ describe("Oggi, the home page", () => {
   it("gives the owner and the admin the first-steps list, with seven steps", async () => {
     for (const who of ["owner", "admin"]) {
       const { container } = await open(who);
-      const heading = screen.getByRole("heading", { name: "Primi passi" });
-      const list = heading.parentElement!.querySelector("ul")!;
+      const summary = screen.getByText(/^Primi passi · /);
+      const list = summary.parentElement!.querySelector("ul")!;
       expect(list.querySelectorAll("a")).toHaveLength(7);
       expect(container.textContent).toContain("Carica il magazzino iniziale");
       expect(container.textContent).toContain("Carica la prima fattura");
@@ -103,7 +118,7 @@ describe("Oggi, the home page", () => {
     expect(link("Nuova produzione")?.getAttribute("href")).toBe("/produzione/nuova");
     expect(link("Conteggio giornaliero")?.getAttribute("href")).toBe("/magazzino/conteggi");
     expect(link("Registra uno spreco")?.getAttribute("href")).toBe("/magazzino?azione=spreco");
-    expect(screen.queryByRole("heading", { name: "Primi passi" })).toBeNull();
+    expect(screen.queryByText(/^Primi passi · /)).toBeNull();
     for (const forbidden of ["/pagamenti", "/costi", "/fatture", "/menu", "/tavoli"]) {
       expect(container.querySelector(`a[href="${forbidden}"]`), forbidden).toBeNull();
     }

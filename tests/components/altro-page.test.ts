@@ -53,25 +53,31 @@ describe("AltroPage", () => {
     expect(link("/costi").hasAttribute("data-next-link")).toBe(true);
   });
 
-  it.each(["owner", "admin"])("shows the %s Anagrafica and Registro, in that order", async (r) => {
-    role = r;
-    const { container } = render(createElement(AltroPage));
-    await screen.findByRole("heading", { level: 2, name: "Anagrafica" });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Altro");
-    expect([...container.querySelectorAll("section h2")].map((h) => h.textContent)).toEqual([
-      "Anagrafica",
-      "Registro",
-    ]);
-    expect(container.querySelectorAll("section")).toHaveLength(2);
-    expect(hrefs(container)).toEqual(flatOverflow(r));
-    expect(hrefs(container)).toHaveLength(12);
-  });
+  it.each(["owner", "admin"])(
+    "shows the %s Impostazioni, Anagrafica and Registro, in that order",
+    async (r) => {
+      role = r;
+      const { container } = render(createElement(AltroPage));
+      await screen.findByRole("heading", { level: 2, name: "Anagrafica" });
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Altro");
+      expect([...container.querySelectorAll("section h2")].map((h) => h.textContent)).toEqual([
+        "Impostazioni",
+        "Anagrafica",
+        "Registro",
+      ]);
+      expect(container.querySelectorAll("section")).toHaveLength(3);
+      expect(hrefs(container)).toEqual(flatOverflow(r));
+      expect(hrefs(container)).toHaveLength(14);
+      // The Claude connection is the first link of Altro, one tap from the bar.
+      expect(hrefs(container)[0]).toBe("/impostazioni/claude");
+    },
+  );
 
   it("keeps the links of one group inside its section", async () => {
     role = "owner";
     const { container } = render(createElement(AltroPage));
     await screen.findByRole("heading", { level: 2, name: "Registro" });
-    const registro = container.querySelectorAll("section")[1]!;
+    const registro = container.querySelectorAll("section")[2]!;
     expect(
       within(registro as HTMLElement)
         .getAllByRole("link")

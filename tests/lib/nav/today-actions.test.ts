@@ -10,6 +10,7 @@ import {
   requestsBadge,
   stepStatuses,
   todayActions,
+  type TodayAction,
 } from "@/lib/nav/today-actions";
 
 const ROLES = ["owner", "admin", "chef", "waiter"] as const;
@@ -41,10 +42,6 @@ describe("todayActions", () => {
       "/prenotazioni",
       "/chiusura",
       "/cucina",
-      "/pagamenti",
-      "/costi",
-      "/tavoli",
-      "/menu",
     ]);
   });
 
@@ -55,11 +52,7 @@ describe("todayActions", () => {
       "/personale",
       "/prenotazioni",
       "/chiusura",
-      "/anagrafiche/importa",
-      "/menu",
-      "/tavoli",
       "/cucina",
-      "/fatture",
     ]);
   });
 
@@ -81,8 +74,10 @@ describe("todayActions", () => {
     }
   });
 
-  it("gives the admin two more actions than before: the booking requests and the day close (QW3, QW7)", () => {
-    expect(todayActions("admin")).toHaveLength(8);
+  // Home-menu cleanup (founder 2026-11-29): one primary and the three daily rows for owner and admin (was eight rows; re-pinned on purpose).
+  it("gives the owner and the admin four actions: the primary, bookings, day close and kitchen tickets", () => {
+    expect(todayActions("owner")).toHaveLength(4);
+    expect(todayActions("admin")).toHaveLength(4);
   });
 
   // QW3: the booking requests are for the roles that answer them (owner, admin); the chef and the waiter never get the row.
@@ -259,8 +254,8 @@ describe("badgeFor", () => {
     expect(badgeFor(action("owner", "/fatture"), [card("alerts", 3)])).toBeNull();
   });
 
-  it("gives no badge to an action without a card (Costi, Tavoli, Menu)", () => {
-    for (const href of ["/costi", "/tavoli", "/menu"]) {
+  it("gives no badge to an action without a card (the kitchen tickets, the day close)", () => {
+    for (const href of ["/cucina", "/chiusura"]) {
       expect(badgeFor(action("owner", href), [card("alerts", 3)]), href).toBeNull();
     }
   });
@@ -274,7 +269,14 @@ describe("badgeFor", () => {
   });
 
   it("payments: overdue first, else what is unpaid, else nothing to do", () => {
-    const payables = action("owner", "/pagamenti");
+    // Home-menu cleanup: the Pagamenti row left Home (its numbers stay in the dashboard tiles); badgeFor still words the two cards.
+    const payables: TodayAction = {
+      labelKey: "home.payables",
+      hintKey: "today.hint.payables",
+      href: "/pagamenti",
+      primary: false,
+      cards: ["payablesOverdue", "payablesUnpaid"],
+    };
     const both = [card("payablesOverdue", 1), card("payablesUnpaid", 4)];
     expect(text(badgeFor(payables, both))).toBe("Pagamenti scaduti · 1");
     expect(badgeFor(payables, both)?.tone).toBe("danger");

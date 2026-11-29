@@ -144,7 +144,6 @@ describe("Oggi with counts (owner)", () => {
         "Avvisi da vedere · 3",
       ),
     ).toBeTruthy();
-    expect(within(link("Pagamenti")).getByText("Pagamenti scaduti · 1")).toBeTruthy();
   });
 
   it("shows Niente da fare for a count of 0", async () => {
@@ -154,7 +153,7 @@ describe("Oggi with counts (owner)", () => {
     });
     await open("owner");
     await waitFor(() =>
-      expect(screen.getAllByText("Niente da fare").length).toBeGreaterThanOrEqual(3),
+      expect(screen.getAllByText("Niente da fare").length).toBeGreaterThanOrEqual(2),
     );
     expect(screen.queryByText(/Fatture da rivedere/)).toBeNull();
   });
@@ -189,9 +188,9 @@ describe("Oggi with counts (owner)", () => {
 describe("Oggi: Primi passi from the server", () => {
   it("shows Da fare and Fatto on the seven steps", async () => {
     await open("owner");
-    const heading = await screen.findByRole("heading", { name: "Primi passi" });
+    const summary = await screen.findByText(/^Primi passi · /);
     await screen.findAllByText("Da fare");
-    const list = heading.parentElement!.querySelector("ul")!;
+    const list = summary.parentElement!.querySelector("ul")!;
     expect(within(list).getByRole("link", { name: /^Ubicazioni/ }).textContent).toContain(
       "Da fare",
     );
@@ -219,28 +218,30 @@ describe("Oggi: Primi passi from the server", () => {
     todayReply = reply({ ...OWNER_TODAY, setup: setup(...SETUP_KEYS) });
     await open("owner");
     await screen.findByText("Fatture da rivedere · 2");
-    expect(screen.queryByRole("heading", { name: "Primi passi" })).toBeNull();
+    expect(screen.queryByText(/^Primi passi · /)).toBeNull();
   });
 
   it("while the counts load, the list is there without any state", async () => {
     todayReply = () => new Promise(() => {});
     await open("owner");
-    const heading = screen.getByRole("heading", { name: "Primi passi" });
-    expect(heading.parentElement!.querySelectorAll("a")).toHaveLength(7);
+    const summary = screen.getByText(/^Primi passi · /);
+    expect(summary.parentElement!.querySelectorAll("a")).toHaveLength(7);
     expect(screen.queryByText("Da fare")).toBeNull();
     expect(screen.queryByText("Fatto")).toBeNull();
   });
 });
 
 describe("Oggi: roles", () => {
-  it("the admin gets no alerts badge and sees the invoices count on Fatture", async () => {
+  // Home-menu cleanup: the admin's Fatture row left Home, so the invoices count is no longer on the admin's Home.
+  it("the admin gets no alerts badge and no invoices count on Home", async () => {
     todayReply = reply({
       ...OWNER_TODAY,
       cards: OWNER_TODAY.cards.filter((c) => c.key !== "alerts"),
     });
     await open("admin");
-    expect(await screen.findByText("Fatture da rivedere · 2")).toBeTruthy();
+    await screen.findByTestId("dashboard-tiles");
     expect(screen.queryByText(/Avvisi da vedere/)).toBeNull();
+    expect(screen.queryByText(/Fatture da rivedere/)).toBeNull();
   });
 
   it("the chef sees lots, alerts and the count in progress, no first steps, no euro sign", async () => {
@@ -258,7 +259,7 @@ describe("Oggi: roles", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Cosa preparare/ })).toBeNull();
     expect(within(link("Conteggio giornaliero")).getByText("Conteggio in corso")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Primi passi" })).toBeNull();
+    expect(screen.queryByText(/^Primi passi · /)).toBeNull();
     expect(container.textContent).not.toContain("€");
   });
 
@@ -299,9 +300,9 @@ describe("Oggi: when the read fails", () => {
     );
     // M25b: the strip's own "Nessun avviso da vedere." is not a badge, so the pattern names the badge words only.
     expect(screen.queryByText(/da rivedere|Avvisi da vedere|Niente da fare/)).toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "Primi passi" }).parentElement!.querySelectorAll("a"),
-    ).toHaveLength(7);
+    expect(screen.getByText(/^Primi passi · /).parentElement!.querySelectorAll("a")).toHaveLength(
+      7,
+    );
   });
 
   it("the chef's failure keeps the old notice about today's numbers, and Riprova reads /api/today again", async () => {
@@ -369,8 +370,8 @@ describe("Home order (M25b)", () => {
     const strip = screen.getByRole("heading", { level: 2, name: "Avvisi" }).closest("section")!;
     const dashboard = main.querySelector("[data-dashboard]")!;
     const firstAction = screen.getByRole("link", { name: /^Carica una fattura/ });
-    const lastAction = screen.getByRole("link", { name: /^Menu e prezzi/ });
-    const steps = screen.getByRole("heading", { name: "Primi passi" });
+    const lastAction = screen.getByRole("link", { name: /^Comande/ });
+    const steps = screen.getByText(/^Primi passi · /);
     const card = screen.getByTestId("role");
     const chain = [h1, strip, firstAction, lastAction, dashboard, steps, card];
     for (let i = 0; i < chain.length - 1; i++) {
@@ -385,8 +386,8 @@ describe("Home order (M25b)", () => {
     await screen.findByTestId("dashboard-tiles");
     const dashboard = container.querySelector("[data-dashboard]")!;
     const firstAction = screen.getByRole("link", { name: /^Personale e dispositivi/ });
-    const lastAction = screen.getByRole("link", { name: /^Fatture/ });
-    const steps = screen.getByRole("heading", { name: "Primi passi" });
+    const lastAction = screen.getByRole("link", { name: /^Comande/ });
+    const steps = screen.getByText(/^Primi passi · /);
     const chain = [
       container.querySelector("h1")!,
       firstAction,

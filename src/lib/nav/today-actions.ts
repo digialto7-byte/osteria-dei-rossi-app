@@ -38,7 +38,6 @@ const action = (
   ...(counts && { counts }),
 });
 
-const TABLES = action("home.tables", "today.hint.tables", "/tavoli");
 const TICKETS = action("nav.tickets", "today.hint.tickets", "/cucina");
 // QW3: for the roles that answer the booking requests (owner, admin); the count comes from /api/reservations/pending-count.
 const RESERVATIONS = action(
@@ -51,7 +50,9 @@ const RESERVATIONS = action(
 );
 // QW7: the day close was two taps away behind "Altro"; owner and admin (canCloseDay) get it on Home.
 const DAY_CLOSE = action("today.dayClose", "today.hint.dayClose", "/chiusura");
-const MENU = action("home.menu", "today.hint.menu", "/menu");
+
+// Home-menu cleanup (founder 2026-11-29): owner and admin keep one primary and the three daily rows (bookings, day close, kitchen tickets).
+// Payables, costs, tables, menu, import and invoices stay one tap away in the bar and in Altro; no route moved.
 
 // M25b: Home opens with the alert strip, so the owner's "Avvisi" action and the chef's "Cosa preparare" (both led to /avvisi) are gone. The
 // strip keeps the "alerts" card's badge through this card-only action, so its wording stays in badgeFor.
@@ -71,23 +72,12 @@ const ACTIONS: Record<string, TodayAction[]> = {
     RESERVATIONS,
     DAY_CLOSE,
     TICKETS,
-    action("home.payables", "today.hint.payables", "/pagamenti", false, [
-      "payablesOverdue",
-      "payablesUnpaid",
-    ]),
-    action("today.costs", "today.hint.costs", "/costi"),
-    TABLES,
-    MENU,
   ],
   admin: [
     action("today.staff", "today.hint.staff", "/personale", true),
     RESERVATIONS,
     DAY_CLOSE,
-    action("today.import", "today.hint.import", "/anagrafiche/importa"),
-    MENU,
-    TABLES,
     TICKETS,
-    action("nav.invoices", "today.hint.invoices", "/fatture", false, ["invoicesToReview"]),
   ],
   // The chef's list has no money word and no link to a page with amounts.
   chef: [

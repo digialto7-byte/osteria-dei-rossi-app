@@ -169,6 +169,10 @@ export const it = {
   "nav.group.gestione": "Gestione",
   "nav.group.cucina": "Cucina",
   "nav.group.sala": "Sala",
+  "nav.group.impostazioni": "Impostazioni", // (da approvare)
+  "nav.claude": "Collegamento a Claude", // (da approvare)
+  "nav.tablesSettings": "Tavoli e coperto", // (da approvare)
+  "today.firstSteps.progress": "Primi passi · {done} di {total}", // (da approvare)
   "nav.group.anagrafica": "Anagrafica",
   "nav.group.registro": "Registro",
   "nav.invoices": "Fatture",

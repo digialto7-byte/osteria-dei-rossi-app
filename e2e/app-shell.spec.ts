@@ -349,9 +349,8 @@ test.describe("the shell on a phone (360 px)", () => {
       "/fatture",
     );
     await expect(main(page).getByTestId("role")).toHaveText("Ruolo: Titolare");
-    await expect(
-      main(page).getByRole("heading", { name: "Primi passi", exact: true }),
-    ).toBeVisible();
+    // Home-menu cleanup: the first steps are one collapsed line, "Primi passi · X di 7".
+    await expect(main(page).locator("summary", { hasText: /^Primi passi · / })).toBeVisible();
     await expect(bottomBar(page)).toBeVisible();
     await expectPhoneFriendly(page);
     // QW4 (ADR-041): the action sits above the dashboard figures, so it is in the first 740 px with no scrolling.
@@ -374,9 +373,10 @@ test.describe("the shell on a phone (360 px)", () => {
     page,
   }) => {
     await signInAs(page, "owner");
-    const steps = main(page)
-      .getByRole("heading", { name: "Primi passi", exact: true })
-      .locator("..");
+    const steps = main(page).locator("details", {
+      has: page.locator("summary", { hasText: /^Primi passi · / }),
+    });
+    await steps.locator("summary").click();
     const step = steps.getByRole("link", { name: /^Ubicazioni/ });
     await expect(step).toContainText("Da fare");
     // Nothing to review on a fresh tenant: the primary action says so in a word.
@@ -391,12 +391,11 @@ test.describe("the shell on a phone (360 px)", () => {
 
     await bottomBar(page).getByRole("link", { name: "Home", exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/");
-    await expect(
-      main(page)
-        .getByRole("heading", { name: "Primi passi", exact: true })
-        .locator("..")
-        .getByRole("link", { name: /^Ubicazioni/ }),
-    ).toContainText("Fatto");
+    const again = main(page).locator("details", {
+      has: page.locator("summary", { hasText: /^Primi passi · / }),
+    });
+    await again.locator("summary").click();
+    await expect(again.getByRole("link", { name: /^Ubicazioni/ })).toContainText("Fatto");
   });
 
   test("the chef's Home leads with Nuova produzione and has no first steps (A5)", async ({
@@ -407,9 +406,7 @@ test.describe("the shell on a phone (360 px)", () => {
       "href",
       "/produzione/nuova",
     );
-    await expect(main(page).getByRole("heading", { name: "Primi passi", exact: true })).toHaveCount(
-      0,
-    );
+    await expect(main(page).locator("summary", { hasText: /^Primi passi · / })).toHaveCount(0);
     await expect(main(page).getByRole("link", { name: /^(Pagamenti|Costi|Fatture)/ })).toHaveCount(
       0,
     );
@@ -476,6 +473,7 @@ test.describe("the shell on a laptop (1280 px)", () => {
         "Gestione",
         "Cucina",
         "Sala",
+        "Impostazioni",
         "Anagrafica",
         "Registro",
       ]);
@@ -493,6 +491,8 @@ test.describe("the shell on a laptop (1280 px)", () => {
         "Tavoli",
         "Prenotazioni",
         "Menu",
+        "Collegamento a Claude",
+        "Tavoli e coperto",
         "Ubicazioni",
         "Ricette",
         "Fornitori",
@@ -595,7 +595,7 @@ async function expectNoRoleRefusal(page: Page, where: string) {
 }
 
 // The links each role's navigation holds, spelled out so a loop never runs over an empty or half-loaded list.
-// M25b: the owner's links in the sidebar's order (six groups); M25b added /sicurezza, P2-1 B5 adds /doppia-verifica, P2-2 adds /tracciabilita (25 in all).
+// M25b: the owner's links in the sidebar's order (seven groups with Impostazioni, home-menu cleanup); M25b added /sicurezza, P2-1 B5 adds /doppia-verifica, P2-2 adds /tracciabilita (27 in all).
 const OWNER_HREFS = [
   "/",
   "/avvisi",
@@ -610,6 +610,9 @@ const OWNER_HREFS = [
   "/tavoli",
   "/prenotazioni",
   "/menu",
+  // Home-menu cleanup: the Impostazioni group, first in Altro.
+  "/impostazioni/claude",
+  "/tavoli/impostazioni",
   "/anagrafiche/ubicazioni",
   "/ricette",
   "/anagrafiche/fornitori",
@@ -623,7 +626,7 @@ const OWNER_HREFS = [
   "/report",
   "/registro",
 ];
-// The 12 links of the owner's Altro page (Anagrafica, then Registro), in page order. They start after the 13 of Home, Gestione, Cucina and Sala
+// The 14 links of the owner's Altro page (Impostazioni, Anagrafica, then Registro), in page order. They start after the 13 of Home, Gestione, Cucina and Sala
 // (Sala has Tavoli, Prenotazioni and Menu since the reservations; Cucina has Tracciabilità since P2-2).
 const ALTRO_HREFS = OWNER_HREFS.slice(13);
 const SIDEBAR_HREFS: Record<Role, string[]> = {
@@ -704,7 +707,7 @@ test.describe("every visible link opens (A9)", () => {
           if (expected.length === 0) {
             await expect(sectionRow(page)).toHaveCount(0);
             if (role === "owner") {
-              // The Altro tab: no row, but the page holds the 12 links of Anagrafica and Registro, in order.
+              // The Altro tab: no row, but the page holds the 14 links of Impostazioni, Anagrafica and Registro, in order.
               await expect(main(page).locator("section a")).toHaveCount(ALTRO_HREFS.length);
               const links = await main(page)
                 .locator("section a")

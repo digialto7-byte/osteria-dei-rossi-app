@@ -169,8 +169,13 @@ export default function HomePage() {
         </section>
       )}
       {steps.length > 0 && !stepsHidden && (
-        <section className="flex flex-col gap-3">
-          <SubHeading>{t("today.firstSteps")}</SubHeading>
+        <details className="flex flex-col gap-3">
+          <summary className="min-h-tap cursor-pointer py-2.5 font-bold">
+            {t("today.firstSteps.progress", {
+              done: steps.filter((step) => step.done === true).length,
+              total: steps.length,
+            })}
+          </summary>
           <LedgerList>
             {steps.map((step) => (
               <LedgerRow key={step.href}>
@@ -188,7 +193,7 @@ export default function HomePage() {
               </LedgerRow>
             ))}
           </LedgerList>
-        </section>
+        </details>
       )}
       <section aria-label={me.tenant.name}>
         <Card className="flex flex-col gap-0.5">

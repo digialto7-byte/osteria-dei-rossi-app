@@ -297,12 +297,20 @@ describe("AppShellView, the sidebar (laptop)", () => {
   it("shows a heading per group and every section of the owner", () => {
     const { slot, links } = shell(ok("owner"), "/");
     const headings = [...slot("sidebar-nav")!.querySelectorAll("h2")].map((h) => h.textContent);
-    expect(headings).toEqual(["Home", "Gestione", "Cucina", "Sala", "Anagrafica", "Registro"]);
-    // M25b: Home 3 (Home, Avvisi, Da spingere) + Gestione 2 + Cucina 5 (with P2-2 Tracciabilità) + Sala 3 (Tavoli, Prenotazioni, Menu) + Anagrafica 6 + Registro 6 (with Sicurezza and P2-1 Verifica in due passaggi).
-    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 6 + 6);
+    expect(headings).toEqual([
+      "Home",
+      "Gestione",
+      "Cucina",
+      "Sala",
+      "Impostazioni",
+      "Anagrafica",
+      "Registro",
+    ]);
+    // M25b: Home 3 (Home, Avvisi, Da spingere) + Gestione 2 + Cucina 5 (with P2-2 Tracciabilità) + Sala 3 (Tavoli, Prenotazioni, Menu) + Impostazioni 2 (home-menu cleanup) + Anagrafica 6 + Registro 6 (with Sicurezza and P2-1 Verifica in due passaggi).
+    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 2 + 6 + 6);
   });
 
-  it("lists the owner's 25 links in the order of the model", () => {
+  it("lists the owner's 27 links in the order of the model", () => {
     const { links } = shell(ok("owner"), "/");
     expect(links("sidebar-nav").map((l) => l.href)).toEqual([
       "/",
@@ -318,6 +326,8 @@ describe("AppShellView, the sidebar (laptop)", () => {
       "/tavoli",
       "/prenotazioni",
       "/menu",
+      "/impostazioni/claude",
+      "/tavoli/impostazioni",
       "/anagrafiche/ubicazioni",
       "/ricette",
       "/anagrafiche/fornitori",
