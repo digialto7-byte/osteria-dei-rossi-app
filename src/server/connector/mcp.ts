@@ -73,8 +73,26 @@ function toolError(code: ToolCode): CallToolResult {
   return { isError: true, content: [{ type: "text", text: JSON.stringify(body) }] };
 }
 
-function toolData(data: unknown): CallToolResult {
-  const structured = { data: sanitiseValue(data) };
+/**
+ * The result envelope; every string goes through the sanitiser. `verbatim` names top-level keys whose value the tool's data schema already
+ * pinned to an inert alphabet (the booking confirmation: base64url "." hex); they are passed whole, because the 300-character cap would cut
+ * the token and every commit would then fail as confirmation_invalid (live smoke, 2026-11-29).
+ */
+function toolData(data: unknown, verbatim: readonly string[] = []): CallToolResult {
+  const clean = sanitiseValue(data);
+  if (
+    verbatim.length > 0 &&
+    typeof data === "object" &&
+    data !== null &&
+    typeof clean === "object" &&
+    clean !== null
+  ) {
+    for (const key of verbatim) {
+      const value = (data as Record<string, unknown>)[key];
+      if (typeof value === "string") (clean as Record<string, unknown>)[key] = value;
+    }
+  }
+  const structured = { data: clean };
   const text = JSON.stringify(structured);
   if (text.length > MAX_RESULT_CHARS) return toolError("invalid_request");
   return { content: [{ type: "text", text }], structuredContent: structured };
@@ -98,6 +116,7 @@ async function callRpc(
   args: Record<string, unknown>,
   tool: string,
   data?: z.ZodType,
+  verbatim: readonly string[] = [],
 ): Promise<CallToolResult> {
   const { data: raw, error } = await supabase.rpc(fn, args);
   if (error) {
@@ -122,7 +141,7 @@ async function callRpc(
     reportError(new Error(`connector: ${tool} data rejected: ${where}`));
     return toolError("internal");
   }
-  return toolData(parsed.data);
+  return toolData(parsed.data, verbatim);
 }
 
 /** The booking tool's two steps (plan §13.1): without `conferma` only prepare is called (read-only), with it only commit. */
@@ -150,6 +169,7 @@ async function callBooking(supabase: SupabaseClient, input: BookingInput): Promi
     { p_body: body },
     "crea_prenotazione",
     bookingPrepareData,
+    ["confirmation"],
   );
 }
 
@@ -164,7 +184,10 @@ export const bookingPrepareData = z.strictObject({
   }),
   slotFree: z.boolean(),
   expiresAt: z.string(),
-  confirmation: z.string().regex(/^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/),
+  confirmation: z
+    .string()
+    .max(4096)
+    .regex(/^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/),
 });
 
 export const bookingCommitData = z.strictObject({

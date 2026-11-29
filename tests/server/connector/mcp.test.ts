@@ -247,6 +247,54 @@ describe("crea_prenotazione (plan §13)", () => {
     expect(result.structuredContent).toEqual({ data: preview });
   });
 
+  it("step 1 returns a real-length confirmation whole (the 300-character string cap does not cut it)", async () => {
+    // The shape connector_booking_prepare signs: base64url(jsonb text of {b, e, n}) "." hex(HMAC-SHA256). A real one is longer than MAX_STRING.
+    const payload = JSON.stringify({
+      b: {
+        date: "2026-11-30",
+        name: "Prova Lunga Cognome",
+        time: "20:00",
+        party: 2,
+        phone: "3330000000",
+        serviceKey: "cena",
+      },
+      e: "2026-11-29T20:44:00+00:00",
+      n: "0b6f1c3e-2d4a-4f8b-9c1d-7e5a3b2c1d0e",
+    });
+    const token = `${Buffer.from(payload, "utf8").toString("base64url")}.${"0123456789abcdef".repeat(4)}`;
+    expect(token.length).toBeGreaterThan(300);
+    rpcImpl = () => ok({ ...preview, confirmation: token });
+    const client = await connect();
+    const result = await client.callTool({ name: "crea_prenotazione", arguments: six });
+    expect((result.structuredContent as { data: { confirmation: string } }).data.confirmation).toBe(
+      token,
+    );
+    expect(JSON.parse(text(result)).data.confirmation).toBe(token);
+  });
+
+  it("a confirmation outside the token alphabet is refused, never passed through", async () => {
+    for (const bad of [
+      `ab\u200bcd.${"a".repeat(64)}`,
+      `ab\ncd.${"a".repeat(64)}`,
+      `${"a".repeat(4100)}.${"a".repeat(64)}`,
+    ]) {
+      rpcImpl = () => ok({ ...preview, confirmation: bad });
+      const client = await connect();
+      const result = await client.callTool({ name: "crea_prenotazione", arguments: six });
+      expect(JSON.parse(text(result)).error).toBe("internal");
+    }
+  });
+
+  it("step 1 still caps the other strings of the preview", async () => {
+    const long = "x".repeat(400);
+    rpcImpl = () => ok({ ...preview, preview: { ...preview.preview, name: long } });
+    const client = await connect();
+    const result = await client.callTool({ name: "crea_prenotazione", arguments: six });
+    expect(
+      (result.structuredContent as { data: { preview: { name: string } } }).data.preview.name,
+    ).toHaveLength(300);
+  });
+
   it("without conferma it never calls the commit RPC, even when prepare is refused", async () => {
     rpcImpl = () => refused("slot_unavailable");
     const client = await connect();
