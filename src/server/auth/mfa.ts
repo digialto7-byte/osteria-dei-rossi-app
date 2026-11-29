@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "@/lib/api/errors";
 import { toLogSafe } from "@/lib/auth/auth-errors";
 import { MFA_MAX_FACTORS, slotOfFriendlyName, type MfaSlot } from "@/lib/auth/mfa-constants";
+import { readConnectorClientId } from "@/lib/env";
 import { t } from "@/lib/i18n";
 import { reportError } from "@/lib/observability/report";
 import { redirectAfterSignIn } from "@/server/auth/redirect";
@@ -279,7 +280,28 @@ export async function removeFactor(supabase: SupabaseClient, factorId: string) {
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
   if (error) throw authFailure("mfa.unenroll", error);
   await recordQuietly(supabase, "mfa_record_unenrolled", { p_factor: factorId });
+  await endConnectorGrantWithoutFactor(supabase);
   return { removed: true as const };
+}
+
+/**
+ * MCP connector PR 3a (lead decision a): with no verified factor left, Postgres has already revoked the login's connector grants in the factor's own
+ * transaction (trigger on auth.mfa_factors, reason factor_removed), so Supabase's grant for the connector client is ended too and its refresh tokens die.
+ * Best effort: Postgres already refuses the token (app.connector_grant_live needs a verified factor), so a failure is reported by name and the answer stays 200.
+ */
+async function endConnectorGrantWithoutFactor(supabase: SupabaseClient) {
+  try {
+    const clientId = readConnectorClientId();
+    if (clientId === undefined) return;
+    const listed = await supabase.auth.mfa.listFactors();
+    if (listed.error) throw new Error(`connector: factor list failed (${listed.error.name})`);
+    if (listed.data.all.some((f) => f.status === "verified")) return;
+    const { error } = await supabase.auth.oauth.revokeGrant({ clientId });
+    if (error)
+      throw new Error(`connector: Supabase grant not revoked after factor removal (${error.name})`);
+  } catch (thrown) {
+    reportError(thrown);
+  }
 }
 
 /** The other owner and admin accounts of the venue: counts only, read-only (no reset exists in the app, founder decision Q-T1 = V1). */
