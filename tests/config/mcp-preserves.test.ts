@@ -34,6 +34,9 @@ const STEPS: Step[] = [
       "public.connector_grant",
       "public.connector_revoke",
       "public.connector_grants",
+      "public.connector_state",
+      // Review of PR 1 (finding 1): the demo reset's list gains the two connector tables (re-created from 20261206220000).
+      "app.demo_purge_tables",
     ],
     triggers: ["connector_grant_guard", "connector_grant_no_delete", "connector_grant_no_truncate"],
   },

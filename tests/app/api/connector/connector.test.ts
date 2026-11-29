@@ -36,15 +36,10 @@ const GRANT = {
   status: "active",
 };
 
-function as(
-  role: string,
-  rpc: Record<string, FakeResult[]> = {},
-  results: Record<string, FakeResult[]> = {},
-) {
+function as(role: string, rpc: Record<string, FakeResult[]> = {}) {
   client = fakeSupabase({
     claims: claimsFor(role),
-    rpc: { connector_grants: [ok([GRANT])], ...rpc },
-    results: { tenant_connector_event: [ok({ enabled: true })], ...results },
+    rpc: { connector_state: [ok({ enabled: true, grants: [GRANT] })], ...rpc },
   });
 }
 
@@ -69,22 +64,19 @@ describe("GET /api/connector", () => {
         mcpUrl: "https://app.example.test/api/mcp",
         clientId: "0a000000-0000-4000-8000-0000000000c1",
       });
-      expect(client.from).toHaveBeenCalledWith("tenant_connector_event");
-      expect(client.query.order).toHaveBeenCalledWith("id", { ascending: false });
-      expect(client.query.limit).toHaveBeenCalledWith(1);
-      expect(client.rpc).toHaveBeenCalledWith("connector_grants");
+      expect(client.rpc).toHaveBeenCalledWith("connector_state");
+      expect(client.from).not.toHaveBeenCalledWith("tenant_connector_event");
     },
   );
 
   it.each(["chef", "waiter"])("%s gets 403 before any read", async (role) => {
     as(role);
     expect((await read.GET(new Request(BASE))).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalledWith("connector_grants");
-    expect(client.from).not.toHaveBeenCalledWith("tenant_connector_event");
+    expect(client.rpc).not.toHaveBeenCalledWith("connector_state");
   });
 
   it("a venue with no event is off (AT1)", async () => {
-    as("owner", {}, { tenant_connector_event: [ok(null)] });
+    as("owner", { connector_state: [ok({ enabled: false, grants: [] })] });
     expect(await (await read.GET(new Request(BASE))).json()).toMatchObject({ enabled: false });
   });
 
@@ -94,10 +86,14 @@ describe("GET /api/connector", () => {
     const response = await read.GET(new Request(BASE));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ mcpUrl: null, clientId: null });
+    // The bad APP_ORIGIN is reported (names and reason codes only); the blank client id is simply unset.
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(String(reportError.mock.calls[0]?.[0])).toMatch(/APP_ORIGIN/);
+    expect(String(reportError.mock.calls[0]?.[0])).not.toContain("not a url");
   });
 
   it("a refusal from Postgres is a 403 with a fixed text", async () => {
-    as("owner", { connector_grants: [failure("42501", "insufficient_privilege")] });
+    as("owner", { connector_state: [failure("42501", "insufficient_privilege")] });
     const response = await read.GET(new Request(BASE));
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({
@@ -106,7 +102,7 @@ describe("GET /api/connector", () => {
   });
 
   it("an unexpected reply shape is a 500 and is reported without values", async () => {
-    as("owner", { connector_grants: [ok([{ ...GRANT, phone: "000" }])] });
+    as("owner", { connector_state: [ok({ enabled: true, grants: [{ ...GRANT, phone: "000" }] })] });
     expect((await read.GET(new Request(BASE))).status).toBe(500);
     expect(String(reportError.mock.calls[0]?.[0])).not.toContain("000");
   });
@@ -184,6 +180,20 @@ describe("POST /api/connector/grants/:id/revoke", () => {
     const response = await post();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ changed: true });
+  });
+
+  it("a Supabase revocation answered with { error } is reported by name, and the reply does not change", async () => {
+    as("owner", {
+      connector_revoke: [ok({ changed: true, self: true, clientId: "client-claude" })],
+    });
+    client.auth.oauth.revokeGrant.mockResolvedValueOnce({
+      data: null,
+      error: { name: "AuthApiError", message: "secret" },
+    });
+    expect(await (await post()).json()).toEqual({ changed: true });
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(String(reportError.mock.calls[0]?.[0])).toContain("AuthApiError");
+    expect(String(reportError.mock.calls[0]?.[0])).not.toContain("secret");
   });
 
   it("another venue's grant is a 404", async () => {

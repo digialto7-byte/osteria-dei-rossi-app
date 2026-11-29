@@ -13,6 +13,12 @@ export const connectorGrant = z.strictObject({
 });
 export type ConnectorGrant = z.infer<typeof connectorGrant>;
 
+/** What public.connector_state answers: the switch and the grants. */
+export const connectorStateReply = z.strictObject({
+  enabled: z.boolean(),
+  grants: z.array(connectorGrant),
+});
+
 /** GET /api/connector: the switch, the grants, and what the help block needs (the MCP URL and the client id; neither is a secret). */
 export const connectorState = z.strictObject({
   enabled: z.boolean(),

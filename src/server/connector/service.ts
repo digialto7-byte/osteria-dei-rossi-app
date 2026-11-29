@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAppOrigin, readConnectorClientId } from "@/lib/env";
 import { mapConnectorDbError } from "./errors";
+import { reportError } from "@/lib/observability/report";
 import {
-  connectorGrant,
   connectorState,
+  connectorStateReply,
   parseReply,
   revokeOutput,
   revokeReply,
@@ -11,34 +12,28 @@ import {
   type ConnectorState,
 } from "./output";
 import type { SwitchBody } from "./schemas";
-import { z } from "zod";
 
-/** A config reader that throws on a bad value answers null here: the help block then says the setting is missing, and the section still works. */
+/**
+ * A config reader that throws on a bad value answers null here, so the help block says the setting is missing and the section still works. The
+ * ConfigError (variable names and reason codes only, never the value) is reported, as for the venue pages.
+ */
 function orNull(read: () => string | undefined): string | null {
   try {
     return read() ?? null;
-  } catch {
+  } catch (error) {
+    reportError(error);
     return null;
   }
 }
 
-/** GET /api/connector: the switch (the newest event under RLS, else off) and the tenant's grants (public.connector_grants). */
+/** GET /api/connector: the switch (read through app.connector_enabled) and the tenant's grants, in one call (public.connector_state). */
 export async function readConnector(supabase: SupabaseClient): Promise<ConnectorState> {
-  const [event, grants] = await Promise.all([
-    supabase
-      .from("tenant_connector_event")
-      .select("enabled")
-      .order("id", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    supabase.rpc("connector_grants"),
-  ]);
-  if (event.error) throw mapConnectorDbError(event.error);
-  if (grants.error) throw mapConnectorDbError(grants.error);
+  const { data, error } = await supabase.rpc("connector_state");
+  if (error) throw mapConnectorDbError(error);
+  const state = parseReply(connectorStateReply, data);
   const origin = orNull(readAppOrigin);
   return parseReply(connectorState, {
-    enabled: (event.data as { enabled?: unknown } | null)?.enabled ?? false,
-    grants: parseReply(z.array(connectorGrant), grants.data),
+    ...state,
     mcpUrl: origin === null ? null : `${origin}/api/mcp`,
     clientId: orNull(readConnectorClientId),
   });
@@ -62,9 +57,14 @@ export async function revokeConnectorGrant(supabase: SupabaseClient, grantId: st
   const reply = parseReply(revokeReply, data);
   if (reply.changed && reply.self) {
     try {
-      await supabase.auth.oauth.revokeGrant({ clientId: reply.clientId });
-    } catch {
-      // Best effort; see above.
+      const { error: oauthError } = await supabase.auth.oauth.revokeGrant({
+        clientId: reply.clientId,
+      });
+      // auth-js answers { error } rather than throwing; either way the refresh tokens may have survived, so it is reported (names only).
+      if (oauthError)
+        reportError(new Error(`connector: Supabase grant not revoked (${oauthError.name})`));
+    } catch (thrown) {
+      reportError(thrown);
     }
   }
   return revokeOutput.parse({ changed: reply.changed });

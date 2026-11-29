@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { canManageConnector } from "@/lib/connector/connector-access";
 import { grantStatus, sortGrants } from "@/lib/connector/connector-view";
 import { readConnectorClientId } from "@/lib/env";
 import { ConfigError } from "@/lib/env";
@@ -17,13 +16,6 @@ const grant = (id: string, status: ConnectorGrant["status"]): ConnectorGrant => 
 });
 
 describe("connector view", () => {
-  it("only the owner and the admin see the section", () => {
-    expect(["owner", "admin", "chef", "waiter"].filter(canManageConnector)).toEqual([
-      "owner",
-      "admin",
-    ]);
-  });
-
   it("labels each status, active in the success tone", () => {
     expect(grantStatus("active")).toEqual({
       key: "connector.grants.status.active",

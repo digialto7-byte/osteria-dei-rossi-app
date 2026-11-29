@@ -178,6 +178,15 @@ begin
     -- before both; its delete guard is app.append_only, which honours the reset). uscita 1 + i keeps the two rows apart.
     insert into public.uscita_call (tenant_id, table_session_id, uscita, called_at, called_by, cause)
       values (p_tenant, pg_temp.id(p_tag, 'ts' || k), 1 + i, '1998-10-24T19:30:00Z', v_owner, 'call');
+    -- MCP connector PR 1 (on purpose; review finding 1): a switch event and a consent grant of the demo owner (they point at the users only, so the list
+    -- deletes them before app_user); the second grant is revoked, so revoked_by is covered too. Their delete guards are app.append_only, which honours the reset.
+    insert into public.tenant_connector_event (tenant_id, enabled, created_by, created_at) values (p_tenant, i = 1, v_owner, '1998-10-20T10:00:00Z');
+    insert into public.connector_grant (id, tenant_id, auth_id, app_user_id, client_id, client_name, granted_at, expires_at)
+      select pg_temp.id(p_tag, 'cgr' || k), p_tenant, u.auth_id, v_owner, 'client-demo', 'Claude', '1998-10-20T10:00:00Z', '1998-11-19T10:00:00Z'
+        from public.app_user u where u.id = v_owner;
+    if i = 2 then
+      update public.connector_grant set revoked_at = '1998-10-21T10:00:00Z', revoked_by = v_owner where id = pg_temp.id(p_tag, 'cgr' || k);
+    end if;
     -- M25c: a saved service schedule (it references the users only) and an override of the fixture session (it references the session and the users, so it goes
     -- before both); their delete guard is app.append_only, which honours the reset.
     insert into public.service_schedule (tenant_id, periods, created_by)

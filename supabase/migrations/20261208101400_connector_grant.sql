@@ -13,6 +13,8 @@
 --                                                another tenant's grant is not found; an already revoked grant is a no-op. It answers whether the
 --                                                grant was the caller's own and its client id, so the route can also end that login's Supabase grant.
 --   public.connector_grants()                    owner or admin: the tenant's grants, newest first (who, the client, mine, the status).
+--   public.connector_state()                     owner or admin: {enabled, grants}, the switch read through app.connector_enabled.
+-- A new grant revokes the login's earlier live grants for the same client (by self, reason superseded), so at most one is live per login and client.
 
 create function app.connector_roles() returns public.app_role[] language sql immutable set search_path = '' as $$ select array['owner', 'admin']::public.app_role[] $$;
 create function app.connector_grant_days() returns integer language sql immutable set search_path = '' as $$ select 30 $$;
@@ -75,6 +77,7 @@ declare
   v_id uuid;
   v_granted timestamptz;
   v_expires timestamptz;
+  r record;
 begin
   if p_tenant is null or length(btrim(coalesce(p_client_id, ''))) not between 1 and 200
      or length(btrim(coalesce(p_client_name, ''))) not between 1 and 100 then
@@ -97,6 +100,15 @@ begin
      >= app.connector_grant_hourly_cap() then
     raise exception 'rate_limited' using errcode = 'P0001';
   end if;
+  -- At most one live grant per login and client (review of PR 1): the hook takes the newest, so an older live one would be next in line after a
+  -- revocation, in this venue or another (F6). Each earlier live grant is revoked here, by its own member row, with reason superseded.
+  for r in select g.id, g.tenant_id, g.app_user_id from public.connector_grant g
+            where g.auth_id = auth.uid() and g.client_id = btrim(p_client_id) and g.revoked_at is null and g.expires_at > clock_timestamp()
+            for update loop
+    update public.connector_grant set revoked_at = clock_timestamp(), revoked_by = r.app_user_id where id = r.id;
+    insert into public.audit_event (tenant_id, entity_type, entity_id, action, after, created_by)
+      values (r.tenant_id, 'connector_grant', r.id, 'connector_grant.revoked', jsonb_build_object('by', 'self', 'reason', 'superseded'), r.app_user_id);
+  end loop;
   v_granted := clock_timestamp();
   v_expires := v_granted + make_interval(days => app.connector_grant_days());
   insert into public.connector_grant (tenant_id, auth_id, app_user_id, client_id, client_name, granted_at, expires_at)
@@ -127,7 +139,7 @@ begin
   end if;
   v_tenant := app.tenant_id();
   v_actor := app.app_user_id();
-  select c.id, c.auth_id, c.client_id, c.revoked_at into g from public.connector_grant c where c.id = p_grant and c.tenant_id = v_tenant for update;
+  select c.id, c.auth_id, c.client_id, c.revoked_at, c.expires_at into g from public.connector_grant c where c.id = p_grant and c.tenant_id = v_tenant for update;
   if not found then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
@@ -138,7 +150,9 @@ begin
   insert into public.audit_event (tenant_id, entity_type, entity_id, action, after, created_by)
     values (v_tenant, 'connector_grant', p_grant, 'connector_grant.revoked',
             jsonb_build_object('by', case when g.auth_id = auth.uid() then 'self' else v_role end, 'reason', 'manual'), v_actor);
-  return jsonb_build_object('changed', true, 'self', g.auth_id = auth.uid(), 'clientId', g.client_id);
+  -- self: the caller's own live grant, the one their Claude connection uses (at most one per login and client), so the route may also end
+  -- Supabase's grant. An expired grant is not in use, so revoking it must not touch the live connection.
+  return jsonb_build_object('changed', true, 'self', g.auth_id = auth.uid() and g.expires_at > clock_timestamp(), 'clientId', g.client_id);
 end
 $$;
 
@@ -166,9 +180,25 @@ begin
 end
 $$;
 
-revoke all on function public.connector_grant(uuid, text, text), public.connector_revoke(uuid), public.connector_grants()
+-- The section's read: the switch through app.connector_enabled (the one function SP5 redefines, plan §6) and the grants.
+create function public.connector_state() returns jsonb
+  language plpgsql
+  stable
+  security definer
+  set search_path = ''
+as $$
+begin
+  if coalesce((select app.role())::text, '') not in ('owner', 'admin') then
+    raise exception 'insufficient_privilege' using errcode = '42501';
+  end if;
+  return jsonb_build_object('enabled', app.connector_enabled(app.tenant_id()), 'grants', public.connector_grants());
+end
+$$;
+
+revoke all on function public.connector_grant(uuid, text, text), public.connector_revoke(uuid), public.connector_grants(), public.connector_state()
   from public, anon, authenticated, service_role;
-grant execute on function public.connector_grant(uuid, text, text), public.connector_revoke(uuid), public.connector_grants() to authenticated;
+grant execute on function public.connector_grant(uuid, text, text), public.connector_revoke(uuid), public.connector_grants(), public.connector_state()
+  to authenticated;
 
 -- The audit checks: connector_grant joins the entity types (the union on main, 20261206210200) and its two actions join the list of 20261208101300.
 alter table public.audit_event
@@ -199,3 +229,54 @@ alter table public.audit_event
                       'stock.opening_posted', 'stock.opening_reversed',
                       'tenant.connector_enabled', 'tenant.connector_disabled',
                       'connector_grant.created', 'connector_grant.revoked'));
+
+-- The demo reset (ADR-018) also clears the connector rows of the tenant: they point at the demo users, so app_user could not be deleted otherwise.
+-- Re-created from 20261206220000 with the two names right before 'app_user' (64 names); create or replace keeps the owner and the grants.
+create or replace function app.demo_purge_tables() returns text[]
+  language sql immutable
+  set search_path = ''
+as $$
+  select array[
+    -- alerts and audit
+    'alert', 'audit_event',
+    -- staff meals and batches
+    'staff_meal_confirmation', 'staff_meal_rule', 'batch_cost', 'batch_movement', 'batch_input', 'batch',
+    -- counts and stock
+    'count_line', 'count_session', 'stock_movement', 'raw_lot',
+    -- opening stock: the draft and the operations (they point at locations, ingredients and users only)
+    'opening_draft_line', 'stock_opening',
+    -- prices, payables and invoices (P2-7: the VAT summary rows of an XML invoice point at it, so they go right before it)
+    'price_history', 'payable', 'invoice_duplicate_decision', 'invoice_line', 'invoice_vat_summary', 'invoice',
+    -- cost settings
+    'ingredient_cost_basis', 'fixed_cost_period',
+    -- M17/M18/M19/M20 tables and menu: the record of the offline operations first (it points at the users only), the frozen cost of a
+    -- sent line and the order lines before the sessions and menu items they point at (the cost row also points at a recipe),
+    -- sessions before tables, prices before items, items before the recipe keys; comanda per uscita: the calls (they point at the
+    -- sessions and the users only) right before the kitchen events
+    'applied_op', 'uscita_call', 'kitchen_event', 'order_line_cost', 'order_line',
+    -- reservations: the e-mail outbox, the ledger, the assignments and the contact before the reservation; all before the sessions, tables and groups they point at
+    'reservation_email', 'reservation_event', 'reservation_table', 'reservation_contact', 'reservation',
+    'service_override', 'table_session',
+    -- reservations: group members, groups and bookable flags before the tables they point at
+    'table_group_member', 'table_group', 'dining_table_booking',
+    'dining_table', 'sale_settings', 'menu_push', 'menu_item_price', 'menu_item',
+    -- recipes
+    'recipe_price', 'recipe_line', 'recipe', 'recipe_key',
+    -- master data
+    'supplier_item', 'supplier', 'ingredient', 'location', 'cost_centre',
+    -- staff login; venue_device and device_enrolment reference each other (deleted together)
+    'staff_session', 'auth_attempt', 'venue_device', 'device_enrolment',
+    -- M21: the register entries of the end of the day (they point at the users only)
+    'day_close',
+    -- M22: the frozen daily sales facts (tenant only) and the weekly dashboard opens (they point at the users)
+    'daily_kpi', 'dashboard_open',
+    -- M25c: the saved service periods (they point at the users only); reservations: the settings (the users only)
+    'service_schedule', 'reservation_settings',
+    -- MCP connector (step 4): the consent grants and the switch events point at the users and the tenant only (review of PR 1: a demo owner's
+    -- switch or grant must not block the reset)
+    'connector_grant', 'tenant_connector_event',
+    -- last: the demo users. 'tenant' is listed because it carries a tenant_id (pgTAP 194), but the reset never deletes it
+    'app_user', 'tenant'
+  ]::text[]
+$$;
+
