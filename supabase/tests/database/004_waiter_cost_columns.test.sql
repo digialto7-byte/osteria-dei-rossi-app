@@ -46,6 +46,12 @@ insert into public.opening_draft_line (id, tenant_id, location_id, ingredient_id
   select gen_random_uuid(), '11111111-1111-4111-8111-111111111111', (select id from public.location where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1),
          '1a000000-0000-4000-8000-00000000001a', 1, 12.5, u.id, u.id
     from (select id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;
+-- MCP connector PR 1 (steps 3 and 4): one switch event and one grant (the fixture needs a row in every public table).
+insert into public.tenant_connector_event (tenant_id, enabled, created_by)
+  select '11111111-1111-4111-8111-111111111111', true, u.id from (select id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;
+insert into public.connector_grant (tenant_id, auth_id, app_user_id, client_id, client_name, expires_at)
+  select '11111111-1111-4111-8111-111111111111', u.auth_id, u.id, 'client-fixture', 'Claude', clock_timestamp() + interval '30 days'
+    from (select id, auth_id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;
 
 -- M3 extracted invoice lines, with the M4 review states: a mapped line (position 1), a non-stock
 -- line (position 2), and a split line with one child (position 3).

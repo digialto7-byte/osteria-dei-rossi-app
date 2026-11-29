@@ -276,10 +276,12 @@ const FORBIDDEN_DEFINITIONS = [
   "public.mfa_reset_service_begin",
 ];
 
-/** The files of SP3 (timestamp 20261208*), sorted. */
+/** The first file after SP3 that shares its 20261208 date: the MCP connector's (docs/plans/2026-11-29-mcp-connector.md §9), guarded by mcp-preserves. */
+const AFTER_SP3 = "20261208101300";
+/** The files of SP3 (timestamp 20261208*, before the MCP connector's), sorted. Re-pinned on purpose by the MCP connector (PR 1, step 3; was every 20261208* file). */
 function sp3Migrations(dir: string): string[] {
   return readdirSync(dir)
-    .filter((f) => f.startsWith("20261208") && f.endsWith(".sql"))
+    .filter((f) => f.startsWith("20261208") && f.endsWith(".sql") && f < AFTER_SP3)
     .sort();
 }
 
@@ -329,9 +331,11 @@ describe("SP3 migrations", () => {
     const dir = mkdtempSync(join(tmpdir(), "sp3-"));
     try {
       writeFileSync(join(dir, STEPS[0]!.file), "");
-      writeFileSync(join(dir, "20261208999999_extra.sql"), "");
+      writeFileSync(join(dir, "20261208101250_extra.sql"), "");
       writeFileSync(join(dir, AFTER_SP2), "");
-      expect(sp3Migrations(dir)).toEqual([STEPS[0]!.file, "20261208999999_extra.sql"]);
+      // Re-pinned on purpose by the MCP connector (PR 1, step 3; was 20261208999999_extra.sql): a file from AFTER_SP3 on is the connector's, not SP3's.
+      writeFileSync(join(dir, `${AFTER_SP3}_connector_switch.sql`), "");
+      expect(sp3Migrations(dir)).toEqual([STEPS[0]!.file, "20261208101250_extra.sql"]);
     } finally {
       rmSync(dir, { recursive: true });
     }

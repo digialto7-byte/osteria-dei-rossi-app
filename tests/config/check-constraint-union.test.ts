@@ -102,8 +102,18 @@ describe("check constraints that several milestones re-create", () => {
     const action = definitionsOf("audit_event_action_check", files).at(-1)!;
     expect(entity.values).toContain("reservation_settings");
     expect(action.values).toContain("reservation_settings.changed");
+    // re-pinned on purpose by the MCP connector (PR 1, step 4; was 20261206210200_stock_opening_tables.sql): entity type connector_grant
     // on purpose by opening stock (step 5; was 20261124100200_reservation_settings.sql)
-    expect(entity.file).toBe("20261206210200_stock_opening_tables.sql");
+    expect(entity.file).toBe("20261208101400_connector_grant.sql");
+    expect(entity.values).toContain("connector_grant");
+    expect(action.values).toEqual(
+      expect.arrayContaining([
+        "tenant.connector_enabled",
+        "tenant.connector_disabled",
+        "connector_grant.created",
+        "connector_grant.revoked",
+      ]),
+    );
   });
 
   it("the last job_run definition carries the reservations jobs (reservations plan B3 and B4)", () => {

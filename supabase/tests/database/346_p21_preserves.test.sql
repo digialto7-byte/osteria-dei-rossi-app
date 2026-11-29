@@ -21,7 +21,7 @@ insert into pins values
   ('app.raise_alert(uuid, text, text, uuid, jsonb, public.alert_severity, public.app_role[], timestamptz, date)', '466bf2bd34105a9df1f229fb8c423262'),
   ('app.payload_has_money_value(jsonb)', '981c0b371c1db3d69232692b8cf26eb6'),
   -- re-pinned on purpose by P2-7 S3 (invoice_vat_summary joins the list; was 244dbb02cefe9a6ea25146717a2bcbb4)
-  ('app.demo_purge_tables()', '184b7f9825ba4b3c658d4c2e903cfe15' /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* on purpose by opening stock (step 5; was 5a0d9d6ebf852c5955d1b935bbcbfbe8) */);
+  ('app.demo_purge_tables()', 'ff9b354f1efa632693281432010d2277' /* re-pinned on purpose by the MCP connector (PR 1, step 4; review finding 1): the demo reset also deletes connector_grant and tenant_connector_event ; was 184b7f9825ba4b3c658d4c2e903cfe15 */ /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* on purpose by opening stock (step 5; was 5a0d9d6ebf852c5955d1b935bbcbfbe8) */);
 select is((select count(*)::int from pins where md5(pg_get_functiondef(fn)) <> pins.md5), 0, 'the twelve functions that must stay as they are equal their md5 on main');
 select is((select string_agg(fn::text, ', ') from pins where md5(pg_get_functiondef(fn)) <> pins.md5), null, 'none is named as changed');
 select is((select count(*)::int from pins), 12, 'and the list has twelve');
@@ -79,6 +79,11 @@ select is((select count(*)::int || ',' || md5(string_agg(p.oid::regprocedure::te
               'platform_add_notice' /* SP3 step 12: re-pinned on purpose by SP3 (step 12; was: not left out, new in 20261208100800_platform_notices.sql) */,
               'select_console' /* SP3 step 13: re-pinned on purpose by SP3 (step 13; was: not left out, new in 20261208100900_console_session.sql) */,
               'platform_leave_console' /* SP3 step 13: re-pinned on purpose by SP3 (step 13; was: not left out, new in 20261208100900_console_session.sql) */,
+              'set_connector_enabled' /* MCP connector step 3: re-pinned on purpose by the MCP connector (PR 1, step 3; was: not left out, new in 20261208101300_connector_switch.sql) */,
+              'connector_grant' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
+              'connector_revoke' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
+              'connector_grants' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
+              'connector_state' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
               'platform_mfa_enrol_check' /* SP3 step 9: re-pinned on purpose by SP3 (step 9; was: not left out, new in 20261208100550_platform_mfa_enrol_check.sql) */,
               'invoice_xml_precheck', 'import_xml_invoices', 'review_replace_with_xml', 'trace_lot_search', 'lot_capture', 'trace_lot', 'trace_batch', 'trace_order_line', 'trace_line_search', 'push_sell_through', 'reservations_covers',
               'tenant_settings', 'set_tenant_settings',
@@ -109,6 +114,11 @@ select is((select count(*)::int from pg_proc where pronamespace = 'public'::regn
               'platform_add_notice' /* SP3 step 12: re-pinned on purpose by SP3 (step 12; was: not left out, new in 20261208100800_platform_notices.sql) */,
               'select_console' /* SP3 step 13: re-pinned on purpose by SP3 (step 13; was: not left out, new in 20261208100900_console_session.sql) */,
               'platform_leave_console' /* SP3 step 13: re-pinned on purpose by SP3 (step 13; was: not left out, new in 20261208100900_console_session.sql) */,
+              'set_connector_enabled' /* MCP connector step 3: re-pinned on purpose by the MCP connector (PR 1, step 3; was: not left out, new in 20261208101300_connector_switch.sql) */,
+              'connector_grant' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
+              'connector_revoke' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
+              'connector_grants' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
+              'connector_state' /* MCP connector step 4: re-pinned on purpose by the MCP connector (PR 1, step 4; was: not left out, new in 20261208101400_connector_grant.sql) */,
               'platform_mfa_enrol_check' /* SP3 step 9: re-pinned on purpose by SP3 (step 9; was: not left out, new in 20261208100550_platform_mfa_enrol_check.sql) */)), 197, 'so the public surface is main''s 184 plus thirteen (P2-2''s functions left out on purpose)'); -- re-pinned on purpose by SP1 (step 7: the two new public functions are left out, so the count stays 197)
 
 -- 3b. The new app functions are closed to every API role.
@@ -145,8 +155,8 @@ select is((select md5(string_agg(k::text, ',' order by kind)) || ',' || count(*)
 select is((select string_agg(jobname, ',' order by jobname collate "C") from cron.job where jobname <> 'mfa-failure-retention'),
           'alert-rules,auth-purge,extract-invoices,kpi-rollup,ledger-invariants,reservation-mail,reservation-retention', 'the cron jobs are main''s');
 select is((select count(*)::int from cron.job where jobname = 'mfa-failure-retention'), 1, 'plus the one P2-1 job');
-select is((select md5(pg_get_constraintdef(oid)) from pg_constraint where conname = 'audit_event_action_check'), 'f1bcb630ef53cdc857e3c2b5944bd31f' /* on purpose by opening stock (step 5; was 014e2adc1b25094e2196b7f889851fef) */ /* re-pinned on purpose by P2-7 S4: invoice.imported_xml */, 'the audit action check is the A3 text (main plus seven actions)');
-select is((select md5(pg_get_constraintdef(oid)) from pg_constraint where conname = 'audit_event_entity_type_check'), '8dfaecfa6f53bcbea28c6b96bc14c7ef' /* on purpose by opening stock (step 5; was 72e5b28132df039351b652a126ed03a3) */, 'the audit entity types are main''s (no new type)');
+select is((select md5(pg_get_constraintdef(oid)) from pg_constraint where conname = 'audit_event_action_check'), '322fcf6abf1a60fd0e6800f899efc4b7' /* on purpose by opening stock (step 5; was 014e2adc1b25094e2196b7f889851fef) */ /* re-pinned on purpose by P2-7 S4: invoice.imported_xml */, 'the audit action check is the A3 text (main plus seven actions)'); /* re-pinned on purpose by the MCP connector (PR 1, steps 3 and 4: tenant.connector_enabled/disabled, connector_grant.created/revoked, entity type connector_grant; was f1bcb630ef53cdc857e3c2b5944bd31f) */
+select is((select md5(pg_get_constraintdef(oid)) from pg_constraint where conname = 'audit_event_entity_type_check'), '16c8c01316d8775842e9651844f6c83e' /* on purpose by opening stock (step 5; was 72e5b28132df039351b652a126ed03a3) */, 'the audit entity types are main''s (no new type)'); /* re-pinned on purpose by the MCP connector (PR 1, steps 3 and 4: tenant.connector_enabled/disabled, connector_grant.created/revoked, entity type connector_grant; was 8dfaecfa6f53bcbea28c6b96bc14c7ef) */
 select is((select count(*)::int from information_schema.columns where table_schema = 'public' and table_name = 'tenant' and column_name = 'mfa_enforcement'), 1, 'the only change to a public table is public.tenant.mfa_enforcement');
 
 select * from finish();
