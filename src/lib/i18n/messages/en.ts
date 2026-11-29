@@ -184,6 +184,20 @@ export const en: Record<MessageKey, string> = {
   "invoices.uploading": "Uploading…",
   "invoices.uploaded": "Invoice uploaded.",
   "invoices.eInvoice": "E-invoice",
+  "invoices.import.title": "Import e-invoices",
+  "invoices.import.choose": "Choose XML, P7M or ZIP files",
+  "invoices.import.hint":
+    "Download the received invoices from the Agenzia delle Entrate portal (Fatture e Corrispettivi) and upload them here: several files at once or a ZIP, up to 30 at a time. No AI reading: the data is the invoice's own.",
+  "invoices.import.submit": "Import",
+  "invoices.import.working": "Importing…",
+  "invoices.import.picked": "{count} files chosen",
+  "invoices.import.summary":
+    "Imported: {imported}. Already there: {duplicate}. Not imported: {refused}.",
+  "invoices.import.open": "Open",
+  "invoices.import.duplicate": "Already there",
+  "invoices.import.imported": "Imported",
+  "invoices.import.ignored": "Ignored",
+  "invoices.import.refused": "Not imported",
   "invoices.uploadingXml": "Uploading and reading the file…",
   "invoices.tooBigXml":
     "The file is over {max}. This happens when it contains an attached PDF: download the invoice without attachments from the portal, or upload the PDF.",
@@ -3260,4 +3274,43 @@ export const en: Record<MessageKey, string> = {
   "console.notices.readError": "I cannot read the notices.", // (da approvare)
   "console.notices.markError": "I cannot mark this venue as notified.", // (da approvare)
   "mfa.account.noFactor": "First turn on two-step verification from the console.", // (da approvare)
+  // MCP connector PR 1 (docs/plans/2026-11-29-mcp-connector.md §6, §8): Settings › Claude connection.
+  "authError.connector_token": "This access is reserved for Claude: open Costì to use the app.", // (da approvare)
+  "connector.settingsLink": "Claude connection ›", // (da approvare)
+  "connector.title": "Claude connection", // (da approvare)
+  "connector.intro":
+    "Let Claude read this venue's data to answer your questions. Claude can only read: it changes nothing.", // (da approvare)
+  "connector.switch.title": "Connection", // (da approvare)
+  "connector.switch.label": "Claude connection on", // (da approvare)
+  "connector.switch.error": "I cannot change the connection.", // (da approvare)
+  "connector.reads":
+    "What it can read: takings, covers, KPIs, stock, costs, suppliers, invoices and due dates.", // (da approvare)
+  "connector.never":
+    "What it never sees: guests' names and contacts, staff PINs and sign-ins, invoice files.", // (da approvare)
+  "connector.grants.title": "Connections", // (da approvare)
+  "connector.grants.empty": "No connection.", // (da approvare)
+  "connector.grants.whoMine": "{name} (you)", // (da approvare)
+  "connector.grants.dates": "{client} · since {granted} · expires {expires}", // (da approvare)
+  "connector.grants.status.active": "Active", // (da approvare)
+  "connector.grants.status.expired": "Expired", // (da approvare)
+  "connector.grants.status.revoked": "Revoked", // (da approvare)
+  "connector.grants.revoke": "Revoke", // (da approvare)
+  "connector.grants.revokeOf": "Revoke {name}'s connection", // (da approvare)
+  "connector.grants.revokeError": "I cannot revoke the connection.", // (da approvare)
+  "connector.help.title": "How to connect Claude", // (da approvare)
+  "connector.help.step1": "Turn the connection on above (owner or admin).", // (da approvare)
+  "connector.help.step2":
+    "In Claude (web or desktop): Customize › Connectors › + Add › Add custom connector. Name: Costì.", // (da approvare)
+  "connector.help.url": "Address (URL): {url}", // (da approvare)
+  "connector.help.clientId":
+    "Under «OAuth client», choose your own client ID and paste: {id}. Leave the secret empty.", // (da approvare)
+  "connector.help.notConfigured": "Not configured yet: ask DigiAlto.", // (da approvare)
+  "connector.help.step4":
+    "Choose «Sign in now»: the Costì sign-in opens (password, then the code). Pick the venue and press «Consenti».", // (da approvare)
+  "connector.help.step5":
+    "In a chat: + › Connectors, and turn Costì on for that chat. The connector also shows in the phone apps.", // (da approvare)
+  "connector.help.step6": "To disconnect: remove it in Claude, or press «Revoke» above.", // (da approvare)
+  "connector.error.forbidden": "Not allowed for your role.", // (da approvare)
+  "connector.error.invalid": "Invalid request.", // (da approvare)
+  "connector.error.notFound": "Connection not found.", // (da approvare)
 };

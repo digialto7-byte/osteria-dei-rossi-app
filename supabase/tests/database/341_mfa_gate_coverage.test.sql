@@ -3,7 +3,7 @@
 -- Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(51); -- re-pinned on purpose by SP3 (step 9; was 49): the two exempt_platform tests; re-pinned on purpose by SP2 (step S4; was 47): the two exempt_session tests
+select plan(54); -- re-pinned on purpose by the MCP connector (PR 2, step 8; was 53): connector_call_begin's test; re-pinned on purpose by the MCP connector (PR 1, step 4; was 51): the two exempt_connector tests; re-pinned on purpose by SP3 (step 9; was 49): the two exempt_platform tests; re-pinned on purpose by SP2 (step S4; was 47): the two exempt_session tests
 
 -- 1. Catalogue: every public function executable by authenticated reaches a gated helper (transitive closure over prosrc), is a security
 --    invoker function over RLS tables (the three named below), or is on the exempt list.
@@ -54,6 +54,14 @@ insert into exempt_anon (sig, oid)
 create temp table exempt_session (sig text primary key, oid oid not null);
 insert into exempt_session (sig, oid)
   select s, s::regprocedure::oid from unnest(array['public.select_tenant(uuid)', 'public.my_memberships()']) as s;
+-- exempt_connector (added on purpose by the MCP connector, PR 1 step 4; docs/plans/2026-11-29-mcp-connector.md §2.2): the consent write. The consent
+-- session may have no tenant claim (a login with several venues), so it takes the tenant as a parameter and checks the caller's own active
+-- membership, role and the switch itself; it asks aal2 of every caller (stricter than the gate) and never reads app.membership_ungated.
+create temp table exempt_connector (sig text primary key, oid oid not null);
+insert into exempt_connector (sig, oid)
+  select s, s::regprocedure::oid from unnest(array['public.connector_grant(uuid, text, text)',
+    'public.connector_call_begin(text)' /* re-pinned on purpose by the MCP connector (PR 2, step 8): a connector token has no tenant or role (ADR-050 addendum); the
+                                           procedure checks the live grant itself, which includes a verified factor (app.connector_grant_live) */]) as s;
 -- Security invoker functions: they read only RLS tables, so the gate reaches them through the policies (scan 3 below).
 create temp table invoker_ok (proname text primary key);
 insert into invoker_ok values ('extraction_quality'), ('recipe_allergen_summary'), ('set_preferred_supplier_item');
@@ -62,11 +70,17 @@ select is((select string_agg(f.proname || '(' || f.args || ')', ', ' order by f.
             where f.nspname = 'public' and has_function_privilege('authenticated', f.oid, 'EXECUTE')
               and f.oid not in (select oid from reach)
               and f.oid not in (select oid from exempt_auth) and f.oid not in (select oid from exempt_platform) /* re-pinned on purpose by SP3 (step 9; was no exempt_platform list) */ and f.proname not in (select proname from invoker_ok)
-              and f.oid not in (select oid from exempt_session) /* re-pinned on purpose by SP2 (step S4; was no exempt_session list) */), null,
+              and f.oid not in (select oid from exempt_session) /* re-pinned on purpose by SP2 (step S4; was no exempt_session list) */
+              and f.oid not in (select oid from exempt_connector) /* re-pinned on purpose by the MCP connector (PR 1 step 4; was no exempt_connector list) */), null,
           'every public function executable by authenticated reaches a gated helper, or is one of the eight exempt MFA procedures, or is a named invoker function, or is one of SP2''s two session functions, or is one of SP3''s platform MFA functions');
 select is((select count(*)::int from exempt_session), 2, 'the session exempt list is exactly two signatures (SP2)');
 select is((select count(*)::int from fn f where f.oid in (select oid from exempt_session) and f.prosrc ~* 'membership_ungated'), 0,
           'neither session function reads app.membership_ungated');
+select is((select count(*)::int from exempt_connector), 2 /* re-pinned on purpose by the MCP connector (PR 2, step 8; was 1) */, 'the connector exempt list is exactly two signatures (MCP connector, PR 1 and PR 2)');
+select is((select count(*)::int from fn f where f.oid in (select oid from exempt_connector) and f.prosrc ~ 'app\.jwt_aal\(\) <> ''aal2''' and f.prosrc !~* 'membership_ungated'), 1,
+          'connector_grant asks aal2 itself and does not read app.membership_ungated');
+select is((select count(*)::int from fn f where f.oid = 'public.connector_call_begin(text)'::regprocedure and f.prosrc ~ 'app\.connector_grant_live\(\)' and f.prosrc !~* 'membership_ungated'), 1,
+          'connector_call_begin requires the live grant (and so a verified factor) and does not read app.membership_ungated');
 select is((select count(*)::int from exempt_auth), 8, 'the authenticated exempt list is exactly eight signatures');
 select is((select count(*)::int from exempt_platform), 5 /* re-pinned on purpose by SP3 (step 13; was 4) */, 'the platform exempt list is exactly the four signatures of step 9 and its follow-up, and select_console of step 13 (re-pinned on purpose by SP3)');
 select is((select string_agg(f.proname, ', ' order by f.proname) from fn f where f.oid in (select oid from exempt_platform) and f.prosrc ~* 'membership_ungated'), null,

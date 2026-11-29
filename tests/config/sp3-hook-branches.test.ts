@@ -9,6 +9,10 @@ const MIGRATIONS = join(process.cwd(), "supabase/migrations");
 const M11 = "20261025100500_access_token_hook_pin.sql";
 const SP2 = "20261207100100_memberships.sql";
 const SP3 = "20261208101000_hook_console_mode.sql";
+// MCP connector PR 2, step 6 (lead L7): the connector block comes first; everything else is SP3's hook byte for byte (checked below).
+const MCP = "20261208101500_hook_connector_branch.sql";
+const MCP_START = "  -- MCP connector (PR 2, step 6";
+const PIN_LOOKUP = "  select u.id, u.tenant_id, u.role\n    into pin_user";
 
 const read = (file: string) => readFileSync(join(MIGRATIONS, file), "utf8");
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -105,7 +109,26 @@ describe("the SP3 hook (step 14)", () => {
       .filter((f) =>
         /create\s+or\s+replace\s+function\s+app\.custom_access_token_hook/i.test(read(f)),
       );
-    expect(defining.at(-1)).toBe(SP3);
+    // Re-pinned on purpose by the MCP connector (PR 2, step 6; was SP3): the newest is the connector branch, SP3's is the one before it.
+    expect(defining.slice(-2)).toEqual([SP3, MCP]);
+  });
+
+  it("the MCP hook is SP3's text plus only the connector block, placed before the PIN lookup", () => {
+    const mcp = hook(read(MCP));
+    const start = mcp.indexOf(MCP_START);
+    const end = mcp.indexOf(PIN_LOOKUP);
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    expect(mcp.slice(0, start) + mcp.slice(end)).toBe(hook(read(SP3)));
+    expect(squash(mcp.slice(start, end).replace(/^\s*--.*$/gm, ""))).toBe(
+      squash(`if (event -> 'claims') ? 'client_id' or nullif(event ->> 'client_id', '') is not null then
+    claims := claims || jsonb_build_object('connector', true);
+    if claims ->> 'role' = 'platform_staff' then
+      claims := jsonb_set(claims, '{role}', to_jsonb('authenticated'::text));
+    end if;
+    return jsonb_set(event, '{claims}', claims);
+  end if;`),
+    );
   });
 
   it("self-test: a changed PIN branch, a changed e-mail branch and an extra statement are each caught", () => {

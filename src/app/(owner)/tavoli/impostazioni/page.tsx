@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
@@ -12,6 +13,7 @@ import {
   SubHeading,
   SuccessNote,
   TextInput,
+  linkClass,
 } from "@/components/ui";
 import { apiJson } from "@/lib/api/client";
 import { t } from "@/lib/i18n";
@@ -172,6 +174,10 @@ export default function DiningTablesPage() {
       <BackLink href="/tavoli">{t("tables.settings.back")}</BackLink>
       <Heading>{t("tables.settings.title")}</Heading>
       <Muted>{t("tables.settings.hint")}</Muted>
+      {/* MCP connector PR 1 (lead 2026-11-29): the Claude connection is reached from here, not from the nav (ADR-030). */}
+      <Link href="/impostazioni/claude" className={`${linkClass} self-start`}>
+        {t("connector.settingsLink")}
+      </Link>
       <ErrorAlert message={message} />
       {saved && <SuccessNote role="status">{t("tables.saved")}</SuccessNote>}
       {tables === null || coperto === null || services === null ? (

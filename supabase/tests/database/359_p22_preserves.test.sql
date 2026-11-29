@@ -121,6 +121,22 @@ insert into p27_objs values
 -- Step 13 (20261208100900_console_session.sql; re-pinned on purpose by SP3, was: not listed): the console mode switches (select_tenant keeps SP2's line).
 insert into p27_objs values
   ('public_fn', 'select_console'), ('public_fn', 'platform_leave_console');
+-- MCP connector (docs/plans/2026-11-29-mcp-connector.md §9), re-pinned on purpose by the MCP connector: its additions since SP3, in a separate insert
+-- placed right after SP3's. Each MCP migration adds its objects here (tables carry their columns, constraints, triggers, policies and indexes).
+-- Step 3 (20261208101300_connector_switch.sql; was: not listed): the switch's event table, its reader and its writer.
+insert into p27_objs values
+  ('table', 'tenant_connector_event'), ('app_fn', 'connector_enabled'), ('public_fn', 'set_connector_enabled');
+-- Step 4 (20261208101400_connector_grant.sql; was: not listed): the grant table, its guard, the three constants and the three procedures.
+insert into p27_objs values
+  ('table', 'connector_grant'), ('app_fn', 'connector_grant_guard'), ('app_fn', 'connector_roles'), ('app_fn', 'connector_grant_days'),
+  ('app_fn', 'connector_grant_hourly_cap'), ('public_fn', 'connector_grant'), ('public_fn', 'connector_revoke'), ('public_fn', 'connector_grants'), ('public_fn', 'connector_state');
+-- Step 6 (20261208101500_hook_connector_branch.sql): the hook keeps its name (its new text is pinned by 346 and 450). Step 7 (20261208101600_connector_guards.sql):
+-- the connector test, the live-grant read, the two path lists (the three gate helpers keep their names; 452 pins their new text); connector_guard is outside
+-- public and app. Step 8 (20261208101700_connector_call.sql): the call log (app_table), its guard, the tool list, the limits and the two procedures.
+insert into p27_objs values
+  ('app_fn', 'is_connector'), ('app_fn', 'connector_grant_live'), ('app_fn', 'connector_paths'), ('app_fn', 'connector_write_paths'),
+  ('app_table', 'connector_call'), ('app_fn', 'connector_call_guard'), ('app_fn', 'connector_tools'), ('app_fn', 'connector_limits'),
+  ('public_fn', 'connector_call_begin'), ('public_fn', 'connector_calls');
 insert into p27_objs values
   ('app_fn', 'invoice_xml_guard'),
   ('public_fn', 'invoice_xml_precheck'), ('public_fn', 'import_xml_invoices'), ('public_fn', 'review_replace_with_xml'),
@@ -171,18 +187,18 @@ insert into unchanged values
   ('app.reservations_day_json(uuid, text, date, timestamp with time zone)', '1352702ca1e2e04db40103c899829602'),
   ('app.kpi_sales_lines(uuid, date, date)', '062abe6d320266baa73fd790a495bb74'),
   ('app.order_line_portions(numeric, integer, integer)', 'd2aa06dd9d58279d904107b6bf0f9bb4'),
-  ('app.demo_purge_tables()', '184b7f9825ba4b3c658d4c2e903cfe15' /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */),
+  ('app.demo_purge_tables()', 'ff9b354f1efa632693281432010d2277' /* re-pinned on purpose by the MCP connector (PR 1, step 4; review finding 1): the demo reset also deletes connector_grant and tenant_connector_event ; was 184b7f9825ba4b3c658d4c2e903cfe15 */ /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */),
   ('app.tenant_has_operational_data(uuid)', '79f31c13b79b96ff0cecd8b38a3507b5'),
   ('app.payload_money_keys(jsonb)', '028401e1ca05beeced0dc1a7fb66572f'),
-  ('app.tenant_id()', '9120a54efc015457eae0667af6f4fe60'),
-  ('app.role()', '69915b58e501ac26de0f54d2df409994'),
-  ('app.app_user_id()', '1571cf2fb0444cbe443e91eb09cf6045');
+  ('app.tenant_id()', 'e5404d9d82574fe4a76d9c1ec3a9263f' /* re-pinned on purpose by the MCP connector (PR 2, step 7; was 9120a54efc015457eae0667af6f4fe60): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
+  ('app.role()', 'dd85c28301d5b1e8d50e31d23365d6ae' /* re-pinned on purpose by the MCP connector (PR 2, step 7; was 69915b58e501ac26de0f54d2df409994): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
+  ('app.app_user_id()', '07766f349f494c2c9937a7dbc26351ba' /* re-pinned on purpose by the MCP connector (PR 2, step 7; was 1571cf2fb0444cbe443e91eb09cf6045): `and not app.is_connector()` (lead V5, ADR-050 addendum) */);
 select is((select count(*)::int from unchanged u where to_regprocedure(u.sig) is not null), 21, 'all 21 "unchanged on purpose" functions exist (the casts name the exact signatures)');
 select is((select string_agg(u.sig, ', ' order by u.sig) from unchanged u where md5(pg_get_functiondef(to_regprocedure(u.sig))) <> u.md5), null,
           'each equals its value on main (demo_purge_tables: its value after P2-7 S3, which adds invoice_vat_summary to the list): approve_invoice, produce_batch, split_batch, discard_batch, adjust_batch, fire_course, void_line, push_menu_item, push_list_json, menu_push_periods, discards_vs_push_json, forecast_json, reservations_day_json, kpi_sales_lines, order_line_portions, demo_purge_tables, tenant_has_operational_data, payload_money_keys, tenant_id, role, app_user_id');
 -- Re-pinned on purpose by P2-7 S3 (was 244dbb02cefe9a6ea25146717a2bcbb4 and 58 names on main): invoice_vat_summary joins the list right before invoice (ADR-018; pgTAP 362 checks the position).
-select is(md5(pg_get_functiondef('app.demo_purge_tables()'::regprocedure)), '184b7f9825ba4b3c658d4c2e903cfe15' /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */, 'app.demo_purge_tables is main''s plus invoice_vat_summary (ADR-018)');
-select is(cardinality(app.demo_purge_tables()), 62 /* re-pinned on purpose by comanda-uscite (step 3; was 61: uscita_call) */ /* re-pinned on purpose by opening stock (step 5; was 59) */, 'and the purge list holds 61 names (main''s 58, the P2-7 table and opening stock''s two)');
+select is(md5(pg_get_functiondef('app.demo_purge_tables()'::regprocedure)), 'ff9b354f1efa632693281432010d2277' /* re-pinned on purpose by the MCP connector (PR 1, step 4; review finding 1): the demo reset also deletes connector_grant and tenant_connector_event ; was 184b7f9825ba4b3c658d4c2e903cfe15 */ /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */, 'app.demo_purge_tables is main''s plus invoice_vat_summary (ADR-018)');
+select is(cardinality(app.demo_purge_tables()), 64 /* re-pinned on purpose by the MCP connector (PR 1, step 4; was 62: tenant_connector_event, connector_grant) */ /* re-pinned on purpose by comanda-uscite (step 3; was 61: uscita_call) */ /* re-pinned on purpose by opening stock (step 5; was 59) */, 'and the purge list holds 61 names (main''s 58, the P2-7 table and opening stock''s two)');
 
 -- 2. The function catalogue: main's plus the 22 new functions -----------------------------------------------------------------------------------------
 select is((select count(*)::int || ',' || md5(string_agg(p.oid::regprocedure::text, ',' order by p.oid::regprocedure::text collate "C")) from pg_proc p

@@ -184,6 +184,20 @@ export const it = {
   "invoices.uploading": "Caricamento in corso…",
   "invoices.uploaded": "Fattura caricata.",
   "invoices.eInvoice": "Fattura elettronica",
+  "invoices.import.title": "Importa fatture elettroniche",
+  "invoices.import.choose": "Scegli i file XML, P7M o ZIP",
+  "invoices.import.hint":
+    "Scarica le fatture ricevute dal portale Fatture e Corrispettivi dell'Agenzia delle Entrate e caricale qui: più file insieme o uno ZIP, massimo 30 per volta. Nessuna lettura con intelligenza artificiale: i dati sono quelli della fattura.",
+  "invoices.import.submit": "Importa",
+  "invoices.import.working": "Importazione in corso…",
+  "invoices.import.picked": "{count} file scelti",
+  "invoices.import.summary":
+    "Importate: {imported}. Già presenti: {duplicate}. Non importate: {refused}.",
+  "invoices.import.open": "Apri",
+  "invoices.import.duplicate": "Già presente",
+  "invoices.import.imported": "Importata",
+  "invoices.import.ignored": "Ignorato",
+  "invoices.import.refused": "Non importata",
   "invoices.uploadingXml": "Caricamento e lettura del file…",
   "invoices.tooBigXml":
     "Il file supera {max}. Succede quando contiene un PDF allegato: scarica dal portale la fattura senza allegati, oppure carica il PDF.",
@@ -3300,4 +3314,43 @@ export const it = {
   "console.notices.readError": "Non riesco a leggere gli avvisi.", // (da approvare)
   "console.notices.markError": "Non riesco a segnare questo locale come avvisato.", // (da approvare)
   "mfa.account.noFactor": "Attiva prima la verifica in due passaggi dalla console.", // (da approvare)
+  // MCP connector PR 1 (docs/plans/2026-11-29-mcp-connector.md §6, §8): Impostazioni › Collegamento a Claude.
+  "authError.connector_token": "Questo accesso è riservato a Claude: apri Costì per usare l'app.", // (da approvare)
+  "connector.settingsLink": "Collegamento a Claude ›", // (da approvare)
+  "connector.title": "Collegamento a Claude", // (da approvare)
+  "connector.intro":
+    "Permetti a Claude di leggere i dati di questo locale per rispondere alle tue domande. Claude può solo leggere: non cambia nulla.", // (da approvare)
+  "connector.switch.title": "Collegamento", // (da approvare)
+  "connector.switch.label": "Collegamento a Claude attivo", // (da approvare)
+  "connector.switch.error": "Non riesco a cambiare il collegamento.", // (da approvare)
+  "connector.reads":
+    "Cosa può leggere: incassi, coperti, KPI, magazzino, costi, fornitori, fatture e scadenze.", // (da approvare)
+  "connector.never":
+    "Cosa non vede mai: nomi e contatti degli ospiti, PIN e accessi del personale, file delle fatture.", // (da approvare)
+  "connector.grants.title": "Collegamenti", // (da approvare)
+  "connector.grants.empty": "Nessun collegamento.", // (da approvare)
+  "connector.grants.whoMine": "{name} (tu)", // (da approvare)
+  "connector.grants.dates": "{client} · dal {granted} · scade il {expires}", // (da approvare)
+  "connector.grants.status.active": "Attivo", // (da approvare)
+  "connector.grants.status.expired": "Scaduto", // (da approvare)
+  "connector.grants.status.revoked": "Revocato", // (da approvare)
+  "connector.grants.revoke": "Revoca", // (da approvare)
+  "connector.grants.revokeOf": "Revoca il collegamento di {name}", // (da approvare)
+  "connector.grants.revokeError": "Non riesco a revocare il collegamento.", // (da approvare)
+  "connector.help.title": "Come collegare Claude", // (da approvare)
+  "connector.help.step1": "Qui sopra accendi il collegamento (titolare o amministratore).", // (da approvare)
+  "connector.help.step2":
+    "In Claude (web o desktop): Customize › Connectors › + Add › Add custom connector. Nome: Costì.", // (da approvare)
+  "connector.help.url": "Indirizzo (URL): {url}", // (da approvare)
+  "connector.help.clientId":
+    "In «OAuth client» scegli il tuo client ID e incolla: {id}. Lascia vuoto il secret.", // (da approvare)
+  "connector.help.notConfigured": "Non ancora configurato: chiedi a DigiAlto.", // (da approvare)
+  "connector.help.step4":
+    "Scegli «Sign in now»: si apre l'accesso di Costì (password, poi il codice). Scegli il locale e premi «Consenti».", // (da approvare)
+  "connector.help.step5":
+    "In una chat: + › Connectors, e accendi Costì per quella chat. Il connettore compare anche nelle app per telefono.", // (da approvare)
+  "connector.help.step6": "Per scollegare: rimuovilo in Claude, oppure premi «Revoca» qui sopra.", // (da approvare)
+  "connector.error.forbidden": "Operazione non consentita per il tuo ruolo.", // (da approvare)
+  "connector.error.invalid": "Richiesta non valida.", // (da approvare)
+  "connector.error.notFound": "Collegamento non trovato.", // (da approvare)
 } as const;

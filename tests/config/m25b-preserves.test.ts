@@ -33,6 +33,7 @@ const PAGES = [
   "(owner)/fatture/[id]",
   "(owner)/fatture/[id]/revisione",
   "(owner)/fatture/qualita",
+  "(owner)/impostazioni/claude", // MCP connector PR 1 (plan §6): Impostazioni › Collegamento a Claude, added on purpose (no nav entry: ADR-030's six sections)
   "(owner)/impostazioni/dati-di-prova",
   "(owner)/magazzino",
   "(owner)/magazzino/[ingredientId]",
@@ -259,6 +260,14 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261208101100_my_memberships_aal2.sql",
   // SP3 step 22 (20261208101200_console_session_purge.sql), re-pinned on purpose by SP3 (step 22; was the list ending at 20261208101100_my_memberships_aal2.sql): the purge of console rows and platform code failures.
   "20261208101200_console_session_purge.sql",
+  // MCP connector step 3 (20261208101300_connector_switch.sql), re-pinned on purpose by the MCP connector (PR 1, step 3; was the list ending at 20261208101200_console_session_purge.sql): the connector switch.
+  "20261208101300_connector_switch.sql",
+  // MCP connector step 4 (20261208101400_connector_grant.sql), re-pinned on purpose by the MCP connector (PR 1, step 4; was the list ending at 20261208101300_connector_switch.sql): the consent grant.
+  "20261208101400_connector_grant.sql",
+  // MCP connector steps 6–8, re-pinned on purpose by the MCP connector (PR 2; was the list ending at 20261208101400_connector_grant.sql).
+  "20261208101500_hook_connector_branch.sql",
+  "20261208101600_connector_guards.sql",
+  "20261208101700_connector_call.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {
@@ -285,7 +294,7 @@ const BASE_ONLY_AFTER = [
 
 describe("URLs stay put (ADR-030)", () => {
   it("lists 61 pages", () => {
-    expect(PAGES).toHaveLength(62); // re-pinned on purpose by SP2 (step S10; was 61)
+    expect(PAGES).toHaveLength(63); // re-pinned on purpose by the MCP connector (PR 1; was 62): /impostazioni/claude. Re-pinned on purpose by SP2 (step S10; was 61)
   });
 
   for (const route of PAGES) {
