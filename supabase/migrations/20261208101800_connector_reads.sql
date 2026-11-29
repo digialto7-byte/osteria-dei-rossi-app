@@ -13,14 +13,14 @@
 --                                  transaction is set read-only, then the fixed read of the tool (condition 2) with its arguments checked here, then the
 --                                  output filter (condition 3), then the setting is cleared (condition 5). Refusals and failures are {"ok": false, "code"}.
 --   app.connector_write_paths()    gains POST /rpc/connector_read (it writes the log and the context row before it turns the transaction read-only).
---   app.purge_auth_data            unchanged; the context rows are purged after one day by app.purge_connector_context, called by connector_read itself
---                                  (bounded: at most 100 old rows per call), so no job changes.
+--   Purging                        connector_read deletes context rows older than one day (at most 100 per call), so no job changes; a demo purge clears
+--                                  the rest by the cascade from the member row (as app.session_tenant).
 
 create table app.connector_context (
   xid xid8 primary key,
   token uuid not null,
-  tenant_id uuid not null references public.tenant (id),
-  app_user_id uuid not null references public.app_user (id),
+  tenant_id uuid not null references public.tenant (id) on delete cascade,
+  app_user_id uuid not null references public.app_user (id) on delete cascade,
   role public.app_role not null,
   created_at timestamptz not null default clock_timestamp()
 );

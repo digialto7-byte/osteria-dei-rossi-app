@@ -137,6 +137,12 @@ insert into p27_objs values
   ('app_fn', 'is_connector'), ('app_fn', 'connector_grant_live'), ('app_fn', 'connector_paths'), ('app_fn', 'connector_write_paths'),
   ('app_table', 'connector_call'), ('app_fn', 'connector_call_guard'), ('app_fn', 'connector_tools'), ('app_fn', 'connector_limits'),
   ('public_fn', 'connector_call_begin'), ('public_fn', 'connector_calls');
+-- Re-pinned on purpose by the MCP connector (PR 3a): step 10a (20261208101800_connector_reads.sql) the per-call context (app_table), its read, the argument check,
+-- the dispatch and connector_read (the three gate helpers keep their names; 454 pins them); step 10b (20261208101900_connector_refusals.sql) the factor-removal
+-- trigger's function (the seven re-created definers keep their names; 455 pins them).
+insert into p27_objs values
+  ('app_table', 'connector_context'), ('app_fn', 'connector_ctx'), ('app_fn', 'connector_args'), ('app_fn', 'connector_dispatch'),
+  ('public_fn', 'connector_read'), ('app_fn', 'connector_factor_removed');
 insert into p27_objs values
   ('app_fn', 'invoice_xml_guard'),
   ('public_fn', 'invoice_xml_precheck'), ('public_fn', 'import_xml_invoices'), ('public_fn', 'review_replace_with_xml'),
@@ -190,9 +196,9 @@ insert into unchanged values
   ('app.demo_purge_tables()', 'ff9b354f1efa632693281432010d2277' /* re-pinned on purpose by the MCP connector (PR 1, step 4; review finding 1): the demo reset also deletes connector_grant and tenant_connector_event ; was 184b7f9825ba4b3c658d4c2e903cfe15 */ /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */),
   ('app.tenant_has_operational_data(uuid)', '79f31c13b79b96ff0cecd8b38a3507b5'),
   ('app.payload_money_keys(jsonb)', '028401e1ca05beeced0dc1a7fb66572f'),
-  ('app.tenant_id()', 'e5404d9d82574fe4a76d9c1ec3a9263f' /* re-pinned on purpose by the MCP connector (PR 2, step 7; was 9120a54efc015457eae0667af6f4fe60): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
-  ('app.role()', 'dd85c28301d5b1e8d50e31d23365d6ae' /* re-pinned on purpose by the MCP connector (PR 2, step 7; was 69915b58e501ac26de0f54d2df409994): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
-  ('app.app_user_id()', '07766f349f494c2c9937a7dbc26351ba' /* re-pinned on purpose by the MCP connector (PR 2, step 7; was 1571cf2fb0444cbe443e91eb09cf6045): `and not app.is_connector()` (lead V5, ADR-050 addendum) */);
+  ('app.tenant_id()', '3554ca0bba12f4e646ec6564d3da3509' /* re-pinned on purpose by the MCP connector (PR 3a; was e5404d9d82574fe4a76d9c1ec3a9263f): the per-call context of connector_read as a second source (lead V5, option B, ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 9120a54efc015457eae0667af6f4fe60): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
+  ('app.role()', '20c68a6de547c0d43772793721080fb5' /* re-pinned on purpose by the MCP connector (PR 3a; was dd85c28301d5b1e8d50e31d23365d6ae): the per-call context of connector_read as a second source (lead V5, option B, ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 69915b58e501ac26de0f54d2df409994): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
+  ('app.app_user_id()', '624b235ae728e379f8768fb55e2853d7' /* re-pinned on purpose by the MCP connector (PR 3a; was 07766f349f494c2c9937a7dbc26351ba): the per-call context of connector_read as a second source (lead V5, option B, ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 1571cf2fb0444cbe443e91eb09cf6045): `and not app.is_connector()` (lead V5, ADR-050 addendum) */);
 select is((select count(*)::int from unchanged u where to_regprocedure(u.sig) is not null), 21, 'all 21 "unchanged on purpose" functions exist (the casts name the exact signatures)');
 select is((select string_agg(u.sig, ', ' order by u.sig) from unchanged u where md5(pg_get_functiondef(to_regprocedure(u.sig))) <> u.md5), null,
           'each equals its value on main (demo_purge_tables: its value after P2-7 S3, which adds invoice_vat_summary to the list): approve_invoice, produce_batch, split_batch, discard_batch, adjust_batch, fire_course, void_line, push_menu_item, push_list_json, menu_push_periods, discards_vs_push_json, forecast_json, reservations_day_json, kpi_sales_lines, order_line_portions, demo_purge_tables, tenant_has_operational_data, payload_money_keys, tenant_id, role, app_user_id');

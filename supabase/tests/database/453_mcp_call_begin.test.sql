@@ -3,7 +3,7 @@
 -- logged; no input stored; the log append-only and closed to API roles; the 13-month purge inside auth-purge; connector_calls for owner and admin. Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
 insert into auth.users (id, email) values
   ('bb000000-0000-4000-8000-000000000001', 'owner-a@example.test'),
@@ -83,6 +83,13 @@ select is(pg_temp.call('oggi_riepilogo'), '{"ok": false, "code": "connector_not_
 reset role;
 insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
   values ('be000000-0000-4000-8000-000000000001', 'bb000000-0000-4000-8000-000000000001', 'totp', 'totp', 'verified', now(), now());
+-- Re-pinned on purpose by the MCP connector (PR 3a, decision a; was: the same grant lived on): removing the last factor revoked grant bf..01 (pgTAP 455),
+-- so the owner consents again with a new grant.
+select is((select revoked_at is not null from public.connector_grant where id = 'bf000000-0000-4000-8000-000000000001'), true,
+  'removing the last factor revoked the grant (decision a)');
+insert into public.connector_grant (id, tenant_id, auth_id, app_user_id, client_id, client_name, expires_at) values
+  ('bf000000-0000-4000-8000-000000000009', '11111111-1111-4111-8111-111111111111', 'bb000000-0000-4000-8000-000000000001',
+   'bd000000-0000-4000-8000-000000000001', 'client-claude', 'Claude', clock_timestamp() + interval '30 days');
 update public.app_user set role = 'chef' where id = 'bd000000-0000-4000-8000-000000000001';
 set local role authenticated;
 select is(pg_temp.call('oggi_riepilogo'), '{"ok": false, "code": "connector_not_granted"}'::jsonb, 'a role change to chef ends it on the next call');
@@ -98,7 +105,7 @@ select is(pg_temp.call('oggi_riepilogo'), '{"ok": false, "code": "connector_gran
 select pg_temp.conn('bb000000-0000-4000-8000-000000000001');
 select is(pg_temp.call('oggi_riepilogo') ->> 'ok', 'true', 'the owner is back to ok');
 reset role;
-update public.connector_grant set revoked_at = clock_timestamp(), revoked_by = 'bd000000-0000-4000-8000-000000000001' where id = 'bf000000-0000-4000-8000-000000000001';
+update public.connector_grant set revoked_at = clock_timestamp(), revoked_by = 'bd000000-0000-4000-8000-000000000001' where id = 'bf000000-0000-4000-8000-000000000009';
 set local role authenticated;
 select is(pg_temp.call('oggi_riepilogo'), '{"ok": false, "code": "connector_not_granted"}'::jsonb, 'a revoked grant: connector_not_granted on the next call (AT7)');
 reset role;
