@@ -67,6 +67,12 @@ describe("Tavoli · impostazioni page", () => {
     expect(reads("/api/settings/coperto")).toHaveLength(1);
   });
 
+  it("links to the Claude connection (MCP connector PR 1: reached from here, not from the nav)", async () => {
+    render(createElement(DiningTablesPage));
+    const link = await screen.findByRole("link", { name: "Collegamento a Claude ›" });
+    expect(link.getAttribute("href")).toBe("/impostazioni/claude");
+  });
+
   it("a 403 renders one error and no form", async () => {
     tablesReply = { ok: false, status: 403, error: { code: "forbidden", message: "no" } };
     copertoReply = tablesReply;
