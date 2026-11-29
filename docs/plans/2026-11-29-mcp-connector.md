@@ -463,9 +463,29 @@ Notes taken:
 - the purge folds into `auth-purge`;
 - Realtime is a guard (unused today).
 
-## 10. Spike results (PR 0 fills this in)
+## 10. Spike results (PR 0, 2026-11-29)
 
-_Empty until PR 0._
+Hosted means the live project, run by the founder from `docs/spike/mcp-oauth-spike.html` on a PC. Local means the CLI stack (gotrue v2.197.0).
+
+| # | Where | Result |
+|---|---|---|
+| C1 | hosted | **PASS**: the OAuth server is on, with authorisation path `/oauth/consent`, Site URL `https://app.digialto.com`, the pre-registered public client «Claude», DCR off and an ECC P-256 JWT key. |
+| C2 | hosted | **PASS**: issuer `…/auth/v1`, the authorize and token endpoints as expected, S256 offered, auth method `none` allowed, no `registration_endpoint`. Discovery forms: RFC 8414 path-insert 200, OIDC path-insert 401, both `/auth/v1/.well-known/*` forms 200. |
+| Login | hosted | **PASS**: e-mail link (`POST /verify` with `token_hash`, the project's mail is a magic link) 200, then TOTP step-up to `aal2` 200. |
+| Consent | hosted | **Refused from the spike page:** `GET /oauth/authorizations/{id}` and the approve call both returned 400 `validation_failed` "unauthorized request origin". The page ran from `file://` (Origin `null`). Supabase accepts consent API calls only from the Site URL or an allowed redirect URL. That is good: only our own consent page on `app.digialto.com` can approve. |
+| C3 | local | `client_id` is inside `event.claims` on issue (`authentication_method` `oauth_provider/authorization_code`) and on refresh (`token_refresh`). The hook's branch also accepts a top-level `client_id`. **Hosted: re-run in PR 3b's live smoke.** |
+| C4 | local | OAuth tokens are `aal1` even after consent at `aal2`. Handled by L2 revised (ADR-050 addendum). **Hosted: PR 3b.** |
+| C5 | hosted | Allowed, run by the lead's SQL and reverted in the same sitting. **To re-confirm on hosted after the founder's run.** |
+| C6 | local | With a TOTP factor: password, e-mail and factor changes are refused (`insufficient_aal`); only `user_metadata` is writable (a guard test pins that we never read it). Without a factor: everything can be changed (the residual closed in Postgres by `app.mfa_has_verified_factor` and the `factor_removed` revocation). **Hosted: PR 3b.** |
+| C7 | local | An existing grant skips the consent page, so renewal stays in Impostazioni. |
+| C8 | local | An old refresh token reused after the reuse interval still answered 200. Revocation in Postgres is what ends access. **Hosted: PR 3b.** |
+| C9 | local | The CLI stack runs the OAuth server. |
+
+The spike client «Costi spike» is deleted after the run. The spike page stays in `docs/spike/` as a record and is not part of the app.
+
+**PR 3b's live smoke test (lead V5):** after deploy, using the real consent page on `app.digialto.com` and the «Claude» client, re-run C3, C4,
+C6 and C8 on hosted. The test plan includes a check that the consent route calls the consent API from an allowed origin (the request's
+Origin is `https://app.digialto.com`; a server-side call sends it explicitly), and that a call from any other origin is refused.
 
 ---
 
