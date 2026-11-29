@@ -35,7 +35,6 @@ import { INVOICE_REFRESH_MS } from "@/server/invoices/constants";
 import type { InvoiceItem } from "@/server/invoices/invoices";
 import { ExtractionNotes } from "./extraction-notes";
 import { StatusBadge } from "./status-badge";
-import { ImportForm } from "./import-form";
 import { UploadForm } from "./upload-form";
 
 /** The invoices are for owner and admin; the others get one notice, not a form the API would refuse. */
@@ -125,7 +124,6 @@ function InvoicesList() {
     <>
       <Heading>{t("invoices.title")}</Heading>
       <UploadForm onUploaded={reload} />
-      <ImportForm onImported={reload} />
       <Link href="/fatture/qualita" className={`${linkClass} self-start`}>
         {t("quality.link")}
       </Link>

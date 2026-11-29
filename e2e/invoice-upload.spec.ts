@@ -23,17 +23,13 @@ test("owner uploads an invoice PDF, sees it as Ricevuta and opens the document (
   await page.goto("/fatture");
   await expect(page.getByText("Nessuna fattura caricata.")).toBeVisible();
 
-  // The phone camera input asks for the rear camera and only offers images.
+  // Home-menu cleanup: one picker for every type; on a phone the system sheet offers the camera for the image types.
   const form = page.getByRole("form", { name: "Carica una fattura" });
-  const camera = form.getByLabel("Scatta foto");
-  await expect(camera).toHaveAttribute("capture", "environment");
-  await expect(camera).toHaveAttribute("accept", /image\/jpeg/);
-  await expect(camera).not.toHaveAttribute("accept", /pdf/);
-  // No HEIC on the camera input, so iOS converts camera shots to JPEG itself.
-  await expect(camera).not.toHaveAttribute("accept", /hei[cf]/);
-  await expect(form.getByLabel("Carica PDF, foto o file XML")).toHaveAttribute("accept", /heic/);
+  await expect(form.locator('input[type="file"]')).toHaveCount(1);
+  await expect(form.getByLabel("Carica PDF, foto, XML o ZIP")).toHaveAttribute("accept", /heic/);
+  await expect(form.getByLabel("Carica PDF, foto, XML o ZIP")).toHaveAttribute("accept", /zip/);
 
-  await form.getByLabel("Carica PDF, foto o file XML").setInputFiles(pdfFile("fattura-demo.pdf"));
+  await form.getByLabel("Carica PDF, foto, XML o ZIP").setInputFiles(pdfFile("fattura-demo.pdf"));
   await expect(form.getByText("File scelto: fattura-demo.pdf")).toBeVisible();
   await form.getByRole("button", { name: "Carica", exact: true }).click();
 
@@ -73,7 +69,7 @@ test("a text file named .pdf is refused in Italian and no invoice appears (AT2)"
   await expect(page.getByText("Nessuna fattura caricata.")).toBeVisible();
 
   const form = page.getByRole("form", { name: "Carica una fattura" });
-  await form.getByLabel("Carica PDF, foto o file XML").setInputFiles({
+  await form.getByLabel("Carica PDF, foto, XML o ZIP").setInputFiles({
     name: "fattura.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from(textBytes()),
@@ -100,7 +96,7 @@ test("a HEIC photo the browser cannot decode is refused in Italian and no invoic
   // Pinned to Playwright Chromium, which cannot decode HEIC: the re-encode step reports it before
   // anything is sent. If a future Chromium decodes HEIC, this fake 16-byte file fails differently.
   const form = page.getByRole("form", { name: "Carica una fattura" });
-  await form.getByLabel("Carica PDF, foto o file XML").setInputFiles({
+  await form.getByLabel("Carica PDF, foto, XML o ZIP").setInputFiles({
     name: "IMG_0001.heic",
     mimeType: "image/heic",
     buffer: Buffer.from(fakeHeic()),
@@ -124,7 +120,7 @@ test("the row goes from In lettura to Da controllare without a reload, and is ti
   await page.goto("/fatture");
   const form = page.getByRole("form", { name: "Carica una fattura" });
   await form
-    .getByLabel("Carica PDF, foto o file XML")
+    .getByLabel("Carica PDF, foto, XML o ZIP")
     .setInputFiles(pdfFile("fattura-in-lettura.pdf"));
   await form.getByRole("button", { name: "Carica", exact: true }).click();
   const row = page.getByRole("listitem").filter({ hasText: "fattura-in-lettura.pdf" });

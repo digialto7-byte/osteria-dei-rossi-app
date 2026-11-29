@@ -25,6 +25,8 @@ const OWNER_GROUPS: Record<string, string[]> = {
   gestione: ["/fatture", "/pagamenti"],
   cucina: ["/cucina", "/produzione", "/magazzino", "/riordino", "/tracciabilita"],
   sala: ["/tavoli", "/prenotazioni", "/menu"],
+  // Home-menu cleanup (founder 2026-11-29): the seventh group, owner and admin only, shown inside Altro and never as a tab.
+  impostazioni: ["/impostazioni/claude", "/tavoli/impostazioni"],
   anagrafica: [
     "/anagrafiche/ubicazioni",
     "/ricette",
@@ -98,14 +100,23 @@ describe("navFor", () => {
   });
 
   it.each(ROLES)("keeps the fixed group order for the %s", (role) => {
-    const order: GroupKey[] = ["home", "gestione", "cucina", "sala", "anagrafica", "registro"];
+    const order: GroupKey[] = [
+      "home",
+      "gestione",
+      "cucina",
+      "sala",
+      "impostazioni",
+      "anagrafica",
+      "registro",
+    ];
     const keys = navFor(role).map((g) => g.key);
     expect(keys).toEqual(order.filter((k) => keys.includes(k)));
   });
 
-  it.each(ROLES)("gives the %s at most 6 groups, 6 sections a group and no empty group", (role) => {
+  it.each(ROLES)("gives the %s at most 7 groups, 6 sections a group and no empty group", (role) => {
     const groups = navFor(role);
-    expect(groups.length).toBeLessThanOrEqual(6);
+    // 7 since home-menu cleanup (was 6): the Impostazioni group lives inside Altro.
+    expect(groups.length).toBeLessThanOrEqual(7);
     for (const group of groups) {
       expect(group.sections.length).toBeGreaterThan(0);
       // The phone row fits 6 pills; a seventh in Anagrafica must be a conscious choice (plan §3.8).
@@ -114,13 +125,15 @@ describe("navFor", () => {
   });
 
   it.each(ROLES)(
-    "never widens what the %s sees (plan §2.3 plus /sicurezza, /doppia-verifica and, in Sala, /prenotazioni)",
+    "never widens what the %s sees (plan §2.3 plus /sicurezza, /doppia-verifica, the two Impostazioni links and, in Sala, /prenotazioni)",
     (role) => {
       const hrefs = Object.values(asTable(role)).flat().sort();
       // /prenotazioni (reservations A13) is Sala for owner, admin and waiter, the roles of the day view; the chef never gets it.
       // /tracciabilita (P2-2, Cucina) is for owner, admin and chef, on purpose.
       const extra = [
-        ...(role === "owner" || role === "admin" ? ["/sicurezza", "/doppia-verifica"] : []),
+        ...(role === "owner" || role === "admin"
+          ? ["/sicurezza", "/doppia-verifica", "/impostazioni/claude", "/tavoli/impostazioni"]
+          : []),
         ...(role === "waiter" ? [] : ["/tracciabilita"]),
         ...(role === "chef" ? [] : ["/prenotazioni"]),
       ];
@@ -128,9 +141,9 @@ describe("navFor", () => {
     },
   );
 
-  it("gives the owner 25 links in six groups", () => {
-    expect(Object.values(asTable("owner")).flat()).toHaveLength(25);
-    expect(Object.keys(asTable("owner"))).toHaveLength(6);
+  it("gives the owner 27 links in seven groups", () => {
+    expect(Object.values(asTable("owner")).flat()).toHaveLength(27);
+    expect(Object.keys(asTable("owner"))).toHaveLength(7);
   });
 
   it("names no section like a group, so 'Registro' is never both (Home > Home is the one planned pair)", () => {
@@ -150,6 +163,7 @@ describe("navFor", () => {
       "Gestione",
       "Cucina",
       "Sala",
+      "Impostazioni",
       "Anagrafica",
       "Registro",
     ]);
@@ -158,6 +172,7 @@ describe("navFor", () => {
       "Management",
       "Kitchen",
       "Floor",
+      "Settings",
       "Master data",
       "Records",
     ]);
@@ -432,8 +447,12 @@ describe("phoneTabs (plan §3.1.4)", () => {
       ["sala", "/tavoli"],
       ["altro", "/altro"],
     ]);
-    expect(phoneTabs(role)[4]!.groups).toEqual(["anagrafica", "registro"]);
-    expect(overflowGroups(role).map((g) => g.key)).toEqual(["anagrafica", "registro"]);
+    expect(phoneTabs(role)[4]!.groups).toEqual(["impostazioni", "anagrafica", "registro"]);
+    expect(overflowGroups(role).map((g) => g.key)).toEqual([
+      "impostazioni",
+      "anagrafica",
+      "registro",
+    ]);
   });
 
   it("gives the chef three tabs and no Altro", () => {
@@ -450,8 +469,9 @@ describe("phoneTabs (plan §3.1.4)", () => {
     expect(overflowGroups("waiter")).toEqual([]);
   });
 
-  it("flattens the owner's Altro links to the 12 of Anagrafica and Registro, in model order", () => {
+  it("flattens the owner's Altro links to the 14 of Impostazioni, Anagrafica and Registro, in model order", () => {
     expect(overflowGroups("owner").flatMap((g) => g.sections.map((s) => s.href))).toEqual([
+      ...OWNER_GROUPS.impostazioni!,
       ...OWNER_GROUPS.anagrafica!,
       ...OWNER_GROUPS.registro!,
     ]);
@@ -460,8 +480,8 @@ describe("phoneTabs (plan §3.1.4)", () => {
   it("makes Altro only above five groups (two candidates for the threshold)", () => {
     const groups = (n: number): NavGroup[] =>
       navFor("owner")
-        .slice(0, n)
-        .map((g) => g);
+        .filter((g) => g.key !== "impostazioni")
+        .slice(0, n);
     expect(tabsForGroups(groups(5)).map((tab) => tab.key)).toEqual([
       "home",
       "gestione",
@@ -482,6 +502,22 @@ describe("phoneTabs (plan §3.1.4)", () => {
       "sala",
       "altro",
     ]);
+  });
+
+  it("never makes Impostazioni a tab, for any role", () => {
+    for (const role of ROLES) {
+      expect(phoneTabs(role).map((tab) => tab.key)).not.toContain("impostazioni");
+    }
+    expect(currentTab("owner", "/impostazioni/claude")).toBe("altro");
+    expect(currentSection("owner", "/impostazioni/claude")?.labelKey).toBe("nav.claude");
+    expect(t("nav.claude")).toBe("Collegamento a Claude");
+  });
+
+  it("gives the chef and the waiter no Impostazioni", () => {
+    for (const role of ["chef", "waiter"] as const) {
+      expect(navFor(role).map((g) => g.key)).not.toContain("impostazioni");
+      expect(currentSection(role, "/impostazioni/claude")).toBeNull();
+    }
   });
 
   it("returns nothing for an unknown role", () => {

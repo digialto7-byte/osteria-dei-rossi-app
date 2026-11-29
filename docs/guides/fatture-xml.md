@@ -17,7 +17,7 @@ Non aprite il file con un programma e non cambiatelo: caricatelo com'è. Se scar
 ## Caricare il file
 
 1. Aprite «Fatture».
-2. Nella scheda «Carica una fattura» toccate il campo «Carica PDF, foto o file XML» e scegliete il file. Sotto il nome compare «Fattura elettronica»: è solo un promemoria, la lettura vera la fa l'app sul contenuto.
+2. Nella scheda «Carica una fattura» toccate il campo «Carica PDF, foto, XML o ZIP» e scegliete il file. Sotto il nome compare «Fattura elettronica»: è solo un promemoria, la lettura vera la fa l'app sul contenuto.
 3. Toccate «Carica». L'app legge il file subito, in pochi secondi, senza attendere: non c'è nessuna lettura con l'intelligenza artificiale per questi file, quindi niente errori di lettura.
 4. Se tutto va bene l'app scrive il numero, la data, il fornitore e il totale, e vi propone «Controlla ora ›». La fattura si controlla e si approva con «Approva fattura», esattamente come una fattura da foto.
 

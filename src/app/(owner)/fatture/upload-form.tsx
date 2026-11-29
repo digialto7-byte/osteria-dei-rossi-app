@@ -19,6 +19,7 @@ import { apiUpload } from "@/lib/api/client";
 import { formatBytes } from "@/lib/format/bytes";
 import { t } from "@/lib/i18n";
 import { MAX_UPLOAD_BYTES } from "@/lib/invoices/limits";
+import { planUpload } from "@/lib/invoices/upload-plan";
 import {
   describeUploadError,
   describeUploadSuccess,
@@ -29,14 +30,19 @@ import {
   type UploadSuccess,
 } from "@/lib/invoices/upload-result";
 import { MAX_HEIC_INPUT_BYTES, pickSizeError, reencodeForUpload } from "@/lib/upload/reencode";
-
-type Source = "camera" | "file";
+import { ImportResultView, type ImportReply } from "./import-form";
 
 const HEIC_ACCEPT = ".heic,.heif,image/heic,image/heif";
 // E-invoice files (P2-7): the extensions and the types a phone or a desktop may send for them. The server reads the content.
 const EINVOICE_ACCEPT = ".xml,.p7m,application/xml,text/xml,application/pkcs7-mime";
+const ARCHIVE_ACCEPT = ".zip,application/zip";
+// One picker for every type (home-menu cleanup): on a phone the system sheet offers the camera for the image types.
+const ACCEPT = `application/pdf,image/jpeg,image/png,${HEIC_ACCEPT},${EINVOICE_ACCEPT},${ARCHIVE_ACCEPT}`;
 
-type Result = { kind: "error"; view: UploadErrorView } | { kind: "success"; view: UploadSuccess };
+type Result =
+  | { kind: "error"; view: UploadErrorView }
+  | { kind: "success"; view: UploadSuccess }
+  | { kind: "import"; reply: ImportReply };
 
 /** A refusal drawn from a message only (a check made on the phone before any request). */
 const localError = (message: string): Result => ({
@@ -45,15 +51,14 @@ const localError = (message: string): Result => ({
 });
 
 /**
- * Picks a photo (phone camera) or a file and sends it to POST /api/invoices. The size checks here
- * only give a friendly message early (a HEIC is checked after it is re-encoded); the server
- * decides. An explicit "Carica" step keeps a wrong pick from becoming an invoice, since invoices
- * can never be deleted.
+ * Picks the invoice file(s) with ONE picker and sends them where `planUpload` says (src/lib/invoices/upload-plan.ts): a single
+ * PDF, photo or e-invoice to POST /api/invoices, a .zip or several e-invoice files to POST /api/invoices/import. The size checks
+ * here only give a friendly message early (a HEIC is checked after it is re-encoded); the server decides. An explicit "Carica"
+ * step keeps a wrong pick from becoming an invoice, since invoices can never be deleted.
  */
 export function UploadForm({ onUploaded }: { onUploaded: () => void | Promise<void> }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [source, setSource] = useState<Source>("file");
-  const [inputKeys, setInputKeys] = useState<Record<Source, number>>({ camera: 0, file: 0 });
+  const [files, setFiles] = useState<File[]>([]);
+  const [inputKey, setInputKey] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -67,35 +72,49 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void | Promise<vo
   }, [result]);
 
   // A file input cannot be cleared from React state, so a new key remounts it empty.
-  const clearInput = (source: Source) =>
-    setInputKeys((keys) => ({ ...keys, [source]: keys[source] + 1 }));
+  const clearInput = () => setInputKey((key) => key + 1);
 
-  function choose(source: Source, picked: File | null) {
+  function choose(picked: File[]) {
     setResult(null);
-    const sizeError = picked ? pickSizeError(picked) : null;
-    if (picked && sizeError) {
-      clearInput(source);
-      setFile(null);
+    const plan = planUpload(picked, MAX_UPLOAD_BYTES);
+    const sizeError = plan.kind === "invoice" ? pickSizeError(plan.file) : null;
+    if (plan.kind === "error" || (plan.kind === "invoice" && sizeError)) {
+      clearInput();
+      setFiles([]);
       setResult(
         localError(
-          sizeError === "heicTooBig"
-            ? t("invoices.heicTooBig", { max: formatBytes(MAX_HEIC_INPUT_BYTES) })
-            : tooBig(picked.name),
+          plan.kind === "error"
+            ? plan.code === "tooBig"
+              ? t("invoices.tooBigXml", { max })
+              : t("invoices.oneAtATime")
+            : sizeError === "heicTooBig"
+              ? t("invoices.heicTooBig", { max: formatBytes(MAX_HEIC_INPUT_BYTES) })
+              : tooBig(picked[0]!.name),
         ),
       );
       return;
     }
-    setFile(picked);
-    setSource(source);
-    if (picked) clearInput(source === "camera" ? "file" : "camera");
+    setFiles(picked);
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!file) return;
+    const plan = planUpload(files, MAX_UPLOAD_BYTES);
+    if (plan.kind === "none" || plan.kind === "error") return;
     setBusy(true);
     setResult(null);
-    const prepared = await reencodeForUpload(file);
+    if (plan.kind === "import") {
+      const batch = new FormData();
+      for (const picked of plan.files) batch.append("file", picked);
+      const imported = await apiUpload<ImportReply>(plan.endpoint, batch);
+      setBusy(false);
+      if (!imported.ok) return setResult(localError(imported.error.message));
+      setFiles([]);
+      clearInput();
+      setResult({ kind: "import", reply: imported.data });
+      return await onUploaded();
+    }
+    const prepared = await reencodeForUpload(plan.file);
     if (!prepared.ok) {
       setBusy(false);
       return setResult(localError(prepared.message));
@@ -106,7 +125,7 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void | Promise<vo
     }
     const body = new FormData();
     body.append("file", prepared.file);
-    const reply = await apiUpload<UploadReply>("/api/invoices", body);
+    const reply = await apiUpload<UploadReply>(plan.endpoint, body);
     setBusy(false);
     if (!reply.ok) {
       return setResult({
@@ -114,14 +133,14 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void | Promise<vo
         view: describeUploadError(reply.error, prepared.file.name),
       });
     }
-    setFile(null);
-    clearInput("camera");
-    clearInput("file");
+    setFiles([]);
+    clearInput();
     setResult({ kind: "success", view: describeUploadSuccess(reply.data) });
     await onUploaded();
   }
 
-  const chip = source === "file" && file ? eInvoiceChip(file.name) : null;
+  const single = files.length === 1 ? files[0]! : null;
+  const chip = single ? eInvoiceChip(single.name) : null;
   return (
     <Card>
       <form
@@ -131,22 +150,19 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void | Promise<vo
         aria-label={t("invoices.uploadTitle")}
       >
         <SubHeading>{t("invoices.uploadTitle")}</SubHeading>
-        <Field label={t("invoices.takePhoto")}>
-          <FilePicker
-            key={`camera-${inputKeys.camera}`}
-            buttonLabel={t("file.takePhoto")}
-            fileName={source === "camera" ? file?.name : null}
-            accept="image/jpeg,image/png"
-            capture="environment"
-            onChange={(e) => choose("camera", e.target.files?.[0] ?? null)}
-          />
-        </Field>
         <Field label={t("invoices.chooseFile")} hint={t("invoices.fileHint", { max })}>
           <FilePicker
-            key={`file-${inputKeys.file}`}
-            fileName={source === "file" ? file?.name : null}
-            accept={`application/pdf,image/jpeg,image/png,${HEIC_ACCEPT},${EINVOICE_ACCEPT}`}
-            onChange={(e) => choose("file", e.target.files?.[0] ?? null)}
+            key={inputKey}
+            multiple
+            accept={ACCEPT}
+            fileName={
+              single
+                ? single.name
+                : files.length > 1
+                  ? t("invoices.import.picked", { count: files.length })
+                  : null
+            }
+            onChange={(e) => choose(Array.from(e.target.files ?? []))}
           />
         </Field>
         {chip && (
@@ -156,12 +172,14 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void | Promise<vo
         )}
         {busy && (
           <p role="status" className="text-ink-muted">
-            {file && isEInvoiceName(file.name)
-              ? t("invoices.uploadingXml")
-              : t("invoices.uploading")}
+            {files.length > 1 || (single && /\.zip$/i.test(single.name))
+              ? t("invoices.import.working")
+              : single && isEInvoiceName(single.name)
+                ? t("invoices.uploadingXml")
+                : t("invoices.uploading")}
           </p>
         )}
-        <Button type="submit" disabled={busy || !file} aria-busy={busy}>
+        <Button type="submit" disabled={busy || files.length === 0} aria-busy={busy}>
           {t("invoices.submit")}
         </Button>
         {result && (
@@ -181,6 +199,7 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void | Promise<vo
 
 /** The note, or the alert, under "Carica". The words come from `describeUploadSuccess` and `describeUploadError`. */
 function UploadResult({ result }: { result: Result }) {
+  if (result.kind === "import") return <ImportResultView reply={result.reply} />;
   if (result.kind === "error") {
     const { lead, message, rows, openInvoiceId } = result.view;
     return (

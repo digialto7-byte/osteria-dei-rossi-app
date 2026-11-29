@@ -101,7 +101,7 @@ describe("Oggi is the dashboard for the owner", () => {
   it("shows the tiles in the owner's order, before Primi passi (QW4: the actions now come before the tiles)", async () => {
     const { container } = await open("owner");
     await screen.findByText("Fatture da rivedere · 2");
-    expect(screen.getByRole("heading", { name: "Primi passi" })).toBeTruthy();
+    expect(screen.getByText(/^Primi passi · /)).toBeTruthy();
     await screen.findByTestId("dashboard-tiles");
     expect(tileKeys(container)).toEqual([
       "pushList",
@@ -115,7 +115,7 @@ describe("Oggi is the dashboard for the owner", () => {
       "priceVariance",
       "fixedCosts",
     ]);
-    const todos = screen.getByRole("heading", { name: "Primi passi" });
+    const todos = screen.getByText(/^Primi passi · /);
     const tiles = screen.getByTestId("dashboard-tiles");
     expect(tiles.compareDocumentPosition(todos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

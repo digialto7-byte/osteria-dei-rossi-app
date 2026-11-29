@@ -93,16 +93,18 @@ test.describe("the owner's dashboard on a phone (360 px)", () => {
     await page.waitForLoadState("networkidle");
 
     // The alert strip comes first, then the tiles, then the to-do block (first steps). Three positions, one evaluate.
-    await expect(
-      page.locator("main").getByRole("heading", { name: "Primi passi", exact: true }),
-    ).toBeVisible();
+    await expect(page.locator("main summary", { hasText: /^Primi passi · / })).toBeVisible();
     const tops = await page.evaluate(() => {
       const top = (el: Element | null | undefined) => el?.getBoundingClientRect().top ?? null;
       const headings = [...document.querySelectorAll("main h2")];
       return {
         alerts: top(headings.find((h) => h.textContent?.trim() === "Avvisi")),
         tiles: top(document.querySelector('main [data-testid="dashboard-tiles"]')),
-        steps: top(headings.find((h) => h.textContent?.trim() === "Primi passi")),
+        steps: top(
+          [...document.querySelectorAll("main details summary")].find((el) =>
+            el.textContent?.trim().startsWith("Primi passi · "),
+          ),
+        ),
       };
     });
     expect(tops.alerts).not.toBeNull();

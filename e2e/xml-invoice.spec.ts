@@ -55,10 +55,10 @@ test("owner uploads an .xml, reads what the file said, copies the lot, creates t
   await page.goto("/fatture");
   await expect(page.getByText("Nessuna fattura caricata.")).toBeVisible();
   const form = uploadForm(page);
-  const field = form.getByLabel("Carica PDF, foto o file XML");
+  const field = form.getByLabel("Carica PDF, foto, XML o ZIP");
   await expect(field).toHaveAttribute("accept", /\.xml/);
   await expect(field).toHaveAttribute("accept", /\.p7m/);
-  await expect(form.getByText(/fattura elettronica \(\.xml o \.xml\.p7m\)/)).toBeVisible();
+  await expect(form.getByText(/fattura elettronica \(\.xml, \.p7m\)/)).toBeVisible();
 
   // Picking the file shows its name and the chip (by extension, a hint only); nothing is sent before "Carica".
   const file = xmlFile(buyerVat);

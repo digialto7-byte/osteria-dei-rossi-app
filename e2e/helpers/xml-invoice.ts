@@ -100,7 +100,7 @@ export const uploadForm = (page: Page): Locator =>
 /** Picks the file in the card's file field and taps "Carica". */
 export async function pickAndUpload(page: Page, file: PickedFile): Promise<void> {
   const form = uploadForm(page);
-  await form.getByLabel("Carica PDF, foto o file XML").setInputFiles(file);
+  await form.getByLabel("Carica PDF, foto, XML o ZIP").setInputFiles(file);
   await expect(form.getByText(`File scelto: ${file.name}`)).toBeVisible();
   await form.getByRole("button", { name: "Carica", exact: true }).click();
 }
