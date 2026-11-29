@@ -184,6 +184,20 @@ export const en: Record<MessageKey, string> = {
   "invoices.uploading": "Uploading…",
   "invoices.uploaded": "Invoice uploaded.",
   "invoices.eInvoice": "E-invoice",
+  "invoices.import.title": "Import e-invoices",
+  "invoices.import.choose": "Choose XML, P7M or ZIP files",
+  "invoices.import.hint":
+    "Download the received invoices from the Agenzia delle Entrate portal (Fatture e Corrispettivi) and upload them here: several files at once or a ZIP, up to 30 at a time. No AI reading: the data is the invoice's own.",
+  "invoices.import.submit": "Import",
+  "invoices.import.working": "Importing…",
+  "invoices.import.picked": "{count} files chosen",
+  "invoices.import.summary":
+    "Imported: {imported}. Already there: {duplicate}. Not imported: {refused}.",
+  "invoices.import.open": "Open",
+  "invoices.import.duplicate": "Already there",
+  "invoices.import.imported": "Imported",
+  "invoices.import.ignored": "Ignored",
+  "invoices.import.refused": "Not imported",
   "invoices.uploadingXml": "Uploading and reading the file…",
   "invoices.tooBigXml":
     "The file is over {max}. This happens when it contains an attached PDF: download the invoice without attachments from the portal, or upload the PDF.",
