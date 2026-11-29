@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Costì · spike OAuth (PR 0)</title>
+<!--
+  PR 0 spike page (docs/plans/2026-11-29-mcp-connector.md §2.3, checks C2, C3, C4, C6, C7, C8).
+  Throwaway: not part of the app, never deployed. Open it from disk in Chrome or Safari.
+  It holds no key. The founder types the publishable key and the spike client id.
+  Tokens stay in this tab's memory only (no storage). The report never contains a token:
+  claim names, a few claim values, status codes, and 8-character prefixes at most.
+  Sign-in is by the e-mail link (only its token is sent to POST /verify; redirect_to is never followed; neither is logged) or the e-mail code,
+  then the TOTP code to aal2; no password is asked or sent.
+  C6 probes are harmless by construction: the current e-mail is sent back unchanged (no password probe: the account has none);
+  only a factor this page just created is unenrolled; the real factor is never touched.
+-->
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d1b18; --muted:#6b645b; --line:#ddd6cb; --accent:#7a2e1f; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; } h2 { font-size:16px; margin-top:28px; border-top:1px solid var(--line); padding-top:12px; }
+  label { display:block; margin:8px 0 2px; color:var(--muted); font-size:13px; }
+  input { width:100%; box-sizing:border-box; padding:8px; font:inherit; border:1px solid var(--line); border-radius:6px; }
+  button { margin:10px 8px 0 0; padding:8px 14px; font:inherit; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:default; }
+  pre { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px; white-space:pre-wrap; word-break:break-word; font-size:12px; }
+  .hint { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Costì · spike OAuth (PR 0)</h1>
+<p class="hint">Pagina di prova usa e getta. Nessun dato del locale viene letto o scritto. Alla fine copia il «Rapporto» e mandalo al lead.</p>
+
+<h2>1 · Impostazioni</h2>
+<label for="ref">Project ref</label><input id="ref" value="wjowhjsfpcdykxwgjipq">
+<label for="pk">Publishable key (Project Settings › API Keys; non è segreta)</label><input id="pk" autocomplete="off">
+<label for="cid">Client id del client «Costi spike»</label><input id="cid" autocomplete="off">
+<label for="ruri">Redirect URI del client «Costi spike»</label><input id="ruri" placeholder="https://…/oauth/spike-callback">
+<button id="bC2">C2 · Leggi discovery</button>
+
+<h2>2 · Accesso (codice e-mail, poi app di autenticazione)</h2>
+<label for="em">E-mail</label><input id="em" type="email" autocomplete="username">
+<button id="bSend">Invia codice</button>
+<label for="elink">Incolla il link dall'e-mail (copialo senza aprirlo: tasto destro › Copia indirizzo link)</label><input id="elink" type="password" autocomplete="off">
+<button id="bLink">Verifica link</button>
+<label for="ecode">In alternativa: codice ricevuto per e-mail</label><input id="ecode" inputmode="numeric" autocomplete="one-time-code">
+<button id="bVerify">Verifica codice</button>
+<label for="otp">Codice a 6 cifre dell'app di autenticazione</label><input id="otp" inputmode="numeric" autocomplete="one-time-code">
+<button id="bTotp">Verifica TOTP</button>
+
+<h2>3 · Autorizza</h2>
+<p class="hint">Si apre una nuova scheda. Finirà su una pagina di Costì che non esiste ancora (404 o accesso): va bene. Copia l'indirizzo completo di quella scheda e incollalo qui sotto.</p>
+<button id="bAuth">Autorizza (nuova scheda)</button>
+<label for="back">Indirizzo copiato dalla nuova scheda</label><input id="back">
+<button id="bBack">Continua (C3, C4)</button>
+
+<h2>4 · Prove sul token</h2>
+<button id="bC6">C6 · Prove sugli endpoint Auth</button>
+<button id="bC8">C8 · Riuso del vecchio refresh token (attende 15 s)</button>
+<button id="bC7">C7 · Autorizza una seconda volta</button>
+<button id="bEnd">Fine · esci da tutte le sessioni di prova</button>
+
+<h2>Rapporto</h2>
+<pre id="out"></pre>
+<button id="bCopy">Copia il rapporto</button>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const S = { meta: null, user: null, oauth: null, oldRefresh: null, verifier: null, state: null, round: 0 };
+// Optional prefill from the link's fragment (#ref=…&pk=…&cid=…&ruri=…). The fragment never reaches a server,
+// and only public values go in it (the project ref, the publishable key, a client id, a redirect URI).
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
+  if (["ref", "pk", "cid", "ruri"].includes(k) && $(k)) $(k).value = v;
+}
+const lines = [];
+function log(s) { lines.push(s); $("out").textContent = lines.join("\n"); }
+const base = () => `https://${$("ref").value.trim()}.supabase.co`;
+const auth = () => `${base()}/auth/v1`;
+const pre8 = (v) => (typeof v === "string" ? v.slice(0, 8) + "…" : String(v));
+const short = (v) => JSON.stringify(v).slice(0, 160);
+
+function b64url(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeJwt(t) {
+  const p = t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  return JSON.parse(decodeURIComponent(escape(atob(p + "=".repeat((4 - (p.length % 4)) % 4)))));
+}
+/** Claim names plus the few values the plan needs; ids are cut to 8 characters. */
+function describe(label, token) {
+  const c = decodeJwt(token);
+  const amr = Array.isArray(c.amr) ? c.amr.map((a) => (typeof a === "string" ? a : a.method)).join(",") : String(c.amr);
+  log(`${label}: claims=[${Object.keys(c).sort().join(",")}]`);
+  log(`${label}: iss=${c.iss} aud=${JSON.stringify(c.aud)} role=${c.role} aal=${c.aal} amr=${amr} ttl=${c.exp - c.iat}s`);
+  log(`${label}: client_id=${c.client_id ? pre8(c.client_id) : "ABSENT"} session_id=${c.session_id ? "present" : "ABSENT"}` +
+      ` app_role=${c.app_role ?? "-"} tenant_id=${c.tenant_id ? "present" : "-"} connector=${c.connector ?? "-"}`);
+  return c;
+}
+async function call(method, path, { token, body, form, apikey = true } = {}) {
+  const h = {};
+  if (apikey) h.apikey = $("pk").value.trim();
+  if (token) h.Authorization = `Bearer ${token}`;
+  let b;
+  if (form) { h["Content-Type"] = "application/x-www-form-urlencoded"; b = new URLSearchParams(form).toString(); }
+  else if (body !== undefined) { h["Content-Type"] = "application/json"; b = JSON.stringify(body); }
+  const url = path.startsWith("http") ? path : auth() + path;
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, { method, headers: h, body: b });
+    let j = null; try { j = await r.json(); } catch (_) { /* empty body */ }
+    return { status: r.status, json: j, ms: Math.round(performance.now() - t0) };
+  } catch (e) { return { status: 0, json: { fetch_error: String(e) }, ms: Math.round(performance.now() - t0) }; }
+}
+const errOf = (r) => (r.json ? r.json.error_code || r.json.code || r.json.error || "" : "") + (r.json && (r.json.msg || r.json.error_description || r.json.message) ? " · " + String(r.json.msg || r.json.error_description || r.json.message).slice(0, 120) : "");
+
+$("bC2").onclick = async () => {
+  // The forms an MCP client tries for an issuer with a path (RFC 8414 path-insert, OIDC path-insert, OIDC suffix),
+  // plus the RFC 8414 suffix form. Each is recorded; the first 200 with a token endpoint is used.
+  const forms = ["/.well-known/oauth-authorization-server/auth/v1", "/.well-known/openid-configuration/auth/v1",
+    "/auth/v1/.well-known/openid-configuration", "/auth/v1/.well-known/oauth-authorization-server"];
+  let r = null;
+  for (const f of forms) {
+    const x = await call("GET", base() + f, { apikey: false });
+    log(`C2: GET ${f} → ${x.status} in ${x.ms} ms`);
+    if (!r && x.status === 200 && x.json && x.json.token_endpoint) r = x;
+  }
+  if (!r) { log("C2: no discovery form answered"); return; }
+  const m = (S.meta = r.json);
+  log(`C2: issuer=${m.issuer}`);
+  log(`C2: authorization_endpoint=${m.authorization_endpoint}`);
+  log(`C2: token_endpoint=${m.token_endpoint}`);
+  log(`C2: code_challenge_methods_supported=${short(m.code_challenge_methods_supported)}`);
+  log(`C2: token_endpoint_auth_methods_supported=${short(m.token_endpoint_auth_methods_supported)}`);
+  log(`C2: grant_types_supported=${short(m.grant_types_supported)} response_types=${short(m.response_types_supported)}`);
+  log(`C2: scopes_supported=${short(m.scopes_supported)} registration_endpoint=${m.registration_endpoint ? "present" : "absent"}`);
+};
+
+$("bSend").onclick = async () => {
+  // create_user false: the code goes only to an existing account; nothing is created.
+  const r = await call("POST", "/otp", { body: { email: $("em").value.trim(), create_user: false } });
+  log(`LOGIN: send e-mail code → ${r.status} ${r.status === 200 ? "" : errOf(r)}`);
+};
+
+// A verified e-mail step: keep the session and note whether the account has a verified TOTP factor. Logs no token.
+function afterEmailStep(r, label) {
+  log(`LOGIN: ${label} → ${r.status} ${r.status === 200 ? "" : errOf(r)}`);
+  if (r.status !== 200 || !r.json || !r.json.access_token) return;
+  S.user = r.json;
+  S.email = (r.json.user && r.json.user.email) || $("em").value.trim();
+  const f = ((r.json.user && r.json.user.factors) || []).find((x) => x.factor_type === "totp" && x.status === "verified");
+  S.realFactorId = f ? f.id : null;
+  log(`LOGIN: browser session aal=${decodeJwt(S.user.access_token).aal}; verified TOTP factor ${f ? "present: enter the app code" : "absent (aal1 only)"}`);
+}
+
+$("bVerify").onclick = async () => {
+  const r = await call("POST", "/verify", { body: { type: "email", email: $("em").value.trim(), token: $("ecode").value.trim() } });
+  $("ecode").value = "";
+  afterEmailStep(r, "e-mail code");
+};
+
+$("bLink").onclick = async () => {
+  // Only the token is taken from the pasted link; redirect_to is never followed. Neither the link nor the token is logged.
+  const raw = $("elink").value.trim();
+  $("elink").value = "";
+  let u; try { u = new URL(raw); } catch (_) { log("LOGIN: link not readable (paste the whole address)"); return; }
+  const q = u.searchParams, h = new URLSearchParams(u.hash.replace(/^#/, ""));
+  const hash = q.get("token_hash") || q.get("token") || h.get("token_hash") || h.get("token");
+  const type = q.get("type") || h.get("type") || "magiclink";
+  if (!hash) { log(`LOGIN: link has no token${h.get("access_token") || h.get("error") ? " (it was already opened: send a new code and copy the link without opening it)" : ""}`); return; }
+  let r = await call("POST", "/verify", { body: { type, token_hash: hash } });
+  if (r.status !== 200 && type === "magiclink") r = await call("POST", "/verify", { body: { type: "email", token_hash: hash } });
+  afterEmailStep(r, `e-mail link (type ${type === "magiclink" || type === "email" ? type : "other"})`);
+};
+
+$("bTotp").onclick = async () => {
+  if (!S.user || !S.realFactorId) { log("LOGIN: verify the e-mail code first (and the account needs a verified TOTP factor)."); return; }
+  const tok = S.user.access_token;
+  const ch = await call("POST", `/factors/${S.realFactorId}/challenge`, { token: tok, body: {} });
+  log(`LOGIN: TOTP challenge → ${ch.status} ${ch.status === 200 ? "" : errOf(ch)}`);
+  if (ch.status !== 200) return;
+  const v = await call("POST", `/factors/${S.realFactorId}/verify`, { token: tok, body: { challenge_id: ch.json.id, code: $("otp").value.trim() } });
+  log(`LOGIN: TOTP code → ${v.status} ${v.status === 200 ? "" : errOf(v)}`);
+  $("otp").value = "";
+  if (v.status !== 200) return;
+  S.user = v.json;
+  log(`LOGIN: browser session aal=${decodeJwt(S.user.access_token).aal}`);
+};
+
+async function startAuthorize() {
+  if (!S.meta) { log("Run C2 first."); return; }
+  const v = new Uint8Array(32); crypto.getRandomValues(v);
+  S.verifier = b64url(v);
+  const ch = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(S.verifier))));
+  const st = new Uint8Array(12); crypto.getRandomValues(st); S.state = b64url(st);
+  const q = new URLSearchParams({ response_type: "code", client_id: $("cid").value.trim(), redirect_uri: $("ruri").value.trim(),
+    code_challenge: ch, code_challenge_method: "S256", state: S.state });
+  S.round += 1;
+  log(`AUTHORIZE #${S.round}: opened`);
+  window.open(`${S.meta.authorization_endpoint}?${q}`, "_blank");
+}
+$("bAuth").onclick = startAuthorize;
+$("bC7").onclick = async () => { log("C7: second authorise. Note whether the new tab lands on the Costì consent address again (authorization_id) or straight on the redirect URI (code)."); await startAuthorize(); };
+
+async function exchange(code) {
+  const form = { grant_type: "authorization_code", code, redirect_uri: $("ruri").value.trim(), client_id: $("cid").value.trim(), code_verifier: S.verifier };
+  let r = await call("POST", S.meta.token_endpoint, { form, apikey: false });
+  log(`TOKEN #${S.round}: form body, no apikey → ${r.status} in ${r.ms} ms ${r.status === 200 ? "" : errOf(r)}`);
+  if (r.status === 0) { r = await call("POST", S.meta.token_endpoint, { form }); log(`TOKEN #${S.round}: form body, with apikey → ${r.status} ${errOf(r)}`); }
+  if (r.status !== 200) return;
+  log(`TOKEN #${S.round}: token_type=${r.json.token_type} expires_in=${r.json.expires_in} refresh_token=${r.json.refresh_token ? "present" : "ABSENT"} keys=[${Object.keys(r.json).sort().join(",")}]`);
+  S.oauth = r.json;
+  describe(`C3/C4 issue #${S.round}`, r.json.access_token);
+  const rf = await call("POST", S.meta.token_endpoint, { form: { grant_type: "refresh_token", refresh_token: r.json.refresh_token, client_id: $("cid").value.trim() }, apikey: false });
+  log(`C3 refresh #${S.round}: → ${rf.status} ${rf.status === 200 ? "" : errOf(rf)}`);
+  if (rf.status !== 200) return;
+  log(`C8: rotated=${rf.json.refresh_token && rf.json.refresh_token !== r.json.refresh_token}`);
+  S.oldRefresh = r.json.refresh_token;
+  S.oauth = rf.json;
+  describe(`C3/C4 refresh #${S.round}`, rf.json.access_token);
+}
+
+$("bBack").onclick = async () => {
+  const raw = decodeURIComponent(decodeURIComponent($("back").value.trim()));
+  const code = (raw.match(/[?&]code=([^&#]+)/) || [])[1];
+  const aid = (raw.match(/authorization_id=([^&#]+)/) || [])[1];
+  const st = (raw.match(/[?&]state=([^&#]+)/) || [])[1];
+  if (code) { log(`AUTHORIZE #${S.round}: came back with a code directly (no consent page); state ok=${st === S.state}`); return exchange(code); }
+  if (!aid) { log("No authorization_id or code in that address."); return; }
+  log(`AUTHORIZE #${S.round}: consent address reached (authorization_id ${pre8(aid)})`);
+  if (!S.user) { log("Sign in first."); return; }
+  const d = await call("GET", `/oauth/authorizations/${aid}`, { token: S.user.access_token });
+  log(`CONSENT: details → ${d.status} keys=[${d.json ? Object.keys(d.json).sort().join(",") : ""}] client=${d.json && d.json.client ? d.json.client.name || d.json.client.client_name : "-"} scope=${d.json ? d.json.scope : "-"} ${d.status === 200 ? "" : errOf(d)}`);
+  let redirect = d.json && d.json.redirect_url;
+  if (redirect) log("C7: details already carried a redirect_url (consent skipped by Supabase)");
+  else {
+    const a = await call("POST", `/oauth/authorizations/${aid}/consent`, { token: S.user.access_token, body: { action: "approve" } });
+    log(`CONSENT: approve → ${a.status} ${a.status === 200 ? "" : errOf(a)}`);
+    redirect = a.json && a.json.redirect_url;
+  }
+  if (!redirect) return;
+  const c = (redirect.match(/[?&]code=([^&#]+)/) || [])[1];
+  const s2 = (redirect.match(/[?&]state=([^&#]+)/) || [])[1];
+  log(`CONSENT: redirect_url host=${new URL(redirect).host} code=${c ? "present" : "ABSENT"} state ok=${s2 === S.state}`);
+  if (c) await exchange(decodeURIComponent(c));
+};
+
+$("bC6").onclick = async () => {
+  if (!S.oauth) { log("Get an OAuth token first."); return; }
+  const t = S.oauth.access_token;
+  let r = await call("GET", "/user", { token: t });
+  log(`C6 GET /user → ${r.status} ${errOf(r)}`);
+  log("C6 PUT /user {password}: not probed (the account signs in by e-mail code and has no password to send back unchanged)");
+  r = await call("PUT", "/user", { token: t, body: { email: S.email } });
+  log(`C6 PUT /user {same email} → ${r.status} ${errOf(r)}`);
+  r = await call("POST", "/factors", { token: t, body: { factor_type: "totp", friendly_name: `costi-spike-${Date.now()}` } });
+  log(`C6 POST /factors (new TOTP) → ${r.status} ${errOf(r)}`);
+  const nf = r.status === 200 && r.json && r.json.id;
+  if (nf && nf !== S.realFactorId) {
+    const u = await call("DELETE", `/factors/${nf}`, { token: t });
+    log(`C6 DELETE /factors/<the new one> with OAuth token → ${u.status} ${errOf(u)}`);
+    if (u.status >= 300 && S.user) {
+      const u2 = await call("DELETE", `/factors/${nf}`, { token: S.user.access_token });
+      log(`CLEANUP: delete the new factor with the browser session → ${u2.status} ${errOf(u2)}`);
+    }
+  }
+  r = await call("GET", "/user/oauth/grants", { token: t });
+  log(`C6 GET /user/oauth/grants → ${r.status} ${Array.isArray(r.json) ? "items=" + r.json.length : errOf(r)}`);
+  log("C6: /logout runs at «Fine».");
+};
+
+$("bC8").onclick = async () => {
+  if (!S.oldRefresh) { log("Get an OAuth token first."); return; }
+  log("C8: waiting 15 s (past Supabase's refresh reuse interval)…");
+  await new Promise((res) => setTimeout(res, 15000));
+  const r = await call("POST", S.meta.token_endpoint, { form: { grant_type: "refresh_token", refresh_token: S.oldRefresh, client_id: $("cid").value.trim() }, apikey: false });
+  log(`C8 old refresh token reused → ${r.status} ${errOf(r)}`);
+  const n = await call("POST", S.meta.token_endpoint, { form: { grant_type: "refresh_token", refresh_token: S.oauth.refresh_token, client_id: $("cid").value.trim() }, apikey: false });
+  log(`C8 newest refresh token after the reuse → ${n.status} ${errOf(n)}`);
+  if (n.status === 200) S.oauth = n.json;
+};
+
+$("bEnd").onclick = async () => {
+  if (S.oauth) { const r = await call("POST", "/logout?scope=local", { token: S.oauth.access_token }); log(`C6 POST /logout?scope=local with OAuth token → ${r.status} ${errOf(r)}`); }
+  if (S.user) { const r = await call("POST", "/logout?scope=local", { token: S.user.access_token }); log(`END: browser session logout → ${r.status}`); }
+  S.user = S.oauth = S.oldRefresh = null;
+  log("END: done. Copy the report.");
+};
+$("bCopy").onclick = () => navigator.clipboard.writeText($("out").textContent);
+</script>
+</body>
+</html>

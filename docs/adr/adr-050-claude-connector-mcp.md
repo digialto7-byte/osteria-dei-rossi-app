@@ -110,3 +110,11 @@ ruling.
 - **C8:** reusing an old refresh token after the reuse interval (12 s against 10 s) still answered 200 with new tokens locally. Refresh
   rotation is therefore not proof against a stolen refresh token. Revocation in Postgres (grant, switch, role, factor) is what ends access.
 - **C7:** re-authorising with an existing Supabase grant skips our consent page, so renewal stays in Impostazioni (plan step 17).
+
+**Addendum 2 (PR 0 hosted spike, lead V5 2026-11-29):**
+- **Hosted consent calls are refused unless they come from an allowed origin.** `GET /oauth/authorizations/{id}` and the approve call from a
+  `file://` page (Origin `null`) returned 400 `validation_failed` "unauthorized request origin". Only the Site URL and the allowed redirect
+  URLs are accepted, so only our own consent page on `app.digialto.com` can approve a grant. The consent route must send that Origin.
+- **Confirmed on hosted:** C1, C2 (discovery, S256, auth method `none`, no DCR), and the e-mail-link sign-in with a TOTP step-up to `aal2`.
+- **Local-only so far:** C3, C4, C6, C7, C8. C3, C4, C6 and C8 are re-run on hosted in PR 3b's live smoke test, through the real consent page
+  and the «Claude» client (plan §10).

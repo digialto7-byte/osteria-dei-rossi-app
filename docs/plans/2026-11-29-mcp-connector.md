@@ -463,9 +463,29 @@ Notes taken:
 - the purge folds into `auth-purge`;
 - Realtime is a guard (unused today).
 
-## 10. Spike results (PR 0 fills this in)
+## 10. Spike results (PR 0, 2026-11-29)
 
-_Empty until PR 0._
+Hosted means the live project, run by the founder from `docs/spike/mcp-oauth-spike.html` on a PC. Local means the CLI stack (gotrue v2.197.0).
+
+| # | Where | Result |
+|---|---|---|
+| C1 | hosted | **PASS**: the OAuth server is on, with authorisation path `/oauth/consent`, Site URL `https://app.digialto.com`, the pre-registered public client «Claude», DCR off and an ECC P-256 JWT key. |
+| C2 | hosted | **PASS**: issuer `…/auth/v1`, the authorize and token endpoints as expected, S256 offered, auth method `none` allowed, no `registration_endpoint`. Discovery forms: RFC 8414 path-insert 200, OIDC path-insert 401, both `/auth/v1/.well-known/*` forms 200. |
+| Login | hosted | **PASS**: e-mail link (`POST /verify` with `token_hash`, the project's mail is a magic link) 200, then TOTP step-up to `aal2` 200. |
+| Consent | hosted | **Refused from the spike page:** `GET /oauth/authorizations/{id}` and the approve call both returned 400 `validation_failed` "unauthorized request origin". The page ran from `file://` (Origin `null`). Supabase accepts consent API calls only from the Site URL or an allowed redirect URL. That is good: only our own consent page on `app.digialto.com` can approve. |
+| C3 | local | `client_id` is inside `event.claims` on issue (`authentication_method` `oauth_provider/authorization_code`) and on refresh (`token_refresh`). The hook's branch also accepts a top-level `client_id`. **Hosted: re-run in PR 3b's live smoke.** |
+| C4 | local | OAuth tokens are `aal1` even after consent at `aal2`. Handled by L2 revised (ADR-050 addendum). **Hosted: PR 3b.** |
+| C5 | hosted | **PASS** (lead, 2026-11-29, in a rolled-back transaction with no writes): `authenticator` has `pgrst.db_pre_request = connector_guard.pre_request`; a connector-claim JWT on `GET /tenant` is refused with 42501 `connector_not_granted` (`is_connector` true, `app.tenant_id()` null); a normal JWT passes. |
+| C6 | local | With a TOTP factor: password, e-mail and factor changes are refused (`insufficient_aal`); only `user_metadata` is writable (a guard test pins that we never read it). Without a factor: everything can be changed (the residual closed in Postgres by `app.mfa_has_verified_factor` and the `factor_removed` revocation). **Hosted: PR 3b.** |
+| C7 | local | An existing grant skips the consent page, so renewal stays in Impostazioni. |
+| C8 | local | An old refresh token reused after the reuse interval still answered 200. Revocation in Postgres is what ends access. **Hosted: PR 3b.** |
+| C9 | local | The CLI stack runs the OAuth server. |
+
+The spike client «Costi spike» stays until PR 3b's live smoke test passes; the founder deletes it then. The spike page stays in `docs/spike/` as a record and is not part of the app.
+
+**PR 3b's live smoke test (lead V5):** after deploy, using the real consent page on `app.digialto.com` and the «Claude» client, re-run C3, C4,
+C6 and C8 on hosted. The test plan includes a check that the consent route calls the consent API from an allowed origin (the request's
+Origin is `https://app.digialto.com`; a server-side call sends it explicitly), and that a call from any other origin is refused.
 
 ---
 
@@ -534,3 +554,83 @@ _Empty until PR 0._
 
 modelcontextprotocol.io, supabase.com and vercel.com could not be opened directly from this session. The Vercel Hobby maximum duration is
 therefore unconfirmed; we set 60 s, which is within any limit.
+
+---
+
+## 13. Addendum: two booking tools in v1 (founder 2026-11-29)
+
+The founder added two booking tools to v1 (relayed by the lead, 2026-11-29). Everything above still holds, except the one exception to the
+read-only guard below (§13.2). They are built in PR 2 (the guard exception and the SQL) and PR 3 (the tools). The new codes were approved by the lead on 2026-11-29 (§13.5).
+
+### 13.1 Tools (§4.2 gains two rows)
+
+| Tool | Input | Output | Service | Roles |
+|---|---|---|---|---|
+| `disponibilita` | `date` (ISO), `party` (1–the venue's maximum), `time?` | **per service: the bookable slots and whether the party fits, numbers only.** No booking, no name, no table | a new definer read `public.connector_availability(p_date, p_party)` that returns `app.reservation_slots_json(app.tenant_id(), p_date, p_party, clock_timestamp())`: **the same calculation as the public booking page** (`20261124100300`), with the tenant from the connector claim instead of the public gate | owner, admin |
+| `crea_prenotazione` | `name`, `phone`, `party`, `date`, `time`, `serviceKey`, `notes?`; **or** `conferma` (the token) | step 1: a **preview** (date, time, service, party, the name as typed; whether the slot is free) and a **confirmation token** valid **10 minutes**; step 2: `{ id, date, time, party, name }` | step 1: `public.connector_booking_prepare(p_body)` (read-only); step 2: `public.connector_booking_commit(p_token)`, which calls **the same procedure as the staff `POST /api/reservations`** (`create_staff_reservation`, `20261124100550`) with `source = 'claude'` and the grant's member as the actor | owner, admin |
+
+Rules for `crea_prenotazione`:
+- **Two steps against prompt injection.** Booking requests arrive as e-mail or WhatsApp text that Claude reads, so a committed booking always
+  needs a second call carrying the token. The MCP annotations are `destructiveHint: true`, `readOnlyHint: false`. The description (a static
+  constant, §4.4) tells Claude to show the preview to the user and get an explicit OK before the second call.
+- **The token is stateless**, so the prepare step stays read-only. It is `base64url(expires_at ‖ nonce ‖ HMAC-SHA256(key, grant_id ‖ canonical
+  body ‖ expires_at ‖ nonce))`. **The key is a Supabase Vault secret** (lead 2026-11-29: secrets live only in Vercel, GitHub environments or
+  Vault). The migration creates it with `vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'connector_booking_key')`. Only
+  the two definer functions read it, through `vault.decrypted_secrets`; it is never returned, logged or stored elsewhere. Rotation (a new
+  secret version) is a runbook step; a token signed with the old key then fails as `confirmation_invalid` within its 10 minutes.
+- **The token binds** the grant, the exact body and the expiry. The commit re-reads the body from the token's payload (sent back by the route
+  from step 1, never retyped by Claude), so the second call cannot change what was previewed.
+- **Single use.** The commit inserts the token's nonce into `app.connector_booking_nonce` (primary key; purged after 1 day inside
+  `auth-purge`), so a replay fails.
+- **Guest data in, minimal data out.** Only what the person typed goes in. The outputs echo the name and the party size of *this* booking and
+  never list other guests. Notes are capped at 300 characters and stored as the staff form stores them.
+
+### 13.2 The guard exception (§5)
+
+- `app.connector_paths()` gains `GET`/`POST /rpc/connector_availability` and `POST /rpc/connector_booking_prepare` (read-only, as every
+  other path), and **exactly one writable path**: `POST /rpc/connector_booking_commit`. The pre-request skips `transaction_read_only` for that
+  path only, and for `connector_call_begin` as before. pgTAP 451 pins that the writable set is exactly these two.
+- `connector_booking_commit` re-checks in its own transaction:
+  - the grant, the switch and the role (as `connector_call_begin`);
+  - the token: HMAC, expiry, nonce unused;
+  - a **separate write limit of 30 bookings per hour per venue**, on top of the call limits.
+
+  Everything else in the transaction is what `create_staff_reservation` does today.
+- `public.reservation.source` gains the value `'claude'` (the check is widened; the privacy check stays `source <> 'online' or …`, so a
+  Claude booking, like a staff one, carries no online acknowledgement).
+
+### 13.3 Tests (§7 gains)
+
+- **451:** the writable paths are exactly `connector_call_begin` and `connector_booking_commit`; an insert through `connector_booking_prepare`
+  or `connector_availability` is 25006.
+- **454 `mcp_booking`** (pgTAP numbers move up one if needed):
+  - prepare: the preview equals what the staff procedure would create;
+  - the token: a wrong HMAC, an expired token, a token of another grant and a changed body are each refused;
+  - a replay is refused;
+  - the write limit holds at its edge (fake clock);
+  - `source = 'claude'` and the actor is the grant's member;
+  - the commit writes the reservation's own ledger row and the audit row;
+  - chef and waiter grants cannot exist (§4.3), and a revoked grant or the switch off refuses the commit;
+  - tenant B is never touched.
+- **`disponibilita` parity:** for fixed fixtures it equals `public.reservation_slots` of the public page.
+- **Vitest:** both tool descriptions are in the snapshot; `crea_prenotazione` without `conferma` never calls the commit RPC; its output holds
+  no other guest's data.
+- **AT13:** the founder books through Claude on staging, sees the preview, confirms, and finds the booking in Prenotazioni with source «Claude».
+
+### 13.4 Codes and texts for the lead
+
+- **Error codes (lead OK 2026-11-29):** `confirmation_invalid` (a bad, expired, used or foreign token) and `slot_unavailable` (the preview's slot is
+  gone at commit). Over the write limit reuses `rate_limited`.
+- **Audit (lead OK 2026-11-29):** `reservation.created_by_connector` with entity type `reservation`, `after {"party": n, "date": …, "service": …}`.
+  It carries no name, phone or notes; those stay in the reservation's own rows.
+- **Reservation source:** `'claude'` (shown as «Claude» in Prenotazioni).
+- **F4 widens.** The DPA and privacy text now also covers guest data (name, phone, notes) that passes through the venue's own Claude account
+  when it books. The data is then under the venue's terms with Anthropic.
+
+### 13.5 Decision log
+
+- **Founder 2026-11-29 (relayed by the lead):** v1 adds `disponibilita` (read) and `crea_prenotazione` (write, two steps, destructive),
+  with one write exception in the guard and a separate write limit. Built in PR 2 (guard, SQL) and PR 3 (tools).
+- **Lead 2026-11-29:** `confirmation_invalid` and `slot_unavailable` OK (over the limit reuses `rate_limited`); `reservation.created_by_connector`
+  with entity type `reservation` OK (no name, phone or notes in `after`); source `'claude'` OK; the HMAC key in **Supabase Vault**, not a table;
+  the audit reason `superseded` (PR 1) OK.
