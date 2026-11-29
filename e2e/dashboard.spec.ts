@@ -100,7 +100,11 @@ test.describe("the owner's dashboard on a phone (360 px)", () => {
       return {
         alerts: top(headings.find((h) => h.textContent?.trim() === "Avvisi")),
         tiles: top(document.querySelector('main [data-testid="dashboard-tiles"]')),
-        steps: top(document.querySelector("main details summary")),
+        steps: top(
+          [...document.querySelectorAll("main details summary")].find((el) =>
+            el.textContent?.trim().startsWith("Primi passi · "),
+          ),
+        ),
       };
     });
     expect(tops.alerts).not.toBeNull();

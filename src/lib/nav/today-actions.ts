@@ -186,6 +186,10 @@ export function stepStatuses(role: string, setup: readonly SetupStep[] | null): 
   });
 }
 
+/** How many steps are done, for the «Primi passi · X di N» line. */
+export const stepsDoneCount = (steps: readonly StepStatus[]): number =>
+  steps.filter((step) => step.done === true).length;
+
 /** True when there are steps and every one is done: the list is then hidden. */
 export const allStepsDone = (steps: readonly StepStatus[]): boolean =>
   steps.length > 0 && steps.every((step) => step.done === true);

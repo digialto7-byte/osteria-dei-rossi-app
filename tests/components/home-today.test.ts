@@ -200,6 +200,18 @@ describe("Oggi: Primi passi from the server", () => {
     expect(list.querySelectorAll("a")).toHaveLength(7);
   });
 
+  it("words the progress exactly and starts collapsed: 1 di 7 with the locations done, 0 di 7 on a fresh tenant", async () => {
+    todayReply = reply({ ...OWNER_TODAY, setup: setup("locations") });
+    const view = await open("owner");
+    const summary = await screen.findByText("Primi passi · 1 di 7");
+    expect(summary.closest("details")!.hasAttribute("open")).toBe(false);
+    view.unmount();
+    resetMe();
+    todayReply = reply({ ...OWNER_TODAY, setup: setup() });
+    await open("owner");
+    expect(await screen.findByText("Primi passi · 0 di 7")).toBeTruthy();
+  });
+
   it("a fresh owner sees Ubicazioni · Da fare, and Fatto once a location exists", async () => {
     todayReply = reply({ ...OWNER_TODAY, setup: setup() });
     const first = await open("owner");

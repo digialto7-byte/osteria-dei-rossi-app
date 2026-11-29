@@ -34,6 +34,7 @@ import {
   allStepsDone,
   badgeFor,
   requestsBadge,
+  stepsDoneCount,
   stepStatuses,
   todayActions,
   type TodayAction,
@@ -172,7 +173,7 @@ export default function HomePage() {
         <details className="flex flex-col gap-3">
           <summary className="min-h-tap cursor-pointer py-2.5 font-bold">
             {t("today.firstSteps.progress", {
-              done: steps.filter((step) => step.done === true).length,
+              done: stepsDoneCount(steps),
               total: steps.length,
             })}
           </summary>
