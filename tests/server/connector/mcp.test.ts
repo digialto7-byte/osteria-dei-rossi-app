@@ -272,6 +272,19 @@ describe("crea_prenotazione (plan §13)", () => {
     expect(JSON.parse(text(result)).data.confirmation).toBe(token);
   });
 
+  it("a confirmation outside the token alphabet is refused, never passed through", async () => {
+    for (const bad of [
+      `ab\u200bcd.${"a".repeat(64)}`,
+      `ab\ncd.${"a".repeat(64)}`,
+      `${"a".repeat(4100)}.${"a".repeat(64)}`,
+    ]) {
+      rpcImpl = () => ok({ ...preview, confirmation: bad });
+      const client = await connect();
+      const result = await client.callTool({ name: "crea_prenotazione", arguments: six });
+      expect(JSON.parse(text(result)).error).toBe("internal");
+    }
+  });
+
   it("step 1 still caps the other strings of the preview", async () => {
     const long = "x".repeat(400);
     rpcImpl = () => ok({ ...preview, preview: { ...preview.preview, name: long } });
