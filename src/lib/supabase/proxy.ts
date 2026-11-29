@@ -13,7 +13,9 @@ const ENROL_PATH = "/dispositivo";
 // API routes answer 401 themselves (JSON), so the proxy never redirects them.
 // The public booking pages (/prenota/<slug>, reservations B11) are reachable signed out; the staff page /prenotazioni is not (the prefix ends at the slash).
 const BOOKING_PATH = "/prenota";
-const PUBLIC_PREFIXES = [LOGIN_PATH, PIN_PATH, ENROL_PATH, BOOKING_PATH, "/api/"];
+// The OAuth Protected Resource Metadata of the Claude connector (MCP plan §3) is fetched by Claude, signed out, as JSON: never a sign-in redirect.
+const WELL_KNOWN_PATH = "/.well-known";
+const PUBLIC_PREFIXES = [LOGIN_PATH, PIN_PATH, ENROL_PATH, BOOKING_PATH, WELL_KNOWN_PATH, "/api/"];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((prefix) => {

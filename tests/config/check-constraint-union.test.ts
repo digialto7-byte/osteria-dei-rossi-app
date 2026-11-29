@@ -104,7 +104,10 @@ describe("check constraints that several milestones re-create", () => {
     expect(action.values).toContain("reservation_settings.changed");
     // re-pinned on purpose by the MCP connector (PR 1, step 4; was 20261206210200_stock_opening_tables.sql): entity type connector_grant
     // on purpose by opening stock (step 5; was 20261124100200_reservation_settings.sql)
-    expect(entity.file).toBe("20261208101400_connector_grant.sql");
+    // re-pinned on purpose by the MCP connector (PR 3b; was 20261208101400_connector_grant.sql): entity type reservation, reservation.created_by_connector
+    expect(entity.file).toBe("20261208102000_connector_booking.sql");
+    expect(entity.values).toContain("reservation");
+    expect(action.values).toContain("reservation.created_by_connector");
     expect(entity.values).toContain("connector_grant");
     expect(action.values).toEqual(
       expect.arrayContaining([

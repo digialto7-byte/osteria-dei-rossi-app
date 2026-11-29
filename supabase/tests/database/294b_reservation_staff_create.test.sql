@@ -151,7 +151,7 @@ select throws_ok($$ update public.reservation set source = 'online' where source
 select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'create_staff_reservation' and p.prosecdef and p.proconfig @> array['search_path=""']
             and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('service_role', p.oid, 'execute')), 1, 'the public function is a definer with an empty search_path, for authenticated only');
 select is((select count(*)::int from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = 'create_staff_reservation_at' and p.prosecdef and p.proconfig @> array['search_path=""']
-            and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('service_role', p.oid, 'execute')), 1, 'the twin is closed to every API role');
+            and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('service_role', p.oid, 'execute')), 2 /* re-pinned on purpose by the MCP connector (PR 3b; was 1): the six-argument form with the source */, 'the twin is closed to every API role');
 
 select * from finish();
 rollback;

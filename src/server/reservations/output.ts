@@ -116,7 +116,8 @@ const rowShape = {
   serviceKey: z.string(),
   party: z.number().int(),
   status,
-  source: z.enum(["online", "staff"]),
+  // MCP connector PR 3b (plan §13.2): a booking made through Claude carries source claude (20261208102000_connector_booking.sql).
+  source: z.enum(["online", "staff", "claude"]),
   // The personal data: null once the contact is erased or purged.
   name: z.string().nullable(),
   phone: z.string().nullable(),

@@ -64,7 +64,8 @@ const MIGRATIONS = join(ROOT, "supabase/migrations");
 // MCP connector step 3 (20261208101300_connector_switch.sql) and step 4 (20261208101400_connector_grant.sql), re-pinned on purpose by the MCP connector (PR 1, steps 3 and 4; was 20261208101200_console_session_purge.sql): the connector switch and the consent grant.
 // MCP connector steps 6–8 (20261208101500_hook_connector_branch.sql, 20261208101600_connector_guards.sql, 20261208101700_connector_call.sql), re-pinned on purpose by the MCP connector (PR 2; was 20261208101400_connector_grant.sql): the hook branch, the guards and the call log.
 // MCP connector PR 3a (20261208101800_connector_reads.sql, 20261208101900_connector_refusals.sql), re-pinned on purpose by the MCP connector (PR 3a; was 20261208101700_connector_call.sql): the tool reads, the refusals and the factor-removal revocation.
-const LAST_MIGRATION = "20261208101900_connector_refusals.sql";
+// MCP connector PR 3b (20261208102000_connector_booking.sql), re-pinned on purpose by the MCP connector (PR 3b; was 20261208101900_connector_refusals.sql): the booking tool and the consent venue list.
+const LAST_MIGRATION = "20261208102000_connector_booking.sql";
 /** md5 of src/lib/nav/nav-model.ts at main 0f1df68, then M25b's navigation model (changed on purpose, plan §3.9 step 18), then the reservations' Prenotazioni link in Sala (A13, on purpose). P2-1 B5 adds the /doppia-verifica entry in Registro (owner and admin), on purpose. P2-2 adds /tracciabilita, last in Cucina for owner, admin and chef, on purpose. */
 const NAV_MODEL_MD5 = "2c9f55e8cd55ef3f1cc5a2a46c1795ff";
 

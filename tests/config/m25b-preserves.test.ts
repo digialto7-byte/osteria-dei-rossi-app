@@ -89,6 +89,8 @@ const ALLOWED_NEW_PUBLIC_PAGES = [
   "(public)/login/offerta-codice/page.tsx",
   // re-pinned on purpose by SP2 (step S10; was: no venue chooser page)
   "(public)/login/scegli-locale/page.tsx",
+  // re-pinned on purpose by the MCP connector (PR 3b; was: no consent page): the OAuth consent page, Supabase's authorization path (plan §2.2)
+  "(public)/oauth/consent/page.tsx",
 ];
 
 const ALLOWED_NEW_OWNER_PAGES = [
@@ -271,6 +273,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   // MCP connector PR 3a, re-pinned on purpose by the MCP connector (PR 3a; was the list ending at 20261208101700_connector_call.sql).
   "20261208101800_connector_reads.sql",
   "20261208101900_connector_refusals.sql",
+  // MCP connector PR 3b, re-pinned on purpose by the MCP connector (PR 3b; was the list ending at 20261208101900_connector_refusals.sql).
+  "20261208102000_connector_booking.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

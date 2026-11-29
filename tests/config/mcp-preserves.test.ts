@@ -135,6 +135,26 @@ const STEPS: Step[] = [
     // select_tenant and select_console keep their own deletes (console mode and the chosen venue of the session), text unchanged.
     deletesFrom: ["platform.console_session", "app.session_tenant"],
   },
+  {
+    // Step 10c (PR 3b): the booking tool (plan §13): the source 'claude', the audit codes, the staff procedure with a source (the five-argument form now calls
+    // it), the used-confirmation table, the Vault key's helpers, prepare and commit, the consent page's venue list, and prepare joins the writable paths.
+    // The commit deletes its own used confirmations older than one day (bounded, as connector_read purges its context rows).
+    file: "20261208102000_connector_booking.sql",
+    tables: ["app.connector_booking_nonce"],
+    functions: [
+      "app.create_staff_reservation_at",
+      "app.create_staff_reservation_at",
+      "app.connector_booking_mac",
+      "app.connector_booking_body",
+      "app.connector_booking_code",
+      "public.connector_booking_prepare",
+      "public.connector_booking_commit",
+      "public.connector_eligible_tenants",
+      "app.connector_write_paths",
+    ],
+    triggers: [],
+    deletesFrom: ["app.connector_booking_nonce"],
+  },
 ];
 
 const FORBIDDEN_DEFINITIONS = [
@@ -276,7 +296,7 @@ describe("MCP connector migrations", () => {
 describe("MCP connector: pgTAP 327's exclusion list", () => {
   const text327 = readFileSync(join(PGTAP_DIR, "327_p20b_preserves.test.sql"), "utf8");
   const mcpFiles: PgtapFile[] = readdirSync(PGTAP_DIR)
-    .filter((f) => /^4(4[89]|5[0-5])_mcp_.*\.test\.sql$/.test(f))
+    .filter((f) => /^4(4[89]|5[0-6])_mcp_.*\.test\.sql$/.test(f))
     .map((file) => ({ file, text: readFileSync(join(PGTAP_DIR, file), "utf8") }));
   const publicFunctions = STEPS.flatMap((step) => step.functions)
     .filter((fn) => fn.startsWith("public."))
@@ -292,6 +312,7 @@ describe("MCP connector: pgTAP 327's exclusion list", () => {
       "453_mcp_call_begin.test.sql",
       "454_mcp_connector_read.test.sql",
       "455_mcp_refusals.test.sql",
+      "456_mcp_booking.test.sql",
     ]);
     expect(publicFunctions.length).toBeGreaterThan(0);
   });

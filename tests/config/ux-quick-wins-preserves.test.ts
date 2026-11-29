@@ -48,7 +48,8 @@ import { COLOR_TOKENS } from "@/lib/design/tokens";
 // MCP connector step 3 (20261208101300_connector_switch.sql) and step 4 (20261208101400_connector_grant.sql), re-pinned on purpose by the MCP connector (PR 1, steps 3 and 4; was 20261208101200_console_session_purge.sql): the connector switch and the consent grant.
 // MCP connector steps 6–8 (20261208101500_hook_connector_branch.sql, 20261208101600_connector_guards.sql, 20261208101700_connector_call.sql), re-pinned on purpose by the MCP connector (PR 2; was 20261208101400_connector_grant.sql): the hook branch, the guards and the call log.
 // MCP connector PR 3a (20261208101800_connector_reads.sql, 20261208101900_connector_refusals.sql), re-pinned on purpose by the MCP connector (PR 3a; was 20261208101700_connector_call.sql): the tool reads, the refusals and the factor-removal revocation.
-const NEWEST_MIGRATION = "20261208101900_connector_refusals.sql";
+// MCP connector PR 3b (20261208102000_connector_booking.sql), re-pinned on purpose by the MCP connector (PR 3b; was 20261208101900_connector_refusals.sql): the booking tool and the consent venue list.
+const NEWEST_MIGRATION = "20261208102000_connector_booking.sql";
 
 describe("UX quick wins add no migration and no token", () => {
   it("keeps the newest migration", () => {

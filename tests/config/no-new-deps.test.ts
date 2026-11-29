@@ -7,8 +7,12 @@ import { describe, expect, it } from "vitest";
 // already in the lockfile through jsdom; it is now a direct dependency.
 // SP3 adds js-yaml 4.3.2 and @types/js-yaml 4.0.9 on purpose (lead decision, round 3 of PR #140): the workflow guard tests parse the YAML instead of searching its
 // text. js-yaml was already in the lockfile through eslint; both are devDependencies, pinned exactly.
+// The MCP connector PR 3b adds mcp-handler 2.4.0 and @modelcontextprotocol/server 2.4.0 on purpose (plan docs/plans/2026-11-29-mcp-connector.md §3, lead L4):
+// the /api/mcp transport; and @modelcontextprotocol/client 2.4.0 as a devDependency, for the SDK-client smoke test. All three pinned exactly.
 const EXPECTED = [
   "@anthropic-ai/sdk",
+  "@modelcontextprotocol/client",
+  "@modelcontextprotocol/server",
   "@playwright/test",
   "@sentry/nextjs",
   "@supabase/ssr",
@@ -27,6 +31,7 @@ const EXPECTED = [
   "fake-indexeddb",
   "js-yaml",
   "jsdom",
+  "mcp-handler",
   "next",
   "prettier",
   "react",
@@ -46,7 +51,7 @@ describe("dependencies", () => {
     devDependencies: Record<string, string>;
   };
 
-  it("are exactly the ones of main 28a3848 plus saxes (P2-7) and js-yaml with its types (SP3)", () => {
+  it("are exactly the ones of main 28a3848 plus saxes (P2-7), js-yaml with its types (SP3) and the MCP packages (MCP PR 3b)", () => {
     expect([...Object.keys(pkg.dependencies), ...Object.keys(pkg.devDependencies)].sort()).toEqual(
       [...EXPECTED].sort(),
     );

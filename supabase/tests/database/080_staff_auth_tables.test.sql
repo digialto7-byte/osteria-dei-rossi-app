@@ -196,7 +196,7 @@ select is((select array_agg(m[1] order by m[1]) from pg_constraint c,
                 lateral regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_.]+)''', 'g') m
             where c.conname = 'audit_event_entity_type_check'),
   array['app_user', 'connector_grant' /* MCP connector PR 1 step 4, on purpose */, 'count_session', 'device_enrolment', 'dining_table', 'ingredient', 'invoice', 'menu_item',
-        'payable', 'recipe', 'reservation_settings', 'sale_settings', 'staff_meal_rule', 'stock_opening' /* opening stock, step 5, on purpose */, 'supplier', 'table_session', 'tenant', 'venue_device'],
+        'payable', 'recipe', 'reservation' /* MCP connector PR 3b, on purpose */, 'reservation_settings', 'sale_settings', 'staff_meal_rule', 'stock_opening' /* opening stock, step 5, on purpose */, 'supplier', 'table_session', 'tenant', 'venue_device'],
   'the audit entity types: every earlier one plus app_user, venue_device, device_enrolment (and M13 count_session, M15 staff_meal_rule, M16 supplier, M17 menu_item, dining_table, table_session, sale_settings, reservations reservation_settings)');
 select is((select array_agg(m[1] order by m[1]) from pg_constraint c,
                 lateral regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_.]+)''', 'g') m
@@ -209,7 +209,7 @@ select is((select array_agg(m[1] order by m[1]) from pg_constraint c,
         'ingredient.rules_changed', 'invoice.approved',
         'invoice.duplicate_cleared', 'invoice.imported_xml', 'invoice.rejected', 'invoice.replaced_by_xml' /* P2-7 S4, on purpose */, 'menu_item.created', 'menu_item.updated',
         'payable.payment_reversed', 'payable.status_changed',
-        'recipe.deactivated', 'recipe.reactivated', 'recipe.rules_changed', 'reservation_settings.changed', 'sale_settings.changed',
+        'recipe.deactivated', 'recipe.reactivated', 'recipe.rules_changed', 'reservation_settings.changed', 'reservation.created_by_connector' /* MCP connector PR 3b, on purpose (the collation sorts it after reservation_settings) */, 'sale_settings.changed',
         'staff_meal_rule.created',
         'staff_meal_rule.updated', 'stock.opening_posted', 'stock.opening_reversed' /* opening stock, step 5, on purpose */, 'supplier.delivery_changed', 'table_session.covers_changed',
         'tenant.connector_disabled', 'tenant.connector_enabled' /* MCP connector PR 1 step 3, on purpose */, 'tenant.demo_data_loaded', 'tenant.demo_data_removed', 'tenant.mfa_enforcement_changed', 'tenant.settings_changed', 'venue_device.enrolled',
