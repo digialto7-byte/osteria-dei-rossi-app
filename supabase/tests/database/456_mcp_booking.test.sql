@@ -9,7 +9,7 @@
 --   7. pins: definer, search_path, grants, the writable paths, the source check, the Vault key, the closed nonce table. Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(50);
 
 insert into auth.users (id, email) values
   ('b6000000-0000-4000-8000-000000000001', 'owner-a@example.test'),
@@ -192,6 +192,15 @@ select is((select e.after || jsonb_build_object('by', e.created_by, 'type', e.en
   jsonb_build_object('party', 4, 'date', (select v from k where name = 'tomorrow'), 'service', 'cena', 'by', 'b7000000-0000-4000-8000-000000000001', 'type', 'reservation'),
   'the audit row: party, date and service only, by the grant''s member');
 select is((select count(*)::int from app.connector_booking_nonce), 1, 'one nonce used');
+-- Review of PR 3b: Prenotazioni lists the Claude booking for the owner in the browser, with its source (AT13).
+set local role authenticated;
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'b6000000-0000-4000-8000-000000000001', 'role', 'authenticated', 'aal', 'aal2',
+  'tenant_id', '11111111-1111-4111-8111-111111111111', 'session_id', 'ca000000-0000-4000-8000-000000000003')::text, true);
+select is((select r ->> 'source' from jsonb_array_elements(public.reservations_day((select v from k where name = 'tomorrow')::date) -> 'services') s,
+                  jsonb_array_elements(s -> 'reservations') r
+            where r ->> 'id' = (select v::jsonb #>> '{data,id}' from k where name = 'done')), 'claude',
+  'the owner''s day view lists the Claude booking with source claude');
+reset role;
 
 -- 4. slot gone, write limit -------------------------------------------------------------------------------------------------------------------------------------------
 set local role authenticated;

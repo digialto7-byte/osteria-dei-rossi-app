@@ -328,7 +328,8 @@ begin
     v_part := split_part(p_token, '.', 1);
     v_part := translate(v_part, '-_', '+/') || repeat('=', (4 - length(v_part) % 4) % 4);
     v_payload := convert_from(decode(v_part, 'base64'), 'UTF8');
-    if app.connector_booking_mac(g.grant_id, v_payload) <> split_part(p_token, '.', 2) then
+    -- Digests of both sides are compared, so the comparison time says nothing about how many leading characters of the MAC were right.
+    if extensions.digest(app.connector_booking_mac(g.grant_id, v_payload), 'sha256') <> extensions.digest(split_part(p_token, '.', 2), 'sha256') then
       raise exception 'bad' using errcode = 'P0097';
     end if;
     v_claim := v_payload::jsonb;
