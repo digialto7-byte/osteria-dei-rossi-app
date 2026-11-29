@@ -86,8 +86,8 @@ select pg_temp.req('POST', '/rpc/set_connector_enabled');
 select is(pg_temp.out($$select connector_guard.pre_request()$$), '42501 connector_forbidden', 'a write procedure is forbidden');
 select pg_temp.req('GET', '/rpc/connector_call_begin');
 select is(pg_temp.out($$select connector_guard.pre_request()$$), '42501 connector_forbidden', 'a writable path by GET is forbidden');
-select pg_temp.req('POST', '/graphql/v1');
-select is(pg_temp.out($$select connector_guard.pre_request()$$), '42501 connector_forbidden', 'GraphQL is forbidden');
+select pg_temp.req('POST', '/rpc/graphql');
+select is(pg_temp.out($$select connector_guard.pre_request()$$), '42501 connector_forbidden', 'GraphQL (POST /rpc/graphql as PostgREST sees it) is forbidden');
 reset role;
 
 -- 3. A read path runs read-only: an insert in the same transaction is 25006 --------------------------------------------------------------------------------------------

@@ -89,7 +89,7 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended('connector-call:' || g.tenant_id::text, 0));
-  if p_tool is null or not (p_tool = any (app.connector_tools())) then
+  if nullif(p_tool, '') is null or not (p_tool = any (app.connector_tools())) then
     v_code := 'invalid_request';
   elsif (select count(*) from app.connector_call c where c.grant_id = g.grant_id and c.created_at > clock_timestamp() - interval '1 minute')
         >= (v_limits ->> 'grantPerMinute')::int
@@ -101,7 +101,7 @@ begin
   end if;
 
   insert into app.connector_call (tenant_id, auth_id, grant_id, tool, outcome)
-    values (g.tenant_id, auth.uid(), g.grant_id, left(coalesce(p_tool, '(none)'), 64), coalesce('refused:' || v_code, 'ok'));
+    values (g.tenant_id, auth.uid(), g.grant_id, left(coalesce(nullif(p_tool, ''), '(none)'), 64), coalesce('refused:' || v_code, 'ok'));
   if v_code is not null then
     return jsonb_build_object('ok', false, 'code', v_code);
   end if;
@@ -181,7 +181,7 @@ begin
     v_n := v_n + v_part;
 
     -- MCP connector (PR 2, step 8; founder F5, lead L6): the connector call log is kept 13 months.
-    delete from app.connector_call c where c.created_at < p_at - interval '13 months';
+    delete from app.connector_call c where c.created_at < least(p_at, clock_timestamp()) - interval '13 months';
     get diagnostics v_part = row_count;
     v_n := v_n + v_part;
 

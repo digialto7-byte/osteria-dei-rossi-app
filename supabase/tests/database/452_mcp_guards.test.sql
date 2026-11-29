@@ -4,7 +4,7 @@
 -- procedure. Storage keys on app.tenant_id() too; Realtime has nothing published. The same login without client_id is unchanged. Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('bb000000-0000-4000-8000-000000000001', 'owner-a@example.test'),
@@ -79,6 +79,8 @@ select is(coalesce(app.role()::text, 'null') || ' ' || coalesce(app.tenant_id():
   'null null null', 'the same login with client_id: null, null, null, though the token is aal2 and carries the tenant');
 select pg_temp.conn('bb000000-0000-4000-8000-000000000001');
 select is(coalesce(app.role()::text, 'null'), 'null', 'and so as the hook makes it (no tenant claim)');
+select pg_temp.conn('bb000000-0000-4000-8000-000000000001', '{"aal": "aal2", "tenant_id": "11111111-1111-4111-8111-111111111111"}');
+select is((select count(*)::int from app.membership_ungated()), 0, 'the MFA procedures'' ungated lookup sees no membership for it either (review of PR 2)');
 
 -- 3. RLS shows a connector token nothing; a direct procedure call is refused ---------------------------------------------------------------------------------------------
 set local role authenticated;

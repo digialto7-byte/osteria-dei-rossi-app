@@ -21,7 +21,7 @@ begin
   -- claims on issue and on refresh (local run of the PR 0 spike), or at the top level of the event. It is a connector token: the incoming claims, stripped
   -- as above, plus connector = true, and never a tenant, role or login claim, so app.tenant_id(), app.role() and every policy deny it. Its venue comes only
   -- from the grant, inside the connector RPCs. This block reads no table and comes before the PIN branch, so a PIN account never gets PIN claims here.
-  if (event -> 'claims') ? 'client_id' or event ? 'client_id' then
+  if (event -> 'claims') ? 'client_id' or nullif(event ->> 'client_id', '') is not null then
     claims := claims || jsonb_build_object('connector', true);
     if claims ->> 'role' = 'platform_staff' then
       claims := jsonb_set(claims, '{role}', to_jsonb('authenticated'::text));

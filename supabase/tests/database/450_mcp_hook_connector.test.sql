@@ -6,7 +6,7 @@
 -- unchanged). Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('ba000000-0000-4000-8000-000000000001', 'owner-a@example.test'),
@@ -51,6 +51,9 @@ select is(pg_temp.hook('ba000000-0000-4000-8000-000000000001', 'token_refresh', 
   'the client_id claim is kept (the connector RPCs and app.is_connector key on it)');
 select is(pg_temp.restricted(pg_temp.hook('ba000000-0000-4000-8000-000000000001', 'oauth_provider/authorization_code', '{}', 'client-claude')),
   'true tenant=- app_role=- login=- role=authenticated', 'a client_id at the top level of the event counts too');
+select is(pg_temp.restricted(app.custom_access_token_hook(jsonb_build_object('user_id', 'ba000000-0000-4000-8000-000000000001', 'authentication_method', 'password', 'client_id', null,
+            'claims', jsonb_build_object('sub', 'ba000000-0000-4000-8000-000000000001', 'role', 'authenticated', 'aal', 'aal1', 'session_id', 'cc000000-0000-4000-8000-000000000001'))) -> 'claims'),
+  '- tenant=11111111-1111-4111-8111-111111111111 app_role=owner login=- role=authenticated', 'a null or empty top-level client_id of a normal sign-in is not a connector token (review of PR 2)');
 select is(pg_temp.restricted(pg_temp.hook('ba000000-0000-4000-8000-000000000001', 'oauth_provider/authorization_code', '{"client_id": ""}')),
   'true tenant=- app_role=- login=- role=authenticated', 'an empty client_id counts (fail closed: the key is enough)');
 select is(pg_temp.restricted(pg_temp.hook('ba000000-0000-4000-8000-000000000001', 'oauth_provider/authorization_code',

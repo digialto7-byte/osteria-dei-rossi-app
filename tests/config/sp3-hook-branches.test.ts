@@ -121,7 +121,7 @@ describe("the SP3 hook (step 14)", () => {
     expect(end).toBeGreaterThan(start);
     expect(mcp.slice(0, start) + mcp.slice(end)).toBe(hook(read(SP3)));
     expect(squash(mcp.slice(start, end).replace(/^\s*--.*$/gm, ""))).toBe(
-      squash(`if (event -> 'claims') ? 'client_id' or event ? 'client_id' then
+      squash(`if (event -> 'claims') ? 'client_id' or nullif(event ->> 'client_id', '') is not null then
     claims := claims || jsonb_build_object('connector', true);
     if claims ->> 'role' = 'platform_staff' then
       claims := jsonb_set(claims, '{role}', to_jsonb('authenticated'::text));

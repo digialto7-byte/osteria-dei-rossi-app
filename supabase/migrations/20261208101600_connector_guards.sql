@@ -1,6 +1,7 @@
 -- MCP connector PR 2, step 7 (docs/plans/2026-11-29-mcp-connector.md §5.1 and §13.2; ADR-050 addendum "L2 revised", lead V5 2026-11-29): the Postgres guards.
 --   app.is_connector()                 true for any token that carries client_id or the connector claim, whatever their values (fail closed; same test as
 --                                      withApi's refusal, step 9).
+--   app.membership_ungated()           the same condition (review of PR 2), so the eight MFA procedures of T-4 see no membership either.
 --   app.tenant_id(), app.role(), app.app_user_id()
 --                                      re-created with one more condition, `not app.is_connector()`: a connector token has no tenant and no role anywhere,
 --                                      at any aal, so every RLS policy and every definer procedure keyed on them denies it (lead V5). The rest of each body
@@ -60,6 +61,22 @@ as $$
      and u.is_active
      and u.tenant_id = nullif(auth.jwt() ->> 'tenant_id', '')::uuid
      and (not app.mfa_needs_aal2(u.role, u.tenant_id, u.auth_id) or app.jwt_aal() = 'aal2')
+     and not app.is_connector()
+$$;
+
+-- The ungated lookup of the eight MFA procedures (T-4) gets the same condition (review of PR 2): defence in depth behind the pre-request.
+create or replace function app.membership_ungated()
+  returns table (app_user_id uuid, tenant_id uuid, role public.app_role, auth_id uuid)
+  language sql
+  stable
+  security definer
+  set search_path = ''
+as $$
+  select u.id, u.tenant_id, u.role, u.auth_id
+    from public.app_user u
+   where u.auth_id = auth.uid()
+     and u.is_active
+     and u.tenant_id = nullif(auth.jwt() ->> 'tenant_id', '')::uuid
      and not app.is_connector()
 $$;
 

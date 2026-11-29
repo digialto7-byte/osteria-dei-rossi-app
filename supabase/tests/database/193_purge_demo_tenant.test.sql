@@ -6,7 +6,7 @@
 -- device and audit row; R1 and R2 keep every table's rows, byte for byte (md5 of the rows), and stay append-only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(95);
+select plan(96);
 
 create function pg_temp.err(stmt text) returns text language plpgsql as $$
 declare
@@ -449,6 +449,9 @@ select is((select cardinality(l.auth_ids) from app.demo_purge_log l), 4, 'four a
 select ok((select l.auth_ids @> array['d0000000-0000-4000-8000-0000000000d1'::uuid, 'd0000000-0000-4000-8000-0000000000d2'::uuid, pg_temp.id('D', 'au1'), pg_temp.id('D', 'au2')]
                  and not l.auth_ids && array['f0000000-0000-4000-8000-0000000000f1'::uuid, 'f0000000-0000-4000-8000-0000000000f2'::uuid] from app.demo_purge_log l), 'they are exactly those');
 select is((select pg_temp.snap(r1) = (select snap from snaps where label = 'r1') and pg_temp.snap(r2) = (select snap from snaps where label = 'r2') from ctx), true, 'R1 and R2 are byte for byte unchanged');
+-- MCP connector PR 2 (review): the call log goes with D's grants by the cascade; R1's and R2's stay.
+select is((select (select count(*) from app.connector_call c where c.tenant_id = d) || ',' || (select count(*) from app.connector_call c where c.tenant_id = r1)
+                  || ',' || (select count(*) from app.connector_call c where c.tenant_id = r2) from ctx), '0,2,2', 'D''s connector calls are gone, R1''s and R2''s kept');
 select is(coalesce(current_setting('app.demo_purge', true), '') || coalesce(current_setting('app.demo_marker_write', true), ''), '', 'both settings are empty after the reset');
 
 -- DigiAlto's clean-up: only the paths of the log row, and only the refusals up to the reset --------------------------------------------------

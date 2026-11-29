@@ -3,7 +3,7 @@
 -- logged; no input stored; the log append-only and closed to API roles; the 13-month purge inside auth-purge; connector_calls for owner and admin. Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(34);
 
 insert into auth.users (id, email) values
   ('bb000000-0000-4000-8000-000000000001', 'owner-a@example.test'),
@@ -59,9 +59,10 @@ select is(pg_temp.call('oggi_riepilogo') - 'expiresAt',
   '{"ok": true, "role": "owner", "grantId": "bf000000-0000-4000-8000-000000000001", "tenantId": "11111111-1111-4111-8111-111111111111"}'::jsonb,
   'a connector token with a live grant: ok, with the tenant and role of the grant (aal1 is enough: the grant was made at aal2)');
 select is(pg_temp.call('cancella_tutto'), '{"ok": false, "code": "invalid_request"}'::jsonb, 'an unknown tool is refused');
+select is(pg_temp.call(''), '{"ok": false, "code": "invalid_request"}'::jsonb, 'an empty tool name is refused, not raised (review of PR 2)');
 reset role;
-select is((select array_agg(tool || ' ' || outcome order by id) from app.connector_call), array['oggi_riepilogo ok', 'cancella_tutto refused:invalid_request'],
-  'both calls are logged, the refusal with its code');
+select is((select array_agg(tool || ' ' || outcome order by id) from app.connector_call),
+  array['oggi_riepilogo ok', 'cancella_tutto refused:invalid_request', '(none) refused:invalid_request'], 'every call is logged, each refusal with its code (so it counts for the limit)');
 select is((select array_agg(column_name::text order by ordinal_position) from information_schema.columns where table_schema = 'app' and table_name = 'connector_call'),
   array['id', 'tenant_id', 'auth_id', 'grant_id', 'tool', 'outcome', 'created_at'], 'the log has no column for inputs');
 

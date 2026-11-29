@@ -66,6 +66,7 @@ const STEPS: Step[] = [
       "app.tenant_id",
       "app.role",
       "app.app_user_id",
+      "app.membership_ungated",
       "app.connector_grant_live",
       "app.connector_paths",
       "app.connector_write_paths",
