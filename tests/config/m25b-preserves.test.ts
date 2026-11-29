@@ -89,6 +89,8 @@ const ALLOWED_NEW_PUBLIC_PAGES = [
   "(public)/login/offerta-codice/page.tsx",
   // re-pinned on purpose by SP2 (step S10; was: no venue chooser page)
   "(public)/login/scegli-locale/page.tsx",
+  // re-pinned on purpose by the MCP connector (PR 3b; was: no consent page): the OAuth consent page, Supabase's authorization path (plan §2.2)
+  "(public)/oauth/consent/page.tsx",
 ];
 
 const ALLOWED_NEW_OWNER_PAGES = [
