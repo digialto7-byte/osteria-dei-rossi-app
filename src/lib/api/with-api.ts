@@ -115,6 +115,10 @@ const claimsSchema = z.object({
   aal: z.string().optional(),
   // Authentication methods with epoch-second timestamps; the 30-day session cap counts from the first (M25a).
   amr: z.array(z.object({ method: z.string(), timestamp: z.number() })).optional(),
+  // MCP connector (plan §5.1): a token issued to an OAuth client carries client_id; the hook's connector branch adds `connector`. Read as unknown so
+  // that any value, even a malformed one, is seen (and refused) rather than dropped by the parse.
+  client_id: z.unknown().optional(),
+  connector: z.unknown().optional(),
 });
 
 function isJson(request: Request): boolean {
@@ -248,6 +252,17 @@ function platformSessionOf(claims: { sub: string; role?: string; aal?: string })
   return { authId: claims.sub };
 }
 
+/**
+ * MCP connector PR 2, step 9 (plan §2.2, §5.1): a token Supabase issued for an OAuth client (Claude) is refused on every withApi route, before any
+ * RPC. It is a connector token if it carries the hook's `connector` claim or any `client_id`, whatever their values (fail closed: a token whose hook
+ * branch was skipped is still refused). Only /api/mcp, which does not use withApi, takes one.
+ */
+function refuseConnectorToken(claims: Record<string, unknown>): void {
+  if (Object.hasOwn(claims, "client_id") || Object.hasOwn(claims, "connector")) {
+    throw new ApiError(403, "connector_token", t("authError.connector_token"));
+  }
+}
+
 /** SP3: a console-mode token anywhere outside the console is 403 console_session, unless the route allows it (logout, the switch). */
 function refuseConsoleToken(claims: { role?: string }, consoleAllowed: boolean): void {
   if (claims.role === CONSOLE_ROLE && !consoleAllowed) {
@@ -272,6 +287,7 @@ async function resolveSession(
   if (error || !claims.success) {
     throw new ApiError(401, "unauthenticated", "Accesso richiesto.");
   }
+  refuseConnectorToken(data!.claims as Record<string, unknown>);
   await enforceSessionAge(claims.data, supabase);
   await enforceStaffSession(claims.data, supabase);
   if ("platform" in access) return platformSessionOf(claims.data);

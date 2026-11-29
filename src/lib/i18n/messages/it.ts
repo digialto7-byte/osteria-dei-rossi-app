@@ -3315,6 +3315,7 @@ export const it = {
   "console.notices.markError": "Non riesco a segnare questo locale come avvisato.", // (da approvare)
   "mfa.account.noFactor": "Attiva prima la verifica in due passaggi dalla console.", // (da approvare)
   // MCP connector PR 1 (docs/plans/2026-11-29-mcp-connector.md §6, §8): Impostazioni › Collegamento a Claude.
+  "authError.connector_token": "Questo accesso è riservato a Claude: apri Costì per usare l'app.", // (da approvare)
   "connector.settingsLink": "Collegamento a Claude ›", // (da approvare)
   "connector.title": "Collegamento a Claude", // (da approvare)
   "connector.intro":
