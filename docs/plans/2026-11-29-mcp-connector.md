@@ -475,7 +475,7 @@ Hosted means the live project, run by the founder from `docs/spike/mcp-oauth-spi
 | Consent | hosted | **Refused from the spike page:** `GET /oauth/authorizations/{id}` and the approve call both returned 400 `validation_failed` "unauthorized request origin". The page ran from `file://` (Origin `null`). Supabase accepts consent API calls only from the Site URL or an allowed redirect URL. That is good: only our own consent page on `app.digialto.com` can approve. |
 | C3 | local | `client_id` is inside `event.claims` on issue (`authentication_method` `oauth_provider/authorization_code`) and on refresh (`token_refresh`). The hook's branch also accepts a top-level `client_id`. **Hosted: re-run in PR 3b's live smoke.** |
 | C4 | local | OAuth tokens are `aal1` even after consent at `aal2`. Handled by L2 revised (ADR-050 addendum). **Hosted: PR 3b.** |
-| C5 | hosted | Allowed, run by the lead's SQL and reverted in the same sitting. **To re-confirm on hosted after the founder's run.** |
+| C5 | hosted | **Pending:** the builder re-runs it on hosted, with the SQL and its revert shown to the lead first (lead V5). |
 | C6 | local | With a TOTP factor: password, e-mail and factor changes are refused (`insufficient_aal`); only `user_metadata` is writable (a guard test pins that we never read it). Without a factor: everything can be changed (the residual closed in Postgres by `app.mfa_has_verified_factor` and the `factor_removed` revocation). **Hosted: PR 3b.** |
 | C7 | local | An existing grant skips the consent page, so renewal stays in Impostazioni. |
 | C8 | local | An old refresh token reused after the reuse interval still answered 200. Revocation in Postgres is what ends access. **Hosted: PR 3b.** |
