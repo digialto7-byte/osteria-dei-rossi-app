@@ -532,6 +532,71 @@ describe("DELETE /api/me/mfa/factors/:id", () => {
     expect(report.reportError).toHaveBeenCalledTimes(1);
   });
 
+  describe("MCP connector PR 3a (lead decision a): the last factor removed also ends Claude's Supabase grant", () => {
+    const CLIENT = "c0000000-0000-4000-8000-0000000000c1";
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("no verified factor left: the grant of the connector client is revoked, after the record", async () => {
+      vi.stubEnv("CONNECTOR_OAUTH_CLIENT_ID", CLIENT);
+      make();
+      client.auth.mfa.unenroll.mockResolvedValue(authReply({ id: F1 }));
+      client.auth.mfa.listFactors.mockResolvedValue(
+        authReply({ all: [{ id: F2, status: "unverified" }], totp: [] }),
+      );
+      expect((await send()).status).toBe(200);
+      expect(client.auth.oauth.revokeGrant).toHaveBeenCalledTimes(1);
+      expect(client.auth.oauth.revokeGrant).toHaveBeenCalledWith({ clientId: CLIENT });
+      expect(client.rpc.mock.invocationCallOrder[1]).toBeLessThan(
+        client.auth.oauth.revokeGrant.mock.invocationCallOrder[0] ?? 0,
+      );
+      expect(report.reportError).not.toHaveBeenCalled();
+    });
+
+    it("another verified factor left: the grant is kept (Postgres keeps the connector grant too)", async () => {
+      vi.stubEnv("CONNECTOR_OAUTH_CLIENT_ID", CLIENT);
+      make();
+      client.auth.mfa.unenroll.mockResolvedValue(authReply({ id: F1 }));
+      client.auth.mfa.listFactors.mockResolvedValue(
+        authReply({
+          all: [{ id: F2, status: "verified" }],
+          totp: [{ id: F2, status: "verified" }],
+        }),
+      );
+      expect((await send()).status).toBe(200);
+      expect(client.auth.oauth.revokeGrant).not.toHaveBeenCalled();
+    });
+
+    it("no connector client configured: nothing to revoke", async () => {
+      vi.stubEnv("CONNECTOR_OAUTH_CLIENT_ID", "");
+      make();
+      client.auth.mfa.unenroll.mockResolvedValue(authReply({ id: F1 }));
+      expect((await send()).status).toBe(200);
+      expect(client.auth.oauth.revokeGrant).not.toHaveBeenCalled();
+      expect(client.auth.mfa.listFactors).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["the revoke answers an error", "revoke"],
+      ["the factor list fails", "list"],
+    ])("%s: reported by name, and the answer is still 200", async (_label, which) => {
+      vi.stubEnv("CONNECTOR_OAUTH_CLIENT_ID", CLIENT);
+      make();
+      client.auth.mfa.unenroll.mockResolvedValue(authReply({ id: F1 }));
+      if (which === "list")
+        client.auth.mfa.listFactors.mockResolvedValue(
+          authReply(null, authError(500, "unexpected_failure")),
+        );
+      else
+        client.auth.oauth.revokeGrant.mockResolvedValue({
+          data: null,
+          error: Object.assign(new Error("x"), { name: "AuthApiError" }),
+        });
+      expect((await send()).status).toBe(200);
+      expect(report.reportError).toHaveBeenCalledTimes(1);
+      expect(String(report.reportError.mock.calls[0]?.[0])).not.toContain(CLIENT);
+    });
+  });
+
   it("a malformed id is 404 and chef and waiter are 403", async () => {
     make();
     expect((await send("x")).status).toBe(404);

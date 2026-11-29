@@ -268,6 +268,9 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261208101500_hook_connector_branch.sql",
   "20261208101600_connector_guards.sql",
   "20261208101700_connector_call.sql",
+  // MCP connector PR 3a, re-pinned on purpose by the MCP connector (PR 3a; was the list ending at 20261208101700_connector_call.sql).
+  "20261208101800_connector_reads.sql",
+  "20261208101900_connector_refusals.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

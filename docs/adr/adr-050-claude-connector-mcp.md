@@ -118,3 +118,33 @@ ruling.
 - **Confirmed on hosted:** C1, C2 (discovery, S256, auth method `none`, no DCR), and the e-mail-link sign-in with a TOTP step-up to `aal2`.
 - **Local-only so far:** C3, C4, C6, C7, C8. C3, C4, C6 and C8 are re-run on hosted in PR 3b's live smoke test, through the real consent page
   and the «Claude» client (plan §10).
+
+**Addendum 3 (PR 3a, lead V5 2026-11-29: option B, its six conditions, decisions a and b):**
+- **Tool reads under a per-call context** (`20261208101800_connector_reads.sql`). `public.connector_read(tool, args)` is the one entry for the 14
+  read tools.
+  - Its order: `connector_call_begin` (grant, switch, role, factor, limits, the log row), then `app.connector_grant_live()` (the grantor's
+    current role, re-checked at every call), then one row in `app.connector_context` keyed on the transaction's id with a random token and a
+    transaction-local setting carrying that token, then `transaction_read_only`.
+  - Then it runs the tool's fixed read in `app.connector_dispatch`, with that tool's argument keys only, and clears the setting before return.
+  - `app.tenant_id()`, `app.role()` and `app.app_user_id()` see the context only for a connector token, in the transaction that wrote the row,
+    with the matching setting. A setting without the row, a row of another transaction, or another token gives null, and a browser token never
+    sees it. No API role may read or write the table. Bookings leave only as counts. Invoices carry no file path, file name, error or user id.
+  - pgTAP 454 pins each condition, one guest-field check per tool, and parity with the browser read for each wrapped tool.
+- **`disponibilita` is the staff availability** (lead V5 point 1). Claude books as staff (`crea_prenotazione` runs the staff procedure), and
+  staff may book any time of a service on today or a later business date, whatever the online limits say.
+  - The result gives `basis: "staff"`, `bookable`, and per service its window (`from`, `until`), the bookings and covers taken, and, for
+    information, the slots the public page offers online (`onlineSlots`).
+  - `onlineSlots` is empty when online booking is off or the service is not offered online. `onlineClosed` tells Claude the public page is shut.
+- **Decision a, a login's last factor removed** (`20261208101900_connector_refusals.sql`). A trigger on `auth.mfa_factors` (after delete, and
+  after an update of `status`) revokes every unrevoked grant of a login left without a verified factor, in the same transaction.
+  - Each revocation is by the grant's own member row, with the audit row `connector_grant.revoked` `{"by": "auth", "reason": "factor_removed"}`.
+    `"auth"` is a new value of `by`, for "the Auth server removed the factor".
+  - It covers a self unenrol and a DigiAlto reset alike.
+  - The trigger never stops Auth: a failure becomes a warning, and `app.connector_grant_live()` refuses the token anyway.
+  - The unenrol route then ends Supabase's grant for the connector client, best effort and reported by name, when no verified factor is left.
+    A DigiAlto reset already deletes all of the login's Auth sessions.
+  - Hosted: `postgres` holds TRIGGER on `auth.mfa_factors` (read-only check, 2026-11-29). Locally, a factor deleted through GoTrue's admin API
+    revoked the grant in the same transaction.
+- **Decision b.** `my_memberships`, `select_tenant`, `select_console` and the four `platform_mfa_*` functions refuse a connector token first,
+  with the 42501 code each already used. Their text is otherwise unchanged (pgTAP 455).
+- **Booking (`crea_prenotazione`)** stays for the next part of PR 3, with plan §13's prepare/commit and the HMAC key in Vault.

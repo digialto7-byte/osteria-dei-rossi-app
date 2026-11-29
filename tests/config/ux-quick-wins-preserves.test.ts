@@ -47,7 +47,8 @@ import { COLOR_TOKENS } from "@/lib/design/tokens";
 // SP3 step 22 (20261208101200_console_session_purge.sql), re-pinned on purpose by SP3 (step 22; was 20261208101100_my_memberships_aal2.sql; step 15 landed before it in the same PR): the purge of console rows and platform code failures.
 // MCP connector step 3 (20261208101300_connector_switch.sql) and step 4 (20261208101400_connector_grant.sql), re-pinned on purpose by the MCP connector (PR 1, steps 3 and 4; was 20261208101200_console_session_purge.sql): the connector switch and the consent grant.
 // MCP connector steps 6–8 (20261208101500_hook_connector_branch.sql, 20261208101600_connector_guards.sql, 20261208101700_connector_call.sql), re-pinned on purpose by the MCP connector (PR 2; was 20261208101400_connector_grant.sql): the hook branch, the guards and the call log.
-const NEWEST_MIGRATION = "20261208101700_connector_call.sql";
+// MCP connector PR 3a (20261208101800_connector_reads.sql, 20261208101900_connector_refusals.sql), re-pinned on purpose by the MCP connector (PR 3a; was 20261208101700_connector_call.sql): the tool reads, the refusals and the factor-removal revocation.
+const NEWEST_MIGRATION = "20261208101900_connector_refusals.sql";
 
 describe("UX quick wins add no migration and no token", () => {
   it("keeps the newest migration", () => {

@@ -98,6 +98,43 @@ const STEPS: Step[] = [
       "app.connector_call",
     ],
   },
+  {
+    // Step 10a (PR 3a): the tool reads under a per-call context (lead V5, option B). The gate helpers gain the context as a second source, for a connector
+    // token inside connector_read only; connector_read deletes its own context rows older than one day.
+    file: "20261208101800_connector_reads.sql",
+    tables: ["app.connector_context"],
+    functions: [
+      "app.connector_ctx",
+      "app.tenant_id",
+      "app.role",
+      "app.app_user_id",
+      "app.connector_write_paths",
+      "app.connector_args",
+      "app.connector_dispatch",
+      "public.connector_read",
+    ],
+    triggers: [],
+    redefines: ["app.tenant_id", "app.role", "app.app_user_id"],
+    deletesFrom: ["app.connector_context"],
+  },
+  {
+    // Step 10b (PR 3a): decision a (the factor-removal trigger) and decision b (seven definers refuse a connector token first, text otherwise unchanged).
+    file: "20261208101900_connector_refusals.sql",
+    tables: [],
+    functions: [
+      "app.connector_factor_removed",
+      "public.my_memberships",
+      "public.select_tenant",
+      "public.select_console",
+      "public.platform_mfa_attempt_allowed",
+      "public.platform_mfa_record_failure",
+      "public.platform_mfa_record_enrolled",
+      "public.platform_mfa_enrol_check",
+    ],
+    triggers: ["connector_factor_removed"],
+    // select_tenant and select_console keep their own deletes (console mode and the chosen venue of the session), text unchanged.
+    deletesFrom: ["platform.console_session", "app.session_tenant"],
+  },
 ];
 
 const FORBIDDEN_DEFINITIONS = [
@@ -239,7 +276,7 @@ describe("MCP connector migrations", () => {
 describe("MCP connector: pgTAP 327's exclusion list", () => {
   const text327 = readFileSync(join(PGTAP_DIR, "327_p20b_preserves.test.sql"), "utf8");
   const mcpFiles: PgtapFile[] = readdirSync(PGTAP_DIR)
-    .filter((f) => /^4(4[89]|5[0-3])_mcp_.*\.test\.sql$/.test(f))
+    .filter((f) => /^4(4[89]|5[0-5])_mcp_.*\.test\.sql$/.test(f))
     .map((file) => ({ file, text: readFileSync(join(PGTAP_DIR, file), "utf8") }));
   const publicFunctions = STEPS.flatMap((step) => step.functions)
     .filter((fn) => fn.startsWith("public."))
@@ -253,6 +290,8 @@ describe("MCP connector: pgTAP 327's exclusion list", () => {
       "451_mcp_pre_request.test.sql",
       "452_mcp_guards.test.sql",
       "453_mcp_call_begin.test.sql",
+      "454_mcp_connector_read.test.sql",
+      "455_mcp_refusals.test.sql",
     ]);
     expect(publicFunctions.length).toBeGreaterThan(0);
   });
