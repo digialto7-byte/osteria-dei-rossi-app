@@ -51,7 +51,10 @@ export async function getRecipeCost(
       unwrapCost<IngredientCostRow[] | null>(
         await supabase.rpc("ingredient_costs", { p_date: at }),
       ) ?? []
-    ).map((row) => [row.ingredient_id, costSourceOf(row.unit_cost_eur, row.purchases_used)]),
+    ).map((row) => [
+      row.ingredient_id,
+      costSourceOf(row.unit_cost_eur, row.purchases_used, row.basis),
+    ]),
   );
   const missing = await nameLookup(supabase, [
     doc.missingIngredientIds,

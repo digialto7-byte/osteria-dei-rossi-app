@@ -60,6 +60,10 @@ export function mapCostDbError(error: DbError): ApiError | Error {
           return new ApiError(422, "recipe_not_plate", t("costError.recipe_not_plate"));
         case "basis_invalid":
           return new ApiError(400, "invalid_request", "Base di costo non valida.");
+        case "price_invalid":
+          return new ApiError(422, "price_invalid", t("costError.price_invalid"));
+        case "manual_price_missing":
+          return new ApiError(409, "manual_price_missing", t("costError.manual_price_missing"));
       }
       break;
   }

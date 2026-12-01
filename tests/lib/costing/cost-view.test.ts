@@ -12,7 +12,7 @@ import {
   incompleteNotes,
   ingredientFigures,
   monthLabel,
-  nextBasis,
+  basisChoices,
   plateFigures,
   reasonText,
   signedPct,
@@ -307,14 +307,34 @@ describe("ingredient words", () => {
     expect(ingredientFigures(none)).toBeNull();
   });
 
+  it("shows the manual price in use, with or without purchases", () => {
+    const manual = {
+      ...BEEF,
+      basis: "manual" as const,
+      unitCostEur: 2.5,
+      avgEur: null,
+      lastEur: null,
+      maxEur: null,
+      purchasesUsed: 0,
+      lastPurchaseOn: null,
+    };
+    expect(plain(ingredientFigures(manual))).toBe("In uso 2,50 €/kg");
+    expect(plain(ingredientFigures({ ...BEEF, basis: "manual", unitCostEur: 9 }))).toBe(
+      "In uso 9,00 €/kg · media 10,00 € · ultimo 11,00 € · massimo 11,00 € · 3 acquisti, ultimo il 20/10/2026",
+    );
+  });
+
   it("words the basis and offers the other one", () => {
     expect(basisLabel("moving_average", 3)).toBe("Media ultimi 3 acquisti");
     expect(basisLabel("last_price", 3)).toBe("Ultimo prezzo");
-    expect(nextBasis("moving_average")).toEqual({
-      basis: "last_price",
-      label: "Usa ultimo prezzo",
-    });
-    expect(nextBasis("last_price")).toEqual({ basis: "moving_average", label: "Usa la media" });
+    expect(basisLabel("manual", 3)).toBe("Prezzo manuale");
+    expect(basisChoices("moving_average")).toEqual([
+      { basis: "last_price", label: "Usa ultimo prezzo" },
+    ]);
+    expect(basisChoices("last_price")).toEqual([
+      { basis: "moving_average", label: "Usa la media" },
+    ]);
+    expect(basisChoices("manual").map((c) => c.basis)).toEqual(["last_price", "moving_average"]);
   });
 });
 

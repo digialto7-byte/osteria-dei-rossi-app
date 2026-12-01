@@ -1427,6 +1427,9 @@ export const it = {
   "statement.back": "Torna al fornitore",
   "costError.date_in_future": "Scegli una data non successiva a oggi.",
   "costError.recipe_not_plate": "Questa ricetta non è un piatto.",
+  "costError.price_invalid":
+    "Il prezzo deve essere maggiore di zero, al massimo 100.000 €, con al massimo 4 decimali.", // (da approvare)
+  "costError.manual_price_missing": "Prima scrivi un prezzo manuale per questo ingrediente.", // (da approvare)
   "costError.unavailable": "La ripartizione del costo non è disponibile. Riprova tra poco.",
   "breakdown.title": "Ripartizione del costo",
   "breakdown.lineOwner": "{pct} del piatto · {eur}",
@@ -1641,6 +1644,7 @@ export const it = {
   "costs.ing.empty": "Nessun ingrediente.",
   "costs.ing.basis.moving_average": "Media ultimi {n} acquisti",
   "costs.ing.basis.last_price": "Ultimo prezzo",
+  "costs.ing.basis.manual": "Prezzo manuale", // (da approvare)
   "costs.ing.none": "Nessun acquisto",
   "costs.ing.inUse": "In uso {value}",
   "costs.ing.avg": "media {value}",
@@ -1652,6 +1656,10 @@ export const it = {
   "costs.ing.useLast": "Usa ultimo prezzo",
   "costs.ing.useAverage": "Usa la media",
   "costs.ing.saved": "Base di costo aggiornata.",
+  "costs.ing.useManual": "Prezzo manuale", // (da approvare)
+  "costs.ing.manualLabel": "Prezzo manuale in € per {unit}, IVA esclusa", // (da approvare)
+  "costs.ing.manualSave": "Salva prezzo manuale", // (da approvare)
+  "costs.ing.manualInvalid": "Scrivi un prezzo maggiore di zero, con al massimo 4 decimali.", // (da approvare)
   "costs.settings.title": "Impostazioni dei costi",
   "costs.fixedForm.title": "Costi fissi mensili (IVA esclusa)",
   "costs.fixedForm.month": "Mese",

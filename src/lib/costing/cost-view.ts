@@ -243,14 +243,16 @@ export function basisLabel(basis: CostBasis, n: number, locale: Locale = DEFAULT
   return t(`costs.ing.basis.${basis}`, { n }, locale);
 }
 
-/** The other basis and the label of the button that switches to it. */
-export function nextBasis(
+/** The purchase bases the ingredient is not on, each with the label of the button that switches to it (the manual price has its own field). */
+export function basisChoices(
   basis: CostBasis,
   locale: Locale = DEFAULT_LOCALE,
-): { basis: CostBasis; label: string } {
-  return basis === "moving_average"
-    ? { basis: "last_price", label: t("costs.ing.useLast", {}, locale) }
-    : { basis: "moving_average", label: t("costs.ing.useAverage", {}, locale) };
+): { basis: CostBasis; label: string }[] {
+  const all: { basis: CostBasis; label: string }[] = [
+    { basis: "last_price", label: t("costs.ing.useLast", {}, locale) },
+    { basis: "moving_average", label: t("costs.ing.useAverage", {}, locale) },
+  ];
+  return all.filter((choice) => choice.basis !== basis);
 }
 
 /**
@@ -261,7 +263,8 @@ export function ingredientFigures(
   ingredient: IngredientCost,
   locale: Locale = DEFAULT_LOCALE,
 ): string | null {
-  if (ingredient.purchasesUsed === 0 || ingredient.unitCostEur === null) return null;
+  if (ingredient.unitCostEur === null) return null;
+  if (ingredient.purchasesUsed === 0 && ingredient.basis !== "manual") return null;
   const parts = [
     t(
       "costs.ing.inUse",
@@ -277,6 +280,7 @@ export function ingredientFigures(
   for (const [key, value] of optional) {
     if (value !== null) parts.push(t(key, { value: formatEuro(value, locale) }, locale));
   }
+  if (ingredient.purchasesUsed === 0) return parts.join(" · ");
   let purchases = tn("costs.ing.purchases", ingredient.purchasesUsed, locale);
   if (ingredient.lastPurchaseOn) {
     const date = formatCalendarDate(ingredient.lastPurchaseOn, locale);

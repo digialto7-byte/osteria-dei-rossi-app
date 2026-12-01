@@ -16,9 +16,17 @@ export interface IngredientCostRow {
   last_purchase_on: string | null;
 }
 
-/** 'invoice' once a purchase is in force, 'opening' for the carico fallback (ADR-048), null without any cost. */
-export function costSourceOf(unitCost: number | null, purchasesUsed: number): CostSource {
+/**
+ * 'manual' when the basis in force is the owner's typed price, else 'invoice' once a purchase is in force, 'opening' for the carico
+ * fallback (ADR-048), null without any cost.
+ */
+export function costSourceOf(
+  unitCost: number | null,
+  purchasesUsed: number,
+  basis: CostBasis = "moving_average",
+): CostSource {
   if (unitCost === null) return null;
+  if (basis === "manual") return "manual";
   return purchasesUsed > 0 ? "invoice" : "opening";
 }
 
@@ -53,7 +61,7 @@ export async function getIngredientCosts(
       maxEur: row.max_eur,
       purchasesUsed: row.purchases_used,
       lastPurchaseOn: row.last_purchase_on,
-      costSource: costSourceOf(row.unit_cost_eur, row.purchases_used),
+      costSource: costSourceOf(row.unit_cost_eur, row.purchases_used, row.basis),
     })),
   };
 }

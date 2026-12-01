@@ -13,20 +13,19 @@ until the owner switches the basis back.
 ## 2. Data model
 - **Enum:** `alter type public.cost_basis add value 'manual'` in its own migration (a new enum value
   cannot be used in the transaction that adds it). The basis stays one append-only history.
-- **Price rows:** new append-only table `public.ingredient_manual_price` (id, tenant_id, ingredient_id,
-  unit_price numeric(12,4) check > 0 and ≤ 100000, valid_from timestamptz, created_at, created_by);
-  composite FKs to ingredient and app_user like `ingredient_cost_basis`; index
-  (tenant_id, ingredient_id, valid_from desc). RLS: select for owner/admin of the tenant only;
-  no insert/update/delete grant; `app.append_only` + no-truncate triggers; nothing for anon.
-  A correction is a new row; the newest row in force wins. Added to the demo-purge table list (ADR-018).
-- Why a separate table, not a column on `ingredient_cost_basis`: switching back to «media» and later to
-  «manuale» again keeps the last typed price, and the price has its own as-of history.
+- **Price:** a nullable column `ingredient_cost_basis.unit_price numeric(12,4)`, with a check that it is set
+  exactly when basis = 'manual' (> 0, ≤ 100000). The one append-only basis history (RLS owner/admin, no write
+  grants, append-only + no-truncate triggers, already in the demo-purge list) carries the price: a new price is a
+  new row, an as-of read takes the row then in force, switching back to 'manual' later reuses the last typed price.
+- *Changed after the lead's OK (implementation):* this replaces the separate `ingredient_manual_price` table first
+  planned. Same behaviour, no new table, and `public.ingredient_costs` keeps its columns (the connector's
+  `costi_ingredienti` validates them with a strict schema).
 
 ## 3. Procedures (SECURITY DEFINER, `search_path = ''`, `app.require_cost_reader()` first)
 - `public.set_ingredient_manual_price(p_ingredient uuid, p_unit_price numeric) returns jsonb`:
   validates (`price_invalid` P0001 for null, ≤ 0, > 100000 or > 4 decimals; `not_found` P0002),
-  takes `app.lock_ingredient_costs`, inserts the price row (same price as the row in force = no-op,
-  returns it), and in the same transaction switches the basis to `manual` if it is not already.
+  takes `app.lock_ingredient_costs` and appends a basis row (manual, price) at the transaction time `now()`
+  (strictly after the newest row); the same price while already manual is a no-op that returns the row.
   Audit `ingredient.manual_price_set` {unitPrice, previous}.
 - `public.set_ingredient_cost_basis` (replaced, same signature): `'manual'` with no price row →
   `manual_price_missing` (P0001). Every real change now writes audit `ingredient.cost_basis_changed`
@@ -42,8 +41,7 @@ purchases_used still describe purchases only. Inherited without change: recipe c
 adjustments, fire/weight-fire, the sale freeze (via consumption rows), AVT valuation (`avt_rows`), and
 `public.ingredient_costs`. **Frozen costs are never rewritten:** they are stored rows; a manual price
 only affects stamps taken after its valid_from, and as-of reads return the price then in force.
-`public.ingredient_costs` is re-created (drop + create, same grants) with one more column `manual_eur`
-(the manual price in force, even when the basis is not manual) so the screen can prefill it.
+`public.ingredient_costs` is unchanged: on a manual basis its unit_cost_eur is the typed price (prefill).
 
 ## 5. API and screen
 - `costSource` gains `'manual'`: `costSourceOf(unitCost, purchasesUsed, basis)` → `manual` when basis is
@@ -65,5 +63,6 @@ only affects stamps taken after its valid_from, and as-of reads return the price
 - Playwright: owner sets «Prezzo manuale» 2,50 on a new ingredient → row shows 2,50 € and «Prezzo manuale».
 
 ## 7. Migrations
-`20261208102100_cost_basis_manual_enum.sql`, `20261208102200_ingredient_manual_price.sql`
-(table, procedures, audit lists, ingredient_unit_costs, ingredient_costs, demo-purge list).
+`20261208102100_cost_basis_manual_enum.sql`, `20261208102200_manual_ingredient_price.sql`
+(column + check, audit actions, procedures, ingredient_unit_costs). Pins re-pinned on purpose: the audit action
+check md5 (12 files), the ingredient_unit_costs md5 (128), the cost-named public function lists (11 files).

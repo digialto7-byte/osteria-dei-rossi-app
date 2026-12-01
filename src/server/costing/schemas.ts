@@ -2,7 +2,18 @@ import { z } from "zod";
 
 // Shapes only (a wrong shape is a 400 from withApi). Ranges are checked in Postgres, which answers
 // 422 settings_invalid / fixed_cost_invalid with a field and a code per problem.
-export const costBasisBody = z.strictObject({ basis: z.enum(["moving_average", "last_price"]) });
+export const costBasisBody = z.strictObject({
+  basis: z.enum(["moving_average", "last_price", "manual"]),
+});
+
+/** EUR per base unit, net of VAT; the range and the 4 decimals are checked again in Postgres (price_invalid). Nothing else: valid_from is the server's. */
+export const manualPriceBody = z.strictObject({
+  unitPriceEur: z
+    .number()
+    .positive()
+    .max(100000)
+    .refine((v) => Math.round(v * 10000) / 10000 === v, { message: "at most 4 decimals" }),
+});
 
 export const settingsPatchBody = z.strictObject({
   avgCostN: z.number().optional(),

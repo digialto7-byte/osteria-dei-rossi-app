@@ -9,12 +9,11 @@ import { apiJson } from "@/lib/api/client";
 import { t } from "@/lib/i18n";
 import { ingredientFacets } from "@/lib/nav/facet-links";
 import type { IngredientCostsResponse } from "@/server/costing/ingredients";
-import type { CostBasis } from "@/server/costing/types";
 import { IngredientCostRow } from "./ingredient-cost-row";
 
 const FORBIDDEN = 403;
 
-/** Ingredient costs and the choice between the average and the last price. Reads /api/costs/ingredients. */
+/** Ingredient costs and the choice between the average, the last price and a manual price. Reads /api/costs/ingredients. */
 export default function IngredientCostsPage() {
   const [data, setData] = useState<IngredientCostsResponse | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -41,13 +40,10 @@ export default function IngredientCostsPage() {
     void load();
   }, [load]);
 
-  async function switchBasis(id: string, basis: CostBasis) {
+  async function save(path: string, body: Record<string, unknown>) {
     setBusy(true);
     setSaved(false);
-    const result = await apiJson(`/api/ingredients/${id}/cost-basis`, {
-      method: "PUT",
-      body: { basis },
-    });
+    const result = await apiJson(path, { method: "PUT", body });
     setBusy(false);
     if (!result.ok) return setError(result.error.message);
     setError(null);
@@ -90,7 +86,12 @@ export default function IngredientCostsPage() {
                   ? ingredientFacets({ id: ingredient.id, isStock: false }, role, "costs")
                   : []
               }
-              onSwitch={(basis) => void switchBasis(ingredient.id, basis)}
+              onSwitch={(basis) =>
+                void save(`/api/ingredients/${ingredient.id}/cost-basis`, { basis })
+              }
+              onManualPrice={(unitPriceEur) =>
+                void save(`/api/ingredients/${ingredient.id}/manual-price`, { unitPriceEur })
+              }
             />
           ))}
         </LedgerList>

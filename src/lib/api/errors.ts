@@ -193,6 +193,7 @@ export type ErrorCode =
   | "recipe_already_on_menu"
   | "recipe_not_plate"
   | "price_invalid"
+  | "manual_price_missing"
   | "vat_rate_invalid"
   | "position_invalid"
   | "name_invalid"
