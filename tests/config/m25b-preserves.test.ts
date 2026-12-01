@@ -278,6 +278,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   // Manual ingredient price, re-pinned on purpose by the manual ingredient price (was the list ending at 20261208102000_connector_booking.sql).
   "20261208102100_cost_basis_manual_enum.sql",
   "20261208102200_manual_ingredient_price.sql",
+  // MCP catalogue write tools, re-pinned on purpose (was the list ending at 20261208102200_manual_ingredient_price.sql).
+  "20261208102300_connector_catalogue_write.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

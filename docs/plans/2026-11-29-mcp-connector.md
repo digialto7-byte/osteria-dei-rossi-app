@@ -695,3 +695,22 @@ Rules (as §13.1 unless stated):
 
 - **PR A** `feat/mcp-catalogue-write-sql`: migrations, pgTAP, the plan addendum.
 - **PR B** `feat/mcp-catalogue-write-tools`: registry entries, the `ricette` read, Vitest, help text.
+
+### 14.5 Lead OK (2026-12-01) and how PR A meets it
+
+The lead approved §14 with a)–d) (the four audit actions, `name_taken` and `version_conflict`, the read `ricette`, 30 catalogue writes an hour per
+venue) and seven conditions. PR A (`20261208102300_connector_catalogue_write.sql`, pgTAP 458):
+1. **Context** = connector_read's row and setting (`app.connector_write_context`); the setting is cleared right after the procedure, on success and on
+   error, and a transaction holds one context row. pgTAP: right after a commit the same transaction gets 42501 from `set_ingredient_manual_price`
+   and `create_recipe`; the guard refuses `/rpc/create_recipe` to a connector token.
+2. **`app.create_ingredient`** validates as `createIngredientBody`; `tests/config/mcp-catalogue-parity.test.ts` runs pgTAP 458's parity cases through the
+   zod schema. Follow-up (not here): the route `POST /api/ingredients` → `app.create_ingredient`.
+3. Recipe lines of tenant B, quantities over the bound and a recipe containing itself are refused by the procedures (tested).
+4. Control and bidi characters anywhere in a body are **rejected** (`app.connector_hidden_text`); names keep the procedures' limits; previews go
+   through the sanitiser in PR B.
+5. The preview is produced by running the procedure **for real in a subtransaction that is always rolled back** (refinement of §14.2's dry run, needed
+   for the cost): it is exactly what step 2 writes, with the recipe's cost (`recipe_cost_at`) where computable.
+6. Allergens are never accepted and a new ingredient keeps `allergens = null` (tested).
+7. **The body is kept server-side** in `app.connector_write_pending` (keyed by the nonce, single use, 10 minutes) instead of in the token (refinement of
+   §14.2: no `kind` column on the booking nonce table), so the token is about 200 characters for any recipe; pgTAP 458 runs a 40-line recipe end to end.
+   The end-to-end check through toolData's `verbatim` list is PR B's.
