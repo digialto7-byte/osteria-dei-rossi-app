@@ -25,7 +25,7 @@ insert into public.location (id, tenant_id, name) values
   ('10000000-0000-4000-8000-0000000000a1', '11111111-1111-4111-8111-111111111111', 'Dispensa (demo)');
 -- 1 Zafferano: nothing. 2 Burro: two invoices. 3 Sale grosso: a carico only. 9 Olio B: tenant B.
 insert into public.ingredient (id, tenant_id, name, base_unit, is_stock) values
-  ('1a000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Zafferano (demo)', 'g', true),
+  ('1a000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Zafferano (demo)', 'kg', true),
   ('1a000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'Burro (demo)', 'kg', true),
   ('1a000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', 'Sale grosso (demo)', 'kg', true),
   ('1a000000-0000-4000-8000-000000000009', '22222222-2222-4222-8222-222222222222', 'Olio B (demo)', 'l', true);
@@ -191,11 +191,11 @@ insert into public.recipe_key (id, tenant_id, type, current_version, name_norm, 
 insert into public.recipe (id, tenant_id, recipe_key, version, valid_from, name, created_by) values
   ('ed000000-0000-4000-8000-0000000000d1', '11111111-1111-4111-8111-111111111111', 'ec000000-0000-4000-8000-0000000000e1', 1, '2000-01-01T00:00Z', 'Risotto (demo)', 'a1000000-0000-4000-8000-00000000000a');
 insert into public.recipe_line (tenant_id, recipe_id, position, ingredient_id, qty, unit, created_by) values
-  ('11111111-1111-4111-8111-111111111111', 'ed000000-0000-4000-8000-0000000000d1', 1, '1a000000-0000-4000-8000-000000000001', 2, 'g', 'a1000000-0000-4000-8000-00000000000a');
+  ('11111111-1111-4111-8111-111111111111', 'ed000000-0000-4000-8000-0000000000d1', 1, '1a000000-0000-4000-8000-000000000001', 2, 'kg', 'a1000000-0000-4000-8000-00000000000a');
 set local role authenticated;
 select pg_temp.owner();
 select is((select r.total_cost_eur::numeric(12, 2)::text || '|' || r.incomplete from public.recipe_costs() r where r.name = 'Risotto (demo)'), '5.00|false',
-  'recipe_costs: 2 g of saffron at the manual 2,50/g costs 5,00 and is complete');
+  'recipe_costs: 2 kg of saffron at the manual 2,50/kg costs 5,00 and is complete');
 select is((select c.basis::text || '|' || c.unit_cost_eur from public.ingredient_costs() c where c.ingredient_id = '1a000000-0000-4000-8000-000000000001'), 'manual|2.5000',
   'public.ingredient_costs lists the basis manual and its price');
 reset role;

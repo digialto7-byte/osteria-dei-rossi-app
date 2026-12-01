@@ -138,7 +138,7 @@ select is((select string_agg(p.policyname::text || ':' || p.cmd::text, ',' order
 select is((select string_agg(jobname, ',' order by jobname collate "C") from cron.job), 'alert-rules,auth-purge,extract-invoices,kpi-rollup,ledger-invariants,mfa-failure-retention,reservation-mail,reservation-retention',
           'the cron jobs are main''s (eight, no new job)');
 -- re-pinned on purpose by opening stock (step 3; was 92): stock_movement_type gains `opening` (20261206210000). Not in plan section 3.11; found by the full run.
-select is((select count(*)::int from pg_enum e join pg_type et on et.oid = e.enumtypid where et.typnamespace in ('public'::regnamespace, 'app'::regnamespace)), 93, 'the enum values are main''s plus stock_movement_type.opening (93)');
+select is((select count(*)::int from pg_enum e join pg_type et on et.oid = e.enumtypid where et.typnamespace in ('public'::regnamespace, 'app'::regnamespace)), 94 /* re-pinned on purpose by the manual ingredient price (was 93): cost_basis.manual */, 'the enum values are main''s plus stock_movement_type.opening (93) and cost_basis.manual');
 
 select * from finish();
 rollback;
