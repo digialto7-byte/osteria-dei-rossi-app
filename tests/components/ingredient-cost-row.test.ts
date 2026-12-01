@@ -76,7 +76,7 @@ describe("IngredientCostRow", () => {
       maxEur: null,
       lastPurchaseOn: null,
     });
-    expect(html).toContain("Prezzo manuale");
+    expect(html).toMatch(/Prezzo manuale<\/span>/);
     expect(html).toContain("In uso 2,50 €/kg");
     expect(html).toContain("Usa la media");
     expect(html).toContain("Usa ultimo prezzo");

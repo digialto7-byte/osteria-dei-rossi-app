@@ -45,6 +45,8 @@ export const AUDIT_ACTIONS = [
   "invoice.duplicate_cleared",
   "ingredient.allergens_confirmed",
   "ingredient.critical_changed",
+  "ingredient.cost_basis_changed",
+  "ingredient.manual_price_set",
   "recipe.deactivated",
   "recipe.reactivated",
   "tenant.settings_changed",

@@ -74,7 +74,7 @@ export default function IngredientCostsPage() {
         <LedgerList>
           {data.ingredients.map((ingredient) => (
             <IngredientCostRow
-              key={ingredient.id}
+              key={`${ingredient.id}:${ingredient.basis}:${ingredient.unitCostEur ?? ""}`}
               ingredient={ingredient}
               avgCostN={data.avgCostN}
               busy={busy}

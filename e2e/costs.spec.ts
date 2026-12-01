@@ -275,7 +275,7 @@ test.describe("costs on a phone (360 px)", () => {
     await salt.getByLabel("Prezzo manuale in € per kg, IVA esclusa").fill("0,50");
     await salt.getByRole("button", { name: "Salva prezzo manuale", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("Base di costo aggiornata.");
-    await expect(salt).toContainText("Prezzo manuale");
+    await expect(salt.getByText("Prezzo manuale", { exact: true })).toBeVisible();
     await expect(salt).toContainText(/In uso 0,50\s€\/kg/);
     await expect(salt).not.toContainText("Nessun acquisto");
     await expectPhoneFriendly(page);

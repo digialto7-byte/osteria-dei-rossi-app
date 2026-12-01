@@ -26,16 +26,15 @@ until the owner switches the basis back.
   validates (`price_invalid` P0001 for null, ≤ 0, > 100000 or > 4 decimals; `not_found` P0002),
   takes `app.lock_ingredient_costs` and appends a basis row (manual, price) at the transaction time `now()`
   (strictly after the newest row); the same price while already manual is a no-op that returns the row.
-  Audit `ingredient.manual_price_set` {unitPrice, previous}.
+  Audit `ingredient.manual_price_set`, before/after `{basis, unitPrice}`.
 - `public.set_ingredient_cost_basis` (replaced, same signature): `'manual'` with no price row →
   `manual_price_missing` (P0001). Every real change now writes audit `ingredient.cost_basis_changed`
-  {from, to}. valid_from stays strictly increasing per ingredient (price row first, basis row after).
+  (before/after `{basis, unitPrice}`). valid_from stays strictly increasing per ingredient (price row first, basis row after).
 - Audit lists widen: action `ingredient.manual_price_set`, `ingredient.cost_basis_changed`.
 
 ## 4. Costing: one place, every path inherits
-`app.ingredient_unit_costs` is re-created with the same signature and columns plus one lateral `mp`
-(newest manual price with valid_from ≤ p_at). `unit_cost = mp.price` when the basis in force is
-`manual` and `mp` exists; otherwise exactly today's rule (purchases, else opening). avg/last/max and
+`app.ingredient_unit_costs` is re-created with the same signature and columns whose basis lateral now also brings the row's
+`unit_price`: `unit_cost = unit_price` when the basis in force is `manual`; otherwise exactly today's rule (purchases, else opening). avg/last/max and
 purchases_used still describe purchases only. Inherited without change: recipe costing
 (`recipe_costs`/`recipe_cost_lines`), the outflow cost stamp (`post_stock_outflow`), count close
 adjustments, fire/weight-fire, the sale freeze (via consumption rows), AVT valuation (`avt_rows`), and
@@ -54,7 +53,7 @@ only affects stamps taken after its valid_from, and as-of reads return the price
   (routes 403, RLS 0 rows, procedures 42501).
 
 ## 6. Tests (first)
-- pgTAP `supabase/tests/manual_ingredient_price.test.sql`: roles (chef/waiter 42501, anon no execute,
+- pgTAP `supabase/tests/database/457_manual_ingredient_price.test.sql`: roles (chef/waiter 42501, anon no execute,
   other tenant not_found), validation codes, manual wins over invoices and opening, switch back restores
   invoice cost, as-of before the price = old cost, frozen consumption/outflow costs unchanged after a
   price change, `manual_price_missing`, append-only refusals, audit rows on set and on basis change.

@@ -738,6 +738,8 @@ export const it = {
   "audit.action.invoice.duplicate_cleared": "Duplicato escluso",
   "audit.action.ingredient.allergens_confirmed": "Allergeni confermati",
   "audit.action.ingredient.critical_changed": "Ingrediente critico",
+  "audit.action.ingredient.cost_basis_changed": "Base di costo cambiata", // (da approvare)
+  "audit.action.ingredient.manual_price_set": "Prezzo manuale impostato", // (da approvare)
   "audit.action.recipe.deactivated": "Ricetta disattivata",
   "audit.action.recipe.reactivated": "Ricetta riattivata",
   "audit.action.tenant.settings_changed": "Impostazioni modificate",
@@ -1656,7 +1658,6 @@ export const it = {
   "costs.ing.useLast": "Usa ultimo prezzo",
   "costs.ing.useAverage": "Usa la media",
   "costs.ing.saved": "Base di costo aggiornata.",
-  "costs.ing.useManual": "Prezzo manuale", // (da approvare)
   "costs.ing.manualLabel": "Prezzo manuale in € per {unit}, IVA esclusa", // (da approvare)
   "costs.ing.manualSave": "Salva prezzo manuale", // (da approvare)
   "costs.ing.manualInvalid": "Scrivi un prezzo maggiore di zero, con al massimo 4 decimali.", // (da approvare)
