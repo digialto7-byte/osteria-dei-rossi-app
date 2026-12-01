@@ -29,6 +29,12 @@ describe("costSourceOf", () => {
     expect(costSourceOf(null, 0)).toBeNull();
     expect(costSourceOf(0, 0)).toBe("opening");
   });
+  it("a manual basis maps to 'manual' whatever the purchases; a manual basis without a cost stays null", () => {
+    expect(costSourceOf(2.5, 0, "manual")).toBe("manual");
+    expect(costSourceOf(9, 3, "manual")).toBe("manual");
+    expect(costSourceOf(null, 0, "manual")).toBeNull();
+    expect(costSourceOf(1.1, 2, "last_price")).toBe("invoice");
+  });
 });
 
 describe("getIngredientCosts", () => {

@@ -59,7 +59,8 @@ const ROOT = new URL("../../", import.meta.url);
 // MCP connector steps 6–8 (20261208101500_hook_connector_branch.sql, 20261208101600_connector_guards.sql, 20261208101700_connector_call.sql), re-pinned on purpose by the MCP connector (PR 2; was 20261208101400_connector_grant.sql): the hook branch, the guards and the call log.
 // MCP connector PR 3a (20261208101800_connector_reads.sql, 20261208101900_connector_refusals.sql), re-pinned on purpose by the MCP connector (PR 3a; was 20261208101700_connector_call.sql): the tool reads, the refusals and the factor-removal revocation.
 // MCP connector PR 3b (20261208102000_connector_booking.sql), re-pinned on purpose by the MCP connector (PR 3b; was 20261208101900_connector_refusals.sql): the booking tool and the consent venue list.
-const LAST_MIGRATION = "20261208102000_connector_booking.sql";
+// Manual ingredient price (20261208102100, 20261208102200), re-pinned on purpose by the manual ingredient price (was 20261208102000_connector_booking.sql).
+const LAST_MIGRATION = "20261208102200_manual_ingredient_price.sql";
 // md5 of src/lib/nav/nav-model.ts: main after M25b's navigation by job (ADR-030) plus the one Prenotazioni link of the reservations (A13), then P2-1 B5's /doppia-verifica entry (on purpose), then P2-2's /tracciabilita in Cucina (on purpose); M25 itself changes no navigation.
 // Re-pinned on purpose by home-menu cleanup (was 2c9f55e8cd55ef3f1cc5a2a46c1795ff): the seventh nav group "impostazioni" (Claude connection, table settings), inside Altro.
 const NAV_MODEL_MD5 = "37c832241491ce83ecdf2b164a0b6117";

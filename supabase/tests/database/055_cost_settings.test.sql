@@ -362,8 +362,8 @@ select throws_ok($$ insert into public.audit_event (tenant_id, entity_type, enti
           'tenant.nope', 'a1000000-0000-4000-8000-00000000000a') $$,
   '23514', null, 'the audit action list is still closed');
 select is((select array_agg(e.enumlabel::text order by e.enumsortorder) from pg_enum e
-            where e.enumtypid = 'public.cost_basis'::regtype), array['moving_average', 'last_price'],
-  'the cost_basis type has the two bases');
+            where e.enumtypid = 'public.cost_basis'::regtype), array['moving_average', 'last_price', 'manual'] /* re-pinned on purpose by the manual ingredient price */,
+  'the cost_basis type has the two bases (and manual)');
 
 select * from finish();
 rollback;

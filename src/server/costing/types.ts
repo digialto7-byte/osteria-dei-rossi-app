@@ -1,7 +1,8 @@
 // The JSON shapes of the cost API (M8 plan §3.6). Every number is computed in Postgres; nothing is
 // derived from them in React.
 
-export type CostBasis = "moving_average" | "last_price";
+/** How an ingredient is costed: purchases (average or last price) or the price the owner typed (manual). */
+export type CostBasis = "moving_average" | "last_price" | "manual";
 export type PlateStatus = "ok" | "below_target" | "fixed_cost_unallocated" | "incomplete";
 export type ChefPlateStatus = "ok" | "below_target" | "incomplete";
 export type CostRecipeType = "batch" | "plate" | "sub";
@@ -47,8 +48,8 @@ export interface FixedCostStatus {
   reason: "no_fixed_costs" | "no_sales" | null;
 }
 
-/** Derived server-side: a non-null cost with zero purchases can only come from an opening row (pgTAP 414). */
-export type CostSource = "invoice" | "opening" | null;
+/** Derived server-side: a manual basis is the typed price (pgTAP 457); otherwise a non-null cost with zero purchases can only come from an opening row (pgTAP 414). */
+export type CostSource = "invoice" | "opening" | "manual" | null;
 
 export interface CostLine {
   position: number;

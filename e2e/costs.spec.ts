@@ -268,6 +268,17 @@ test.describe("costs on a phone (360 px)", () => {
     ).toBeVisible();
     await page.getByLabel("Al giorno").fill(today);
     await expect(page.getByRole("heading", { name: STEW })).toBeVisible();
+
+    // Manual price (plan 2026-12-01): an ingredient with no purchase gets the owner's typed price as its cost.
+    await page.goto("/costi/ingredienti");
+    const salt = page.getByRole("listitem").filter({ hasText: "Sale grosso (demo)" });
+    await salt.getByLabel("Prezzo manuale in € per kg, IVA esclusa").fill("0,50");
+    await salt.getByRole("button", { name: "Salva prezzo manuale", exact: true }).click();
+    await expect(page.getByRole("status")).toHaveText("Base di costo aggiornata.");
+    await expect(salt.getByText("Prezzo manuale", { exact: true })).toBeVisible();
+    await expect(salt).toContainText(/In uso 0,50\s€\/kg/);
+    await expect(salt).not.toContainText("Nessun acquisto");
+    await expectPhoneFriendly(page);
   });
 
   test("the owner compares the chef's sheet with the app (AT9 on screen)", async ({ page }) => {

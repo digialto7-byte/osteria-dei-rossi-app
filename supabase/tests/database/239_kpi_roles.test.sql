@@ -222,7 +222,7 @@ select is((select array_agg(p.oid::regprocedure::text order by p.oid::regprocedu
               and not (p.prosecdef and p.proconfig = array['search_path=""'])), null, 'and so are the six public functions');
 select is((select string_agg(proname::text, ',' order by proname::text collate "C") from pg_proc
             where pronamespace = 'public'::regnamespace and proname ~* '(cost|margin|price)'),
-          'batch_costs,cost_settings,count_variance_costs,enter_fixed_costs,fixed_cost_status,ingredient_costs,plate_costs,plate_margins_pct,raw_waste_costs,recipe_cost_at,recipe_costs,set_ingredient_cost_basis,update_cost_settings,waste_costs',
+          'batch_costs,cost_settings,count_variance_costs,enter_fixed_costs,fixed_cost_status,ingredient_costs,plate_costs,plate_margins_pct,raw_waste_costs,recipe_cost_at,recipe_costs,set_ingredient_cost_basis,set_ingredient_manual_price,update_cost_settings,waste_costs',
           'the cost-named public functions are those of 207 (the 059 list): M22 adds none (kpi_report, kpi_items, avt_report, unmapped_items, record_dashboard_open match no cost, margin or price)');
 
 -- Tenancy: no reply carries the other tenant's uuids -------------------------------------------------------------------------------------------------

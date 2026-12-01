@@ -164,6 +164,11 @@ insert into p27_objs values
   ('table', 'invoice_vat_summary'),
   -- BQ-1 (20261205100000, docs/plans/2026-11-14-bq1-tables-unsent-count.md) adds one app helper; it is left out of the catalogue pins of main's values the same way.
   ('app_fn', 'session_unsent_lines');
+-- Manual ingredient price (20261208102200_manual_ingredient_price.sql), re-pinned on purpose by the manual ingredient price: the basis row's price column and its check, the new public
+-- writer and the app helper that appends a basis row (the enum value 'manual' is re-pinned in the enum pin below).
+insert into p27_objs values
+  ('column', 'ingredient_cost_basis.unit_price'), ('constraint', 'ingredient_cost_basis.ingredient_cost_basis_manual_price_check'),
+  ('public_fn', 'set_ingredient_manual_price'), ('app_fn', 'append_ingredient_cost_basis');
 select is((select count(*)::int from p27_objs o where case o.kind
               when 'app_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = o.name)
               when 'public_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = o.name)
@@ -285,7 +290,7 @@ select is((select count(*)::int || ',' || md5(string_agg(pol.polrelid::regclass:
 select is((select count(*)::int || ',' || md5(string_agg(e.enumtypid::regtype::text || '.' || e.enumlabel, ',' order by e.enumtypid::regtype::text, e.enumsortorder))
              from pg_enum e join pg_type et on et.oid = e.enumtypid where et.typnamespace in ('public'::regnamespace, 'app'::regnamespace)),
 -- re-pinned on purpose by opening stock (step 3; was 92,5e4c067f10066e0feb287bbfaeb3c636): stock_movement_type gains `opening` (20261206210000). Not in plan section 3.11; found by the full run.
-          '93,9b1ca14d6e57cf2c1d5b16bc4ecc4554', 'the enum values are main''s plus stock_movement_type.opening (93)');
+          '94,1e39fedf30e8e1c7e60528395d6d33ae' /* re-pinned on purpose by the manual ingredient price (was 93,9b1ca14d6e57cf2c1d5b16bc4ecc4554): cost_basis.manual */, 'the enum values are main''s plus stock_movement_type.opening (93) and cost_basis.manual (94)');
 select is((select count(*)::int || ',' || md5(string_agg(i.indexname, ',' order by i.indexname collate "C")) from pg_indexes i
             where i.schemaname in ('public', 'app') and i.indexname not in ('raw_lot_lot_code_norm_idx', 'raw_lot_received_idx', 'raw_lot_supplier_idx', 'batch_split_from_idx')
               and i.tablename not in (select o.name from p27_objs o where o.kind in ('table', 'app_table'))

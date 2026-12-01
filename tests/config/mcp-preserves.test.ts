@@ -170,6 +170,12 @@ const FORBIDDEN_DEFINITIONS = [
   "public.mfa_reset_service_begin",
 ];
 
+/** Later migrations that are not connector steps (re-pinned on purpose by the manual ingredient price). */
+const NOT_MCP = [
+  "20261208102100_cost_basis_manual_enum.sql",
+  "20261208102200_manual_ingredient_price.sql",
+];
+
 /** The connector's migration files, sorted. */
 function mcpMigrations(dir: string): string[] {
   return readdirSync(dir)
@@ -228,7 +234,9 @@ function exclusionProblems(name: string, text327: string, files: PgtapFile[]): s
 
 describe("MCP connector migrations", () => {
   it("are exactly the steps built so far, after SP3's last file", () => {
-    expect(mcpMigrations(MIGRATIONS)).toEqual(STEPS.map((s) => s.file));
+    expect(mcpMigrations(MIGRATIONS).filter((f) => !NOT_MCP.includes(f))).toEqual(
+      STEPS.map((s) => s.file),
+    );
     for (const step of STEPS)
       expect(step.file.localeCompare("20261208101200_console_session_purge.sql")).toBeGreaterThan(
         0,

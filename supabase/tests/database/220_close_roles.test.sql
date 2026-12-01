@@ -173,7 +173,7 @@ select is((select string_agg(p.proname::text, ',' order by p.proname::text colla
   'the public functions and the app.* functions that read tables are definers with search_path = ''''');
 select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname in ('session_bill', 'close_table', 'enter_day_close', 'app_vs_register')
              and proname ~* '(cost|margin|price)'), 0, 'none of the four public names is cost-named');
-select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname ~* '(cost|margin|price)'), 14,
+select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname ~* '(cost|margin|price)'), 15 /* re-pinned on purpose by the manual ingredient price: set_ingredient_manual_price */,
   'the cost-named public functions are still the 14 that 059 and 214 pin');
 select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname in ('session_bill', 'close_table', 'enter_day_close', 'app_vs_register')), 4,
   'exactly one definition of each public function');

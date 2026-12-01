@@ -77,6 +77,7 @@ describe("PUT /api/ingredients/:id/cost-basis (AT3)", () => {
         ingredientId: BEEF,
         basis: "last_price",
         validFrom: "2026-10-23T10:00:00+00:00",
+        unitPriceEur: null,
       });
       expect(client.rpc).toHaveBeenCalledTimes(1);
       expect(client.rpc).toHaveBeenCalledWith("set_ingredient_cost_basis", {
@@ -115,7 +116,30 @@ describe("PUT /api/ingredients/:id/cost-basis (AT3)", () => {
     expect((await putBasis({ basis: "last_price" })).status).toBe(403);
   });
 
-  it("nothing but the three fields travels on", async () => {
+  it("manual is accepted, carries the reused price, and 409 when no price was ever typed", async () => {
+    as("owner", {
+      set_ingredient_cost_basis: [
+        ok({
+          ingredientId: BEEF,
+          basis: "manual",
+          validFrom: "2026-12-01T10:00:00+00:00",
+          unitPriceEur: "9.0000",
+        }),
+        failure("P0001", "manual_price_missing"),
+      ],
+    });
+    expect(await (await putBasis({ basis: "manual" })).json()).toEqual({
+      ingredientId: BEEF,
+      basis: "manual",
+      validFrom: "2026-12-01T10:00:00+00:00",
+      unitPriceEur: 9,
+    });
+    const missing = await putBasis({ basis: "manual" });
+    expect(missing.status).toBe(409);
+    expect((await missing.json()).error.code).toBe("manual_price_missing");
+  });
+
+  it("nothing but the four fields travels on", async () => {
     as("owner", {
       set_ingredient_cost_basis: [
         ok({ ingredientId: BEEF, basis: "moving_average", validFrom: null, secret: "x" }),
@@ -125,6 +149,7 @@ describe("PUT /api/ingredients/:id/cost-basis (AT3)", () => {
       ingredientId: BEEF,
       basis: "moving_average",
       validFrom: null,
+      unitPriceEur: null,
     });
   });
 });
