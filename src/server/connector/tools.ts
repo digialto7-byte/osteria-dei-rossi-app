@@ -433,6 +433,11 @@ export interface WriteTool {
 }
 export type ConnectorTool = ReadTool | BookingTool | WriteTool;
 
+/** The fields each recipe type takes (app.recipe_content_parse); a wrong combination is invalid_request. */
+const RECIPE_TYPE_RULES =
+  "Per tipo: batch richiede outputQty, outputUnit, portionsPerBatch e shelfLifeHours; sub richiede outputQty e outputUnit; plate non li accetta. " +
+  "salePrice e targetGpPct solo per plate.";
+
 /** The two steps, said the same way in every write tool's description (plan §14.1). */
 const TWO_STEPS =
   " In due passi. Passo 1: i campi; risponde con un'anteprima di quello che verrà scritto e un codice di conferma valido 10 minuti, e non scrive " +
@@ -620,7 +625,8 @@ export const CONNECTOR_TOOLS: readonly ConnectorTool[] = [
   write(
     "crea_ricetta",
     "Crea ricetta",
-    "Crea una ricetta (piatto, preparazione o semilavorato) con le sue righe e la resa; l'anteprima mostra anche il costo calcolato.",
+    "Crea una ricetta (piatto, preparazione o semilavorato) con le sue righe e la resa; l'anteprima mostra anche il costo calcolato. " +
+      RECIPE_TYPE_RULES,
     recipeCreateInput,
     recipeWriteData,
   ),
@@ -628,7 +634,8 @@ export const CONNECTOR_TOOLS: readonly ConnectorTool[] = [
     "nuova_versione_ricetta",
     "Nuova versione di una ricetta",
     "Salva una nuova versione di una ricetta (le ricette sono versioni immutabili: le versioni precedenti e i costi già registrati non cambiano). " +
-      "Serve la versione attuale (baseVersion) e il contenuto completo della nuova versione.",
+      "Serve la versione attuale (baseVersion) e il contenuto completo della nuova versione; senza salePrice il prezzo della versione attuale resta. " +
+      RECIPE_TYPE_RULES,
     recipeVersionInput,
     recipeWriteData,
   ),

@@ -62,6 +62,33 @@ describe("the connector tool registry", () => {
       expect([tool.name, shapeKeys(tool.input)]).toEqual([tool.name, keys.get(tool.name)]);
   });
 
+  it("gives each catalogue write exactly the body keys app.connector_write_body accepts (plus conferma)", () => {
+    const text = sql("20261208102300_connector_catalogue_write.sql");
+    const fn = text.slice(
+      text.indexOf("create function app.connector_write_body"),
+      text.indexOf("create function app.create_ingredient"),
+    );
+    const list = (src: string) => [...src.matchAll(/'([A-Za-z]+)'/g)].map((m) => m[1]!);
+    const content = list(/v_content text\[\] := array\[([\s\S]*?)\]/.exec(fn)![1]!);
+    const allowed = new Map<string, string[]>();
+    for (const m of fn.matchAll(
+      /when '([a-z_]+)' then\s+v_allowed := array\[([^\]]*)\](\s*\|\| v_content)?/g,
+    ))
+      allowed.set(m[1]!, [...list(m[2]!), ...(m[3] ? content : [])].sort());
+    expect([...allowed.keys()].sort()).toEqual([
+      "crea_ingrediente",
+      "crea_ricetta",
+      "nuova_versione_ricetta",
+      "prezzo_ingrediente",
+    ]);
+    for (const tool of CONNECTOR_TOOLS.filter((t) => t.kind === "write")) {
+      const keys = Object.keys((tool.input as unknown as { shape: Record<string, unknown> }).shape)
+        .filter((k) => k !== "conferma")
+        .sort();
+      expect([tool.name, keys]).toEqual([tool.name, allowed.get(tool.name)]);
+    }
+  });
+
   it("has strict inputs: an extra key is refused", () => {
     for (const tool of CONNECTOR_TOOLS)
       expect(tool.input.safeParse({ extra: "x" }).success).toBe(false);

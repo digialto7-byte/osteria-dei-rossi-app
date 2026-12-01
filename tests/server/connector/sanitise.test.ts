@@ -10,8 +10,6 @@ describe("the result sanitiser", () => {
 
   it("strips the wider class the write tools reject: separators, Arabic/Syriac marks, annotation marks and tag characters (plan §14.5)", () => {
     const hidden = [
-      "\u2028",
-      "\u2029",
       "\u0600",
       "\u06dd",
       "\u070f",
@@ -21,6 +19,8 @@ describe("the result sanitiser", () => {
       String.fromCodePoint(0xe007f),
     ];
     for (const h of hidden) expect(sanitiseString(`Sale${h} (demo)`)).toBe("Sale (demo)");
+    for (const sep of ["\u2028", "\u2029"])
+      expect(sanitiseString(`riga1${sep}riga2`)).toBe("riga1 riga2");
     expect(sanitiseString("Ragù alla bolognese (demo) 😀")).toBe("Ragù alla bolognese (demo) 😀");
   });
 

@@ -11,7 +11,7 @@ const HIDDEN =
 
 /** One string as data: hidden characters removed (a newline or tab becomes a space), at most MAX_STRING characters. */
 export function sanitiseString(value: string): string {
-  const clean = value.replace(/[\t\n\r]/g, " ").replace(HIDDEN, "");
+  const clean = value.replace(/[\t\n\r\u2028\u2029]/g, " ").replace(HIDDEN, "");
   return [...clean].slice(0, MAX_STRING).join("");
 }
 
