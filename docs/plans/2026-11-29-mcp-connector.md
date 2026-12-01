@@ -634,3 +634,64 @@ Rules for `crea_prenotazione`:
 - **Lead 2026-11-29:** `confirmation_invalid` and `slot_unavailable` OK (over the limit reuses `rate_limited`); `reservation.created_by_connector`
   with entity type `reservation` OK (no name, phone or notes in `after`); source `'claude'` OK; the HMAC key in **Supabase Vault**, not a table;
   the audit reason `superseded` (PR 1) OK.
+
+## 14. Addendum: catalogue write tools (founder 2026-12-01)
+
+The founder added four write tools (relayed by the lead, 2026-12-01): owner and admin only, each in two steps like `crea_prenotazione` (§13),
+audited, under a write limit. Everything in §4, §5 and §13 still holds; this section lists only what changes. Status: draft, waiting for the
+lead's OK. Base: main `d443a48` (manual ingredient price, `20261208102200`).
+
+### 14.1 Tools (§4.2 gains five rows)
+
+| Tool | Input (strict zod, static Italian/English description) | Step 2 runs (unchanged) | Output |
+|---|---|---|---|
+| `crea_ingrediente` | `name`, `baseUnit` (kg, l, pz), `category?`, `isStock?` (default true), `defaultShelfLifeDays?`, `unitPriceEur?` (manual price, EUR per base unit net of VAT); **or** `conferma` | the insert of `POST /api/ingredients` (the route's columns and defaults, a definer insert in the commit since the route uses the table directly), then, if a price was given, `public.set_ingredient_manual_price` | `{id, name, baseUnit, basis, unitPriceEur}` |
+| `prezzo_ingrediente` | `ingredientId`, `basis` (`manual` \| `last_price` \| `moving_average`), `unitPriceEur` (required with `manual`, refused otherwise); **or** `conferma` | `public.set_ingredient_manual_price` (manual) or `public.set_ingredient_cost_basis` | `{ingredientId, basis, unitPriceEur}` |
+| `crea_ricetta` | `type` (batch, plate, sub) and the content of `POST /api/recipes` (`contentShape`: name, lines `[{ingredientId \| recipeKey, qty, unit, yieldFactor?}]`, outputQty/outputUnit, portionsPerBatch, shelfLifeHours, salePrice, targetGpPct, …); **or** `conferma` | `public.create_recipe(type, content)` | `{key, version: 1, name, warnings}` |
+| `nuova_versione_ricetta` | `recipeKey`, `baseVersion` and the same content; **or** `conferma` | `public.create_recipe_version(key, baseVersion, content)`: a new immutable version, earlier versions and every frozen cost untouched | `{key, version, name, warnings}` |
+| `ricette` (read) | `key?` | the list (key, name, type, current version) or one recipe's current version with its lines, through `connector_read` and the existing recipe read (`export_recipes` shape; confirmed at build) | so Claude can find keys and ingredient ids and base a new version on the current one |
+
+Rules (as §13.1 unless stated):
+- **Allergens are never written by Claude.** A new ingredient gets `allergens = null` ("da confermare"), exactly as an import without allergens.
+  Ingredient ids for recipe lines come from `costi_ingredienti`; recipe keys from `ricette`.
+- **Preview (step 1)** shows exactly what step 2 will write: the parsed content (`app.recipe_content_parse`), each line with the ingredient or
+  recipe name resolved, the unit price and basis; `destructiveHint: true`. The confirmation token goes back through toolData's `verbatim` list
+  (lesson of PR #236: the sanitiser caps strings at 300 characters).
+
+### 14.2 SQL (one migration pair after `20261208102200`)
+
+- **Two generic entries**, not four pairs: `public.connector_write_prepare(p_tool text, p_body jsonb)` and `public.connector_write_commit(p_token text)`,
+  SECURITY DEFINER, `search_path = ''`, `authenticated` only, refusals as jsonb (§5.2). `p_tool` ∈ the four write tools.
+- **Same context as `connector_read`**: both open the per-call `app.connector_context` row (ADR-050 addendum 2), so `app.tenant_id()`, `app.role()`
+  and `app.app_user_id()` resolve to the grant's member, and the **existing procedures run unchanged** with their own role checks first
+  (`require_cost_reader`, `require_recipe_writer`), their audit rows (`ingredient.manual_price_set`, `ingredient.cost_basis_changed`) and their locks.
+- **Prepare** = `connector_call_begin(tool)`, live grant, context, `transaction_read_only`, then the procedure as a **dry run** (its first write is
+  refused with 25006, as the booking prepare): the preview is what step 2 would write; any other error is a code.
+- **Token**: the booking token format with the tool in the payload `{t, b, e, n}` and **domain separation** (`app.connector_booking_mac(grant, 'w|' || payload)`,
+  same Vault key): a booking token is never a write token and back. 10 minutes, bound to grant, tool and body; single use through
+  `app.connector_booking_nonce`, which gains `kind text not null default 'booking'`.
+- **Commit** = call_begin, live grant, token, the **write limit: 30 catalogue writes an hour per venue** (nonce rows of kind `catalogue`, separate from
+  the 30 bookings), the nonce, the context, the procedure, and one connector audit row, in one transaction.
+- **Audit (lead OK needed)**: `ingredient.created_by_connector` {name, baseUnit}, `ingredient.cost_set_by_connector` {basis, unitPrice},
+  `recipe.created_by_connector` {name, type}, `recipe.versioned_by_connector` {version}; entity types `ingredient` and `recipe` exist.
+- **Codes (lead OK needed)**: reuse `confirmation_invalid`, `rate_limited`, `invalid_request`, `not_found`, `forbidden`; new `name_taken`
+  (recipe or ingredient name already used) and `version_conflict` (`baseVersion` is not the current version).
+- **Guard (§5.1, §13.2)**: `app.connector_write_paths()` gains `POST /rpc/connector_write_prepare` and `POST /rpc/connector_write_commit`; the
+  writable set (not read-only) gains **only** `connector_write_commit`. `app.connector_tools()` gains the five tools. `connector_read` refuses the
+  four write tools (as it refuses `crea_prenotazione`).
+
+### 14.3 Tests
+
+- **pgTAP 458 `mcp_catalogue_write`**: prepare writes nothing (row counts) and its preview equals what commit writes; token refusals (bad MAC, expired,
+  other grant, other tool, booking token, changed body); replay; the write limit at its edge; each tool commits through its procedure with the
+  member as `created_by`; audit rows; a new version leaves earlier versions and `order_line_cost`/`batch_cost`/stock unit costs unchanged; revoked
+  grant or switch off refuses; chef/waiter impossible; tenant B untouched; allergens stay null.
+- **451** writable set = `connector_call_begin`, `connector_booking_commit`, `connector_write_commit`; **452** guard lists; catalogue pins re-pinned on
+  purpose (as #238).
+- **Vitest**: descriptions in the snapshot; no commit RPC without `conferma`; the token in `verbatim`; outputs projected; `tests/config` pins.
+- **AT14**: the founder, through Claude on staging, creates an ingredient with a manual price and a recipe, then a new version, each after a preview.
+
+### 14.4 PR split
+
+- **PR A** `feat/mcp-catalogue-write-sql`: migrations, pgTAP, the plan addendum.
+- **PR B** `feat/mcp-catalogue-write-tools`: registry entries, the `ricette` read, Vitest, help text.
