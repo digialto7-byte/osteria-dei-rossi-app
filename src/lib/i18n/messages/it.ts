@@ -3356,6 +3356,8 @@ export const it = {
   "connector.help.step5":
     "In una chat: + › Connectors, e accendi Costì per quella chat. Il connettore compare anche nelle app per telefono.", // (da approvare)
   "connector.help.step6": "Per scollegare: rimuovilo in Claude, oppure premi «Revoca» qui sopra.", // (da approvare)
+  "connector.help.writes":
+    "Oltre a leggere, Claude può prenotare, creare ingredienti e ricette, salvare una nuova versione di una ricetta e impostare un prezzo manuale. Ogni scrittura mostra prima un'anteprima e avviene solo dopo il tuo OK; gli allergeni restano da confermare in Costì.", // (da approvare)
   "connector.error.forbidden": "Operazione non consentita per il tuo ruolo.", // (da approvare)
   "connector.error.invalid": "Richiesta non valida.", // (da approvare)
   "connector.error.notFound": "Collegamento non trovato.", // (da approvare)

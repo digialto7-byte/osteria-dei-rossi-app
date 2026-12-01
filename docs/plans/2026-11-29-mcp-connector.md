@@ -717,3 +717,15 @@ venue) and seven conditions. PR A (`20261208102300_connector_catalogue_write.sql
    tag characters (PR B extends the tool-result sanitiser to the same class). Known gaps for the route follow-up (`POST /api/ingredients` →
    `app.create_ingredient`): zod strips unknown keys and trims Unicode spaces and counts UTF-16 units; the procedure refuses unknown keys, trims
    ASCII spaces and counts code points.
+
+### 14.6 PR B (tools)
+
+- Registry (`src/server/connector/tools.ts`): `ricette` (read) and the four writes (`kind: "write"`), in `app.connector_tools()` order; strict inputs
+  (step 1 fields, or `conferma` alone; `prezzo_ingrediente` takes `unitPriceEur` only with `manual`); strict data schemas of what PR A's procedures
+  answer; static Italian descriptions that tell Claude to show the preview and wait for an explicit OK; server instructions name every writing tool.
+- `src/server/connector/mcp.ts`: writes are `destructiveHint: true`; without `conferma` only `connector_write_prepare`, with it only
+  `connector_write_commit`; the confirmation passes whole through toolData's `verbatim` list (PR #236 lesson); codes `name_taken`, `version_conflict`.
+- Sanitiser: the same widened hidden-character class as `app.connector_hidden_text`.
+- Help (Impostazioni › Collegamento a Claude): one line on what Claude may write («da approvare»).
+- Vitest: the largest recipe (100 lines, a 4096-character confirmation) end to end through toolData; commit never without `conferma`; strict
+  projection; the widened sanitiser.

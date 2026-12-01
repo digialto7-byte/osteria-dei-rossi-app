@@ -3,8 +3,11 @@ export const MAX_STRING = 300;
 /** Claude reads about 150,000 characters of a result; a larger reply is refused rather than cut mid-value (plan §2.1). */
 export const MAX_RESULT_CHARS = 140_000;
 
-// C0 and C1 controls, and the Unicode format characters that can hide or reorder text (bidi embeddings and isolates, zero-width marks, BOM).
-const HIDDEN = /[\u0000-\u001f\u007f-\u009f­؜᠎​-‏‪-‮⁠-⁤⁦-⁯﻿]/g;
+// C0 and C1 controls, and the characters that can hide or reorder text: bidi embeddings and isolates, zero-width marks, BOM, line/paragraph
+// separators, Arabic/Syriac format marks, interlinear annotation marks and the Unicode tag characters (ASCII smuggling). The same class
+// app.connector_hidden_text rejects in the write tools' input (plan §14.5 point 4).
+const HIDDEN =
+  /[\u0000-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\u{E0000}-\u{E007F}]/gu;
 
 /** One string as data: hidden characters removed (a newline or tab becomes a space), at most MAX_STRING characters. */
 export function sanitiseString(value: string): string {
