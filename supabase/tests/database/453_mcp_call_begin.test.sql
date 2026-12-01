@@ -171,7 +171,8 @@ select is((select string_agg(p.proname || ':' || p.prosecdef || ':' || (p.procon
 select is((select string_agg(f || '>' || r, ',' order by f, r) from unnest(array['public.connector_call_begin(text)', 'public.connector_calls(integer)']) f,
             unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, f, 'execute')),
   'public.connector_call_begin(text)>authenticated,public.connector_calls(integer)>authenticated', 'and executable by authenticated only');
-select is(cardinality(app.connector_tools()), 15, 'fifteen tools: the 13 of plan §4.2 and the two booking tools of §13.1');
+select is(cardinality(app.connector_tools()), 20 /* re-pinned on purpose by the MCP catalogue write tools (was 15): ricette and the four write tools of §14 */,
+  'twenty tools: the 13 of plan §4.2, the two booking tools of §13.1, and ricette and the four write tools of §14');
 
 select * from finish();
 rollback;

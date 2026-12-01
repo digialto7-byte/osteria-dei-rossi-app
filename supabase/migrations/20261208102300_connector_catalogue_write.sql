@@ -1,8 +1,9 @@
 -- MCP connector, catalogue write tools (docs/plans/2026-11-29-mcp-connector.md §14; founder 2026-12-01; lead OK 2026-12-01 with seven conditions):
 -- crea_ingrediente, prezzo_ingrediente, crea_ricetta and nuova_versione_ricetta, each in two steps like crea_prenotazione, and the read ricette.
 --   app.connector_write_tools()          the four write tools; app.connector_tools() gains them and ricette.
---   app.connector_hidden_text(jsonb)     true when any string or key at any depth holds a C0/C1 control or a Unicode format character (bidi, zero-width,
---                                        BOM): the same class the tool-result sanitiser strips. Here such input is REJECTED, never stripped (condition 4).
+--   app.connector_hidden_text(jsonb)     true when any string or key at any depth holds a C0/C1 control or a character that hides or reorders text: bidi
+--                                        marks and overrides, zero-width marks, BOM, line/paragraph separators, Arabic/Syriac format marks, interlinear
+--                                        annotation marks and the Unicode tag characters (ASCII smuggling). Such input is REJECTED, never stripped (condition 4).
 --   app.connector_write_body(tool, body) the strict shape of each tool's body (keys, required keys); the values are checked by the procedure itself.
 --   app.create_ingredient(body)          the insert of POST /api/ingredients with the route's validation (name 1-120 after trim and unique, base unit, category
 --                                        <= 60, shelf life 1-3650, is_stock), owner or admin first. Allergens are never accepted: a new row is null
@@ -83,9 +84,9 @@ as $$
      ) x
   )
   select exists (select 1 from w where jsonb_typeof(w.v) = 'string'
-                   and (w.v #>> '{}') ~ '[\x01-\x1f\x7f-\x9f­؜᠎​-‏‪-‮⁠-⁤⁦-⁯﻿]')
+                   and (w.v #>> '{}') ~ '[\x01-\x1f\x7f-\x9f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000e0000-\U000e007f]')
       or exists (select 1 from w cross join lateral jsonb_object_keys(case when jsonb_typeof(w.v) = 'object' then w.v end) k
-                  where k ~ '[\x01-\x1f\x7f-\x9f­؜᠎​-‏‪-‮⁠-⁤⁦-⁯﻿]')
+                  where k ~ '[\x01-\x1f\x7f-\x9f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000e0000-\U000e007f]')
 $$;
 revoke all on function app.connector_hidden_text(jsonb) from public, anon, authenticated, service_role;
 
@@ -102,7 +103,7 @@ declare
   v_required text[];
   v_line jsonb;
 begin
-  if p_body is null or jsonb_typeof(p_body) <> 'object' or app.connector_hidden_text(p_body) or length(p_body::text) > 65536 then
+  if p_body is null or jsonb_typeof(p_body) <> 'object' or length(p_body::text) > 65536 or app.connector_hidden_text(p_body) then
     raise exception 'invalid_request' using errcode = '22023';
   end if;
   case p_tool
@@ -121,6 +122,10 @@ begin
     when 'nuova_versione_ricetta' then
       v_allowed := array['recipeKey', 'baseVersion'] || v_content;
       v_required := array['recipeKey', 'baseVersion', 'name', 'lines'];
+      if jsonb_typeof(p_body -> 'baseVersion') is distinct from 'number'
+         or (p_body ->> 'baseVersion')::numeric <> trunc((p_body ->> 'baseVersion')::numeric) then
+        raise exception 'invalid_request' using errcode = '22023';
+      end if;
     else
       raise exception 'invalid_request' using errcode = '22023';
   end case;
@@ -225,6 +230,8 @@ begin
            'key', k.id, 'type', k.type, 'version', r.version, 'isActive', k.is_active, 'name', r.name, 'outputQty', r.output_qty,
            'outputUnit', r.output_unit, 'portionsPerBatch', r.portions_per_batch, 'shelfLifeHours', r.shelf_life_hours, 'prepTimeMin', r.prep_time_min,
            'minPortions', r.min_portions, 'targetPortions', r.target_portions,
+           -- The price row of THIS version (a new version without salePrice copies the previous one): what is written, not what was sent.
+           'salePrice', pr.sale_price, 'targetGpPct', pr.target_gp_pct,
            'lines', coalesce((select jsonb_agg(jsonb_build_object(
                                 'position', l.position, 'ingredientId', l.ingredient_id, 'recipeKey', l.sub_recipe_key,
                                 'name', coalesce(i.name, (select sr.name from public.recipe sr
@@ -237,6 +244,7 @@ begin
     into v
     from public.recipe_key k
     join public.recipe r on r.tenant_id = k.tenant_id and r.recipe_key = k.id and r.version = coalesce(p_version, k.current_version)
+    left join public.recipe_price pr on pr.tenant_id = r.tenant_id and pr.recipe_id = r.id
    where k.tenant_id = p_tenant and k.id = p_key;
   if v is null then
     raise exception 'not_found' using errcode = 'P0002';
@@ -269,10 +277,14 @@ begin
   if a ->> 'key' is not null then
     return app.connector_recipe_view(v_tenant, (a ->> 'key')::uuid, null);
   end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('key', k.id, 'name', r.name, 'type', k.type, 'version', k.current_version, 'isActive', k.is_active)
-                                    order by r.name collate "C", k.id)
-                     from (select * from public.recipe_key k where k.tenant_id = v_tenant order by k.id limit 500) k
-                     join public.recipe r on r.tenant_id = k.tenant_id and r.recipe_key = k.id and r.version = k.current_version), '[]'::jsonb);
+  return coalesce((select jsonb_agg(x.item order by x.name collate "C", x.id)
+                     from (select k.id, r.name, jsonb_build_object('key', k.id, 'name', r.name, 'type', k.type, 'version', k.current_version,
+                                                                    'isActive', k.is_active) as item
+                             from public.recipe_key k
+                             join public.recipe r on r.tenant_id = k.tenant_id and r.recipe_key = k.id and r.version = k.current_version
+                            where k.tenant_id = v_tenant
+                            order by r.name collate "C", k.id
+                            limit 500) x), '[]'::jsonb);
 end
 $$;
 revoke all on function app.connector_ricette(jsonb) from public, anon, authenticated, service_role;
@@ -447,10 +459,13 @@ begin
         perform public.set_ingredient_cost_basis(v_id, (p_body ->> 'basis')::public.cost_basis);
       end if;
       select c.basis, c.unit_cost into v_after from app.ingredient_unit_costs(v_tenant, array[v_id], null) c;
-      insert into public.audit_event (tenant_id, entity_type, entity_id, action, before, after, created_by)
-        values (v_tenant, 'ingredient', v_id, 'ingredient.cost_set_by_connector',
-                jsonb_build_object('basis', v_before.basis, 'unitCost', v_before.unit_cost),
-                jsonb_build_object('basis', v_after.basis, 'unitPrice', p_body -> 'unitPriceEur'), v_user);
+      -- A call that changes nothing (the procedures then write nothing) writes no audit row either.
+      if (v_before.basis, v_before.unit_cost) is distinct from (v_after.basis, v_after.unit_cost) then
+        insert into public.audit_event (tenant_id, entity_type, entity_id, action, before, after, created_by)
+          values (v_tenant, 'ingredient', v_id, 'ingredient.cost_set_by_connector',
+                  jsonb_build_object('basis', v_before.basis, 'unitCost', v_before.unit_cost),
+                  jsonb_build_object('basis', v_after.basis, 'unitPrice', p_body -> 'unitPriceEur'), v_user);
+      end if;
       return jsonb_build_object('ingredientId', v_id, 'name', (select i.name from public.ingredient i where i.tenant_id = v_tenant and i.id = v_id),
                                 'from', jsonb_build_object('basis', v_before.basis, 'unitCostEur', v_before.unit_cost),
                                 'to', jsonb_build_object('basis', v_after.basis, 'unitCostEur', v_after.unit_cost));
@@ -468,8 +483,7 @@ begin
     else
       raise exception 'invalid_request' using errcode = '22023';
   end case;
-  return app.connector_recipe_view(v_tenant, v_id, (v ->> 'version')::integer)
-         || jsonb_build_object('warnings', coalesce(v -> 'warnings', '[]'::jsonb), 'salePrice', p_body -> 'salePrice', 'targetGpPct', p_body -> 'targetGpPct');
+  return app.connector_recipe_view(v_tenant, v_id, (v ->> 'version')::integer) || jsonb_build_object('warnings', coalesce(v -> 'warnings', '[]'::jsonb));
 end
 $$;
 revoke all on function app.connector_write_apply(text, jsonb) from public, anon, authenticated, service_role;

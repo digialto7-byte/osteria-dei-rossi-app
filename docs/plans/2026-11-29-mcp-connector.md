@@ -660,7 +660,7 @@ Rules (as §13.1 unless stated):
 
 ### 14.2 SQL (one migration pair after `20261208102200`)
 
-- **Two generic entries**, not four pairs: `public.connector_write_prepare(p_tool text, p_body jsonb)` and `public.connector_write_commit(p_token text)`,
+- **Two generic entries**, not four pairs: `public.connector_write_prepare(p_tool text, p_body jsonb)` and `public.connector_write_commit(p_tool text, p_token text)`,
   SECURITY DEFINER, `search_path = ''`, `authenticated` only, refusals as jsonb (§5.2). `p_tool` ∈ the four write tools.
 - **Same context as `connector_read`**: both open the per-call `app.connector_context` row (ADR-050 addendum 2), so `app.tenant_id()`, `app.role()`
   and `app.app_user_id()` resolve to the grant's member, and the **existing procedures run unchanged** with their own role checks first
@@ -676,12 +676,9 @@ Rules (as §13.1 unless stated):
   `recipe.created_by_connector` {name, type}, `recipe.versioned_by_connector` {version}; entity types `ingredient` and `recipe` exist.
 - **Codes (lead OK needed)**: reuse `confirmation_invalid`, `rate_limited`, `invalid_request`, `not_found`, `forbidden`; new `name_taken`
   (recipe or ingredient name already used) and `version_conflict` (`baseVersion` is not the current version).
-- **Guard (§5.1, §13.2)**: `app.connector_write_paths()` gains `POST /rpc/connector_write_prepare` and `POST /rpc/connector_write_commit`; the
-  writable set (not read-only) gains **only** `connector_write_commit`. `app.connector_tools()` gains the five tools. `connector_read` refuses the
-  four write tools (as it refuses `crea_prenotazione`).
-
-### 14.3 Tests
-
+- **Guard (§5.1, §13.2)**: `app.connector_write_paths()` gains `POST /rpc/connector_write_prepare` and `POST /rpc/connector_write_commit`, as the booking
+  pair: prepare turns its own transaction read-only after its log and pending rows; commit is the one writable catalogue path. `app.connector_tools()`
+  gains the five tools; `connector_read` answers `invalid_request` for the four write tools (its dispatch has no branch for them).
 - **pgTAP 458 `mcp_catalogue_write`**: prepare writes nothing (row counts) and its preview equals what commit writes; token refusals (bad MAC, expired,
   other grant, other tool, booking token, changed body); replay; the write limit at its edge; each tool commits through its procedure with the
   member as `created_by`; audit rows; a new version leaves earlier versions and `order_line_cost`/`batch_cost`/stock unit costs unchanged; revoked
@@ -714,3 +711,9 @@ venue) and seven conditions. PR A (`20261208102300_connector_catalogue_write.sql
 7. **The body is kept server-side** in `app.connector_write_pending` (keyed by the nonce, single use, 10 minutes) instead of in the token (refinement of
    §14.2: no `kind` column on the booking nonce table), so the token is about 200 characters for any recipe; pgTAP 458 runs a 40-line recipe end to end.
    The end-to-end check through toolData's `verbatim` list is PR B's.
+8. **Review of PR A (one round):** the preview and the result read the sale price of the version actually written (`recipe_price`), not the body;
+   `baseVersion` must be a whole number; a `prezzo_ingrediente` that changes nothing writes no connector audit row; `ricette` sorts before its
+   500 cap; the hidden-text class also covers line/paragraph separators, Arabic/Syriac format marks, interlinear annotation marks and the Unicode
+   tag characters (PR B extends the tool-result sanitiser to the same class). Known gaps for the route follow-up (`POST /api/ingredients` →
+   `app.create_ingredient`): zod strips unknown keys and trims Unicode spaces and counts UTF-16 units; the procedure refuses unknown keys, trims
+   ASCII spaces and counts code points.

@@ -143,7 +143,7 @@ set local role authenticated;
 -- 2. Every tool answers, with its argument keys only -----------------------------------------------------------------------------------------------------------------
 select pg_temp.conn('bb000000-0000-4000-8000-000000000001');
 select is((select string_agg(t.tool || '=' || coalesce(pg_temp.read(t.tool, t.args) ->> 'ok', 'null'), ' ' order by t.tool) from tool_case t),
-  (select string_agg(t.tool || '=true', ' ' order by t.tool) from tool_case t), 'each of the 14 read tools answers ok for the owner');
+  (select string_agg(t.tool || '=true', ' ' order by t.tool) from tool_case t), 'each of the 15 read tools answers ok for the owner (ricette added on purpose by the MCP catalogue write tools)');
 select is(pg_temp.read('crea_prenotazione', '{}') ->> 'code', 'invalid_request', 'the booking tool is not a read');
 select is(pg_temp.read('fornitori', '{"active": true, "extra": "x"}') ->> 'code', 'invalid_request', 'an unknown argument key is refused');
 select is(pg_temp.read('fornitori', '{"active": {"x": 1}}') ->> 'code', 'invalid_request', 'an argument that is not a scalar is refused');

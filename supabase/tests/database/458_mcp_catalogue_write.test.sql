@@ -10,7 +10,7 @@
 --   7. parity of app.create_ingredient with POST /api/ingredients' zod schema (the cases between the parity markers are read by tests/config). Fake data.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(65);
+select plan(67);
 
 insert into auth.users (id, email) values
   ('c6000000-0000-4000-8000-000000000001', 'owner-a@example.test'),
@@ -131,8 +131,11 @@ select is(app.connector_write_paths(),
 select is((select array_agg(t order by t) from unnest(app.connector_tools()) t where t in ('ricette', 'crea_ingrediente', 'prezzo_ingrediente', 'crea_ricetta',
           'nuova_versione_ricetta')), array['crea_ingrediente', 'crea_ricetta', 'nuova_versione_ricetta', 'prezzo_ingrediente', 'ricette'], 'the five tools are known');
 select is(app.connector_hidden_text(jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('n', 'a' || chr(8238) || 'b')))) || ' '
-          || app.connector_hidden_text(jsonb_build_object('a' || chr(7) || 'b', 1)) || ' ' || app.connector_hidden_text('{"name": "Ragù alla bolognese (demo)"}'),
-  'true true false', 'a bidi override deep in a value and a control in a key are hidden text; accented text is not');
+          || app.connector_hidden_text(jsonb_build_object('a' || chr(7) || 'b', 1)) || ' '
+          || app.connector_hidden_text(jsonb_build_object('name', 'Sale' || chr(917601) || chr(917606))) || ' '
+          || app.connector_hidden_text(jsonb_build_object('name', 'a' || chr(8232) || 'b')) || ' ' || app.connector_hidden_text('{"name": "Ragù alla bolognese (demo)"}'),
+  'true true true true false',
+  'a bidi override deep in a value, a control in a key, Unicode tag characters and a line separator are hidden text; accented text is not');
 
 set local role authenticated;
 
@@ -279,6 +282,8 @@ insert into k values ('v.body', jsonb_build_object('recipeKey', pg_temp.v('key')
   'lines', jsonb_build_array(jsonb_build_object('ingredientId', (select id from public.ingredient where name = 'Zafferano (demo)'), 'qty', 2, 'unit', 'g'),
                              jsonb_build_object('ingredientId', '1c000000-0000-4000-8000-000000000001', 'qty', 60, 'unit', 'g')))::text);
 insert into k values ('v', pg_temp.prepare('nuova_versione_ricetta', pg_temp.v('v.body')::jsonb)::text);
+select is((select v::jsonb #>> '{data,preview,salePrice}' from k where name = 'v'), '14.00',
+  'a new version sent without salePrice previews the price it will carry (copied from version 1), not the absent body key');
 reset role;
 select pg_temp.keep('c9000000-0000-4000-8000-000000000002', 'nuova_versione_ricetta', pg_temp.v('v.body')::jsonb, (select v::jsonb #>> '{data,confirmation}' from k where name = 'v'));
 set local role authenticated;
@@ -293,6 +298,21 @@ select is((select count(*)::int from public.audit_event where action = 'recipe.v
 set local role authenticated;
 select pg_temp.conn('c6000000-0000-4000-8000-000000000002');
 select is(pg_temp.prepare('nuova_versione_ricetta', pg_temp.v('v.body')::jsonb) ->> 'code', 'version_conflict', 'a stale base version is version_conflict');
+reset role;
+insert into app.connector_context (xid, token, tenant_id, app_user_id, role)
+  values (pg_current_xact_id(), 'cc000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'c7000000-0000-4000-8000-000000000002', 'admin');
+select set_config('app.connector_ctx', 'cc000000-0000-4000-8000-000000000001', true);
+select pg_temp.conn('c6000000-0000-4000-8000-000000000002');
+insert into k values ('subA', public.create_recipe('sub', '{"name": "Base A (demo)", "outputQty": 1, "outputUnit": "kg", "lines": [{"ingredientId": "1c000000-0000-4000-8000-000000000001", "qty": 1, "unit": "kg"}]}') ->> 'key');
+insert into k values ('subB', public.create_recipe('sub', jsonb_build_object('name', 'Base B (demo)', 'outputQty', 1, 'outputUnit', 'kg',
+  'lines', jsonb_build_array(jsonb_build_object('recipeKey', pg_temp.v('subA'), 'qty', 1, 'unit', 'kg')))) ->> 'key');
+select set_config('app.connector_ctx', '', true);
+select pg_temp.clear();
+set local role authenticated;
+select pg_temp.conn('c6000000-0000-4000-8000-000000000002');
+select is(pg_temp.prepare('nuova_versione_ricetta', jsonb_build_object('recipeKey', pg_temp.v('subA'), 'baseVersion', 1, 'name', 'Base A (demo)', 'outputQty', 1,
+  'outputUnit', 'kg', 'lines', jsonb_build_array(jsonb_build_object('recipeKey', pg_temp.v('subB'), 'qty', 1, 'unit', 'kg')))) ->> 'code', 'invalid_request',
+  'a cycle (A uses B, B uses A) is refused by the procedure''s acyclic check');
 -- The largest recipe end to end: 40 lines, the token stays short.
 insert into k values ('big.body', jsonb_build_object('type', 'sub', 'name', 'Miscela grande (demo)', 'outputQty', 1, 'outputUnit', 'kg', 'lines',
   (select jsonb_agg(jsonb_build_object('ingredientId', i.id, 'qty', 25, 'unit', 'g', 'yieldFactor', 0.9) order by i.name)
@@ -338,7 +358,7 @@ delete from app.connector_write_pending where body = '{}';
 set local role authenticated;
 select pg_temp.conn('c6000000-0000-4000-8000-000000000001');
 select is((select string_agg((r ->> 'name') || ' v' || (r ->> 'version'), ', ' order by r ->> 'name') from jsonb_array_elements(pg_temp.read('ricette', '{}') -> 'data') r),
-  'Miscela grande (demo) v1, Risotto allo zafferano (demo) v2', 'ricette lists the recipes with their current version');
+  'Base A (demo) v1, Base B (demo) v1, Miscela grande (demo) v1, Risotto allo zafferano (demo) v2', 'ricette lists the recipes with their current version');
 select is(jsonb_array_length(pg_temp.read('ricette', jsonb_build_object('key', pg_temp.v('key'))) #> '{data,lines}'), 2, 'and one recipe with its lines');
 select is(pg_temp.read('crea_ricetta', '{}') ->> 'code', 'invalid_request', 'connector_read does not run a write tool');
 reset role;
