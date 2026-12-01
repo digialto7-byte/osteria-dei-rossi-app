@@ -8,6 +8,22 @@ describe("the result sanitiser", () => {
     expect(sanitiseString("riga 1\nriga 2\r\triga 3")).toBe("riga 1 riga 2  riga 3");
   });
 
+  it("strips the wider class the write tools reject: separators, Arabic/Syriac marks, annotation marks and tag characters (plan §14.5)", () => {
+    const hidden = [
+      "\u0600",
+      "\u06dd",
+      "\u070f",
+      "\ufff9",
+      String.fromCodePoint(0xe0001),
+      String.fromCodePoint(0xe0061),
+      String.fromCodePoint(0xe007f),
+    ];
+    for (const h of hidden) expect(sanitiseString(`Sale${h} (demo)`)).toBe("Sale (demo)");
+    for (const sep of ["\u2028", "\u2029"])
+      expect(sanitiseString(`riga1${sep}riga2`)).toBe("riga1 riga2");
+    expect(sanitiseString("Ragù alla bolognese (demo) 😀")).toBe("Ragù alla bolognese (demo) 😀");
+  });
+
   it("caps each string at 300 characters, counting code points", () => {
     expect(sanitiseString("x".repeat(500))).toHaveLength(MAX_STRING);
     expect([...sanitiseString("€".repeat(400))]).toHaveLength(MAX_STRING);

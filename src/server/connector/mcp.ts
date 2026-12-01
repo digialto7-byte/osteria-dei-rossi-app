@@ -11,13 +11,14 @@ import {
   SERVER_INSTRUCTIONS,
   type BookingInput,
   type ConnectorTool,
+  type WriteTool,
 } from "./tools";
 import { verifyConnectorToken, type ConnectorAuthInfo } from "./verify";
 
 /** The path of the RFC 9728 metadata of /api/mcp (path form, plan §3). */
 export const RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource/api/mcp";
 
-/** The closed set of refusal codes a tool can answer (plan §4.1 and §13.4); anything else becomes `internal`. */
+/** The closed set of refusal codes a tool can answer (plan §4.1, §13.4 and §14.2); anything else becomes `internal`. */
 export const TOOL_CODES = [
   "connector_disabled",
   "connector_not_granted",
@@ -28,6 +29,8 @@ export const TOOL_CODES = [
   "not_found",
   "confirmation_invalid",
   "slot_unavailable",
+  "name_taken",
+  "version_conflict",
   "internal",
 ] as const;
 export type ToolCode = (typeof TOOL_CODES)[number];
@@ -48,6 +51,9 @@ export const TOOL_MESSAGES: Record<ToolCode, string> = {
     "Il codice di conferma non è valido o è scaduto: ripeti il primo passo per una nuova anteprima.",
   slot_unavailable:
     "Quell'orario non è prenotabile (data passata o fuori dal servizio): scegli un altro orario.",
+  name_taken: "Esiste già un ingrediente o una ricetta con questo nome: scegline un altro.",
+  version_conflict:
+    "La ricetta è cambiata nel frattempo: rileggila con ricette e prepara di nuovo la nuova versione.",
   internal: "Errore interno: riprova tra poco.",
 };
 
@@ -190,6 +196,43 @@ export const bookingPrepareData = z.strictObject({
     .regex(/^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/),
 });
 
+/** A catalogue write's two steps (plan §14): without `conferma` only prepare (the procedure runs and is rolled back; nothing is written), with it only commit. */
+async function callWrite(
+  supabase: SupabaseClient,
+  tool: WriteTool,
+  input: Record<string, unknown>,
+): Promise<CallToolResult> {
+  if (input.conferma !== undefined) {
+    return callRpc(
+      supabase,
+      "connector_write_commit",
+      { p_tool: tool.name, p_token: input.conferma },
+      tool.name,
+      tool.data,
+    );
+  }
+  const body = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined));
+  return callRpc(
+    supabase,
+    "connector_write_prepare",
+    { p_tool: tool.name, p_body: body },
+    tool.name,
+    writePrepareData(tool.data),
+    ["confirmation"],
+  );
+}
+
+/** Step 1's answer: the preview (the tool's own data schema), the expiry and the confirmation (an inert alphabet, passed whole: §13 lesson of PR #236). */
+export const writePrepareData = (preview: z.ZodType) =>
+  z.strictObject({
+    preview,
+    expiresAt: z.string(),
+    confirmation: z
+      .string()
+      .max(4096)
+      .regex(/^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/),
+  });
+
 export const bookingCommitData = z.strictObject({
   id: z.uuid(),
   date: z.iso.date(),
@@ -206,7 +249,7 @@ export function registerConnectorTools(
 ): void {
   for (const tool of tools) {
     const annotations =
-      tool.kind === "booking"
+      tool.kind === "booking" || tool.kind === "write"
         ? {
             readOnlyHint: false,
             destructiveHint: true,
@@ -228,6 +271,8 @@ export function registerConnectorTools(
         const supabase = clientFor(token);
         try {
           if (tool.kind === "booking") return await callBooking(supabase, args as BookingInput);
+          if (tool.kind === "write")
+            return await callWrite(supabase, tool, (args ?? {}) as Record<string, unknown>);
           return await callRpc(
             supabase,
             "connector_read",

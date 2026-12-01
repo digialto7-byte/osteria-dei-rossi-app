@@ -12,7 +12,7 @@ const sql = (file: string) => readFileSync(join(MIGRATIONS, file), "utf8");
 function sqlTools(): string[] {
   const body =
     /function app\.connector_tools\(\)[\s\S]*?array\[([\s\S]*?)\]/.exec(
-      sql("20261208101700_connector_call.sql"),
+      sql("20261208102300_connector_catalogue_write.sql"),
     )?.[1] ?? "";
   return [...body.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
 }
@@ -30,6 +30,18 @@ function dispatchKeys(): Map<string, string[]> {
         .filter((k) => k.length > 0)
         .sort(),
     );
+  // ricette (plan §14): its own reader, app.connector_ricette, takes the keys.
+  const ricette =
+    /function app\.connector_ricette[\s\S]*?app\.connector_args\(p_args, '\{([^}]*)\}'\)/.exec(
+      sql("20261208102300_connector_catalogue_write.sql"),
+    );
+  out.set(
+    "ricette",
+    (ricette?.[1] ?? "")
+      .split(",")
+      .filter((k) => k.length > 0)
+      .sort(),
+  );
   return out;
 }
 
@@ -41,13 +53,40 @@ const shapeKeys = (schema: z.ZodType): string[] => {
 describe("the connector tool registry", () => {
   it("is exactly app.connector_tools(), in its order", () => {
     expect(CONNECTOR_TOOLS.map((t) => t.name)).toEqual(sqlTools());
-    expect(sqlTools()).toHaveLength(15);
+    expect(sqlTools()).toHaveLength(20);
   });
 
   it("gives each read exactly the argument keys connector_dispatch accepts", () => {
     const keys = dispatchKeys();
     for (const tool of CONNECTOR_TOOLS.filter((t) => t.kind === "read"))
       expect([tool.name, shapeKeys(tool.input)]).toEqual([tool.name, keys.get(tool.name)]);
+  });
+
+  it("gives each catalogue write exactly the body keys app.connector_write_body accepts (plus conferma)", () => {
+    const text = sql("20261208102300_connector_catalogue_write.sql");
+    const fn = text.slice(
+      text.indexOf("create function app.connector_write_body"),
+      text.indexOf("create function app.create_ingredient"),
+    );
+    const list = (src: string) => [...src.matchAll(/'([A-Za-z]+)'/g)].map((m) => m[1]!);
+    const content = list(/v_content text\[\] := array\[([\s\S]*?)\]/.exec(fn)![1]!);
+    const allowed = new Map<string, string[]>();
+    for (const m of fn.matchAll(
+      /when '([a-z_]+)' then\s+v_allowed := array\[([^\]]*)\](\s*\|\| v_content)?/g,
+    ))
+      allowed.set(m[1]!, [...list(m[2]!), ...(m[3] ? content : [])].sort());
+    expect([...allowed.keys()].sort()).toEqual([
+      "crea_ingrediente",
+      "crea_ricetta",
+      "nuova_versione_ricetta",
+      "prezzo_ingrediente",
+    ]);
+    for (const tool of CONNECTOR_TOOLS.filter((t) => t.kind === "write")) {
+      const keys = Object.keys((tool.input as unknown as { shape: Record<string, unknown> }).shape)
+        .filter((k) => k !== "conferma")
+        .sort();
+      expect([tool.name, keys]).toEqual([tool.name, allowed.get(tool.name)]);
+    }
   });
 
   it("has strict inputs: an extra key is refused", () => {

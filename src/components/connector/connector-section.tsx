@@ -100,6 +100,7 @@ export function ConnectorSection({
           <li>{t("connector.help.step5")}</li>
           <li>{t("connector.help.step6")}</li>
         </ol>
+        <p className="text-sm text-ink-muted">{t("connector.help.writes")}</p>
       </Card>
     </div>
   );

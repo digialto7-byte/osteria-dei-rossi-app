@@ -3317,6 +3317,8 @@ export const en: Record<MessageKey, string> = {
   "connector.help.step5":
     "In a chat: + › Connectors, and turn Costì on for that chat. The connector also shows in the phone apps.", // (da approvare)
   "connector.help.step6": "To disconnect: remove it in Claude, or press «Revoke» above.", // (da approvare)
+  "connector.help.writes":
+    "Besides reading, Claude can book, create ingredients and recipes, save a new version of a recipe and set a manual price. Every write shows a preview first and happens only after your OK; allergens stay to be confirmed in Costì.", // (da approvare)
   "connector.error.forbidden": "Not allowed for your role.", // (da approvare)
   "connector.error.invalid": "Invalid request.", // (da approvare)
   "connector.error.notFound": "Connection not found.", // (da approvare)

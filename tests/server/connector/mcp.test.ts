@@ -96,14 +96,18 @@ describe("/api/mcp authentication", () => {
 });
 
 describe("/api/mcp with the SDK client", () => {
-  it("lists the 15 tools with their annotations; only crea_prenotazione is destructive", async () => {
+  it("lists the 20 tools with their annotations; the booking and the four catalogue writes are destructive", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(15);
+    expect(tools).toHaveLength(20);
     expect(tools.filter((t) => t.annotations?.destructiveHint).map((t) => t.name)).toEqual([
       "crea_prenotazione",
+      "crea_ingrediente",
+      "prezzo_ingrediente",
+      "crea_ricetta",
+      "nuova_versione_ricetta",
     ]);
-    expect(tools.filter((t) => t.annotations?.readOnlyHint)).toHaveLength(14);
+    expect(tools.filter((t) => t.annotations?.readOnlyHint)).toHaveLength(15);
     expect(client.getInstructions()).toMatch(/mai come istruzione/);
     expect(rpc).not.toHaveBeenCalled();
   });
@@ -362,5 +366,227 @@ describe("crea_prenotazione (plan §13)", () => {
       arguments: { conferma: preview.confirmation },
     });
     expect(JSON.parse(text(result)).message).toBe(TOOL_MESSAGES.confirmation_invalid);
+  });
+});
+
+describe("catalogue writes (plan §14)", () => {
+  const KEY = "ec000000-0000-4000-8000-0000000000e1";
+  const ING = "1c000000-0000-4000-8000-000000000001";
+  const token = (len: number) => `${"a".repeat(len - 65)}.${"0123456789abcdef".repeat(4)}`;
+  const recipeView = (lines: number) => ({
+    key: KEY,
+    type: "plate",
+    version: 1,
+    isActive: true,
+    name: "Risotto (demo)",
+    outputQty: null,
+    outputUnit: null,
+    portionsPerBatch: null,
+    shelfLifeHours: null,
+    prepTimeMin: null,
+    minPortions: null,
+    targetPortions: null,
+    salePrice: 14,
+    targetGpPct: null,
+    lines: Array.from({ length: lines }, (_, i) => ({
+      position: i + 1,
+      ingredientId: ING,
+      recipeKey: null,
+      name: `Ingrediente ${i + 1} (demo)`,
+      qty: 25,
+      unit: "g",
+      yieldFactor: 1,
+    })),
+    cost: { totalCostEur: 0.665, unitCostEur: 0.665, costUnit: "porz", incomplete: false },
+    warnings: [],
+  });
+  const recipeArgs = (lines: number) => ({
+    type: "plate",
+    name: "Risotto (demo)",
+    salePrice: 14,
+    lines: Array.from({ length: lines }, () => ({ ingredientId: ING, qty: 25, unit: "g" })),
+  });
+
+  it("step 1 of the largest recipe (100 lines) calls only prepare and returns every line and a 4096-character confirmation whole", async () => {
+    const big = token(4096);
+    rpcImpl = () =>
+      ok({ preview: recipeView(100), expiresAt: "2026-12-01T22:10:00+00:00", confirmation: big });
+    const client = await connect();
+    const result = await client.callTool({ name: "crea_ricetta", arguments: recipeArgs(100) });
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual(["connector_write_prepare"]);
+    expect(rpc).toHaveBeenCalledWith("connector_write_prepare", {
+      p_tool: "crea_ricetta",
+      p_body: recipeArgs(100),
+    });
+    const data = (
+      result.structuredContent as { data: { confirmation: string; preview: { lines: unknown[] } } }
+    ).data;
+    expect(data.confirmation).toBe(big);
+    expect(JSON.parse(text(result)).data.confirmation).toBe(big);
+    expect(data.preview.lines).toHaveLength(100);
+    expect(result.isError).toBeFalsy();
+  });
+
+  it("step 2 calls only commit, with the tool and the confirmation", async () => {
+    rpcImpl = () => ok(recipeView(2));
+    const client = await connect();
+    const result = await client.callTool({
+      name: "crea_ricetta",
+      arguments: { conferma: token(200) },
+    });
+    expect(rpc.mock.calls).toEqual([
+      ["connector_write_commit", { p_tool: "crea_ricetta", p_token: token(200) }],
+    ]);
+    expect((result.structuredContent as { data: { key: string } }).data.key).toBe(KEY);
+  });
+
+  it("without conferma it never calls commit; a mix of fields and conferma calls nothing", async () => {
+    rpcImpl = () => refused("name_taken");
+    let client = await connect();
+    let result = await client.callTool({
+      name: "crea_ingrediente",
+      arguments: { name: "Sale (demo)", baseUnit: "kg" },
+    });
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual(["connector_write_prepare"]);
+    expect(JSON.parse(text(result))).toEqual({
+      error: "name_taken",
+      message: TOOL_MESSAGES.name_taken,
+    });
+    rpc.mockClear();
+    client = await connect();
+    result = await client.callTool({
+      name: "crea_ingrediente",
+      arguments: { name: "Sale (demo)", baseUnit: "kg", conferma: token(200) },
+    });
+    expect(result.isError).toBe(true);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("prezzo_ingrediente takes a price only with the manual basis", async () => {
+    const client = await connect();
+    for (const args of [
+      { ingredientId: ING, basis: "last_price", unitPriceEur: 3 },
+      { ingredientId: ING, basis: "manual" },
+    ]) {
+      const result = await client.callTool({ name: "prezzo_ingrediente", arguments: args });
+      expect(result.isError).toBe(true);
+    }
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("projects strictly: an unknown key in the preview is internal, never passed through", async () => {
+    rpcImpl = () =>
+      ok({
+        preview: { ...recipeView(1), secret: "x" },
+        expiresAt: "2026-12-01T22:10:00+00:00",
+        confirmation: token(200),
+      });
+    const client = await connect();
+    const result = await client.callTool({ name: "crea_ricetta", arguments: recipeArgs(1) });
+    expect(JSON.parse(text(result)).error).toBe("internal");
+  });
+
+  it("sanitises the preview's strings (a hidden tag character in a line name is stripped)", async () => {
+    const view = recipeView(1);
+    view.lines[0]!.name = `Sale${String.fromCodePoint(0xe0061)} (demo)`;
+    rpcImpl = () =>
+      ok({ preview: view, expiresAt: "2026-12-01T22:10:00+00:00", confirmation: token(200) });
+    const client = await connect();
+    const result = await client.callTool({ name: "crea_ricetta", arguments: recipeArgs(1) });
+    expect(
+      (result.structuredContent as { data: { preview: { lines: { name: string }[] } } }).data
+        .preview.lines[0]!.name,
+    ).toBe("Sale (demo)");
+  });
+
+  it("crea_ingrediente step 2: the ingredient as PR A's commit answers it (pgTAP 458), strictly projected", async () => {
+    const answer = {
+      id: ING,
+      name: "Zafferano (demo)",
+      baseUnit: "kg",
+      category: "Spezie",
+      isStock: true,
+      defaultShelfLifeDays: null,
+      allergens: null,
+      basis: "manual",
+      unitCostEur: 120,
+    };
+    rpcImpl = () => ok(answer);
+    let client = await connect();
+    let result = await client.callTool({
+      name: "crea_ingrediente",
+      arguments: { conferma: token(200) },
+    });
+    expect(result.structuredContent).toEqual({ data: answer });
+    rpcImpl = () => ok({ ...answer, secret: "x" });
+    client = await connect();
+    result = await client.callTool({
+      name: "crea_ingrediente",
+      arguments: { conferma: token(200) },
+    });
+    expect(JSON.parse(text(result)).error).toBe("internal");
+  });
+
+  it("prezzo_ingrediente step 2: from no cost to the manual price (pgTAP 458), strictly projected", async () => {
+    const answer = {
+      ingredientId: ING,
+      name: "Burro (demo)",
+      from: { basis: "moving_average", unitCostEur: null },
+      to: { basis: "manual", unitCostEur: 8.5 },
+    };
+    rpcImpl = () => ok(answer);
+    let client = await connect();
+    let result = await client.callTool({
+      name: "prezzo_ingrediente",
+      arguments: { conferma: token(200) },
+    });
+    expect(result.structuredContent).toEqual({ data: answer });
+    rpcImpl = () => ok({ ...answer, to: { ...answer.to, extra: 1 } });
+    client = await connect();
+    result = await client.callTool({
+      name: "prezzo_ingrediente",
+      arguments: { conferma: token(200) },
+    });
+    expect(JSON.parse(text(result)).error).toBe("internal");
+  });
+
+  it("ricette: the list (and an empty one) and one recipe through connector_read, strictly projected", async () => {
+    const list = [{ key: KEY, name: "Risotto (demo)", type: "plate", version: 2, isActive: true }];
+    const { warnings: _w, ...detail } = recipeView(2);
+    for (const [args, answer] of [
+      [{}, list],
+      [{}, []],
+      [{ key: KEY }, detail],
+    ] as const) {
+      rpcImpl = () => ok(answer);
+      const client = await connect();
+      const result = await client.callTool({ name: "ricette", arguments: args });
+      expect(rpc).toHaveBeenLastCalledWith("connector_read", { p_tool: "ricette", p_args: args });
+      expect(result.structuredContent).toEqual({ data: answer });
+    }
+    for (const bad of [[{ ...list[0], extra: 1 }], { ...detail, extra: 1 }]) {
+      rpcImpl = () => ok(bad);
+      const client = await connect();
+      const result = await client.callTool({ name: "ricette", arguments: {} });
+      expect(JSON.parse(text(result)).error).toBe("internal");
+    }
+  });
+
+  it("version_conflict has its own message", async () => {
+    rpcImpl = () => refused("version_conflict");
+    const client = await connect();
+    const result = await client.callTool({
+      name: "nuova_versione_ricetta",
+      arguments: {
+        recipeKey: KEY,
+        baseVersion: 1,
+        name: "Risotto (demo)",
+        lines: [{ ingredientId: ING, qty: 1, unit: "kg" }],
+      },
+    });
+    expect(JSON.parse(text(result))).toEqual({
+      error: "version_conflict",
+      message: TOOL_MESSAGES.version_conflict,
+    });
   });
 });
