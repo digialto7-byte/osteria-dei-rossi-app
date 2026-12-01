@@ -105,6 +105,9 @@ create function pg_temp.clear() returns void language sql as $$ delete from app.
 
 create temp table k (name text primary key, v text) on commit drop;
 grant select, insert, update on k to authenticated;
+-- Ids the bodies need, read here as postgres (a connector token reads no table outside its procedures).
+insert into k values ('spezie', (select jsonb_agg(jsonb_build_object('ingredientId', i.id, 'qty', 25, 'unit', 'g', 'yieldFactor', 0.9) order by i.name)::text
+                                    from public.ingredient i where i.name like 'Spezia %'));
 create function pg_temp.v(p_name text) returns text language sql as $$ select v from k where name = p_name $$;
 grant execute on function pg_temp.v(text) to authenticated;
 
@@ -179,6 +182,7 @@ select is((select string_agg(action || ':' || created_by, ',' order by action) f
   'ingredient.created_by_connector:c7000000-0000-4000-8000-000000000001,ingredient.manual_price_set:c7000000-0000-4000-8000-000000000001',
   'two audit rows: the connector''s and the price procedure''s own');
 select is((select used_at is not null from app.connector_write_pending)::text, 'true', 'the pending row is used');
+insert into k values ('zaf', (select id::text from public.ingredient where name = 'Zafferano (demo)'));
 select pg_temp.clear();
 set local role authenticated;
 select pg_temp.conn('c6000000-0000-4000-8000-000000000001');
@@ -246,7 +250,7 @@ select is((select count(*)::int from public.audit_event where action = 'ingredie
 set local role authenticated;
 select pg_temp.conn('c6000000-0000-4000-8000-000000000002');
 insert into k values ('r.body', jsonb_build_object('type', 'plate', 'name', 'Risotto allo zafferano (demo)', 'salePrice', 14, 'lines', jsonb_build_array(
-  jsonb_build_object('ingredientId', (select id from public.ingredient where name = 'Zafferano (demo)'), 'qty', 2, 'unit', 'g'),
+  jsonb_build_object('ingredientId', pg_temp.v('zaf'), 'qty', 2, 'unit', 'g'),
   jsonb_build_object('ingredientId', '1c000000-0000-4000-8000-000000000001', 'qty', 50, 'unit', 'g')))::text);
 insert into k values ('r', pg_temp.prepare('crea_ricetta', pg_temp.v('r.body')::jsonb)::text);
 select is((select (v::jsonb #>> '{data,preview,name}') || '|' || (v::jsonb #>> '{data,preview,version}') || '|'
@@ -279,7 +283,7 @@ select is(pg_temp.prepare('crea_ricetta', jsonb_build_object('type', 'plate', 'n
 select is(pg_temp.prepare('nuova_versione_ricetta', jsonb_build_object('recipeKey', pg_temp.v('key'), 'baseVersion', 1, 'name', 'Risotto allo zafferano (demo)',
   'lines', jsonb_build_array(jsonb_build_object('recipeKey', pg_temp.v('key'), 'qty', 1, 'unit', 'porz')))) ->> 'ok', 'false', 'a recipe that contains itself is refused');
 insert into k values ('v.body', jsonb_build_object('recipeKey', pg_temp.v('key'), 'baseVersion', 1, 'name', 'Risotto allo zafferano (demo)',
-  'lines', jsonb_build_array(jsonb_build_object('ingredientId', (select id from public.ingredient where name = 'Zafferano (demo)'), 'qty', 2, 'unit', 'g'),
+  'lines', jsonb_build_array(jsonb_build_object('ingredientId', pg_temp.v('zaf'), 'qty', 2, 'unit', 'g'),
                              jsonb_build_object('ingredientId', '1c000000-0000-4000-8000-000000000001', 'qty', 60, 'unit', 'g')))::text);
 insert into k values ('v', pg_temp.prepare('nuova_versione_ricetta', pg_temp.v('v.body')::jsonb)::text);
 select is((select v::jsonb #>> '{data,preview,salePrice}' from k where name = 'v'), '14.00',
@@ -315,8 +319,7 @@ select is(pg_temp.prepare('nuova_versione_ricetta', jsonb_build_object('recipeKe
   'a cycle (A uses B, B uses A) is refused by the procedure''s acyclic check');
 -- The largest recipe end to end: 40 lines, the token stays short.
 insert into k values ('big.body', jsonb_build_object('type', 'sub', 'name', 'Miscela grande (demo)', 'outputQty', 1, 'outputUnit', 'kg', 'lines',
-  (select jsonb_agg(jsonb_build_object('ingredientId', i.id, 'qty', 25, 'unit', 'g', 'yieldFactor', 0.9) order by i.name)
-     from public.ingredient i where i.name like 'Spezia %'))::text);
+pg_temp.v('spezie')::jsonb)::text);
 insert into k values ('big', pg_temp.prepare('crea_ricetta', pg_temp.v('big.body')::jsonb)::text);
 select is((select (v::jsonb ->> 'ok') || '|' || jsonb_array_length(v::jsonb #> '{data,preview,lines}') || '|' || (length(v::jsonb #>> '{data,confirmation}') <= 4096)::text
              from k where name = 'big'), 'true|40|true', 'a 40-line recipe previews all 40 lines with a token of at most 4096 characters');

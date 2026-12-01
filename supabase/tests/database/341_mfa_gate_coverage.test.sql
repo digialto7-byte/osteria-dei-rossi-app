@@ -81,7 +81,7 @@ select is((select string_agg(f.proname || '(' || f.args || ')', ', ' order by f.
 select is((select count(*)::int from exempt_session), 2, 'the session exempt list is exactly two signatures (SP2)');
 select is((select count(*)::int from fn f where f.oid in (select oid from exempt_session) and f.prosrc ~* 'membership_ungated'), 0,
           'neither session function reads app.membership_ungated');
-select is((select count(*)::int from exempt_connector), 5 /* re-pinned on purpose by the MCP connector (PR 3b; was 2) */ /* re-pinned on purpose by the MCP connector (PR 2, step 8; was 1) */, 'the connector exempt list is exactly five signatures (MCP connector, PR 1, PR 2 and PR 3b)');
+select is((select count(*)::int from exempt_connector), 7 /* re-pinned on purpose by the MCP catalogue write tools (was 5): connector_write_prepare and connector_write_commit */ /* re-pinned on purpose by the MCP connector (PR 3b; was 2) */ /* re-pinned on purpose by the MCP connector (PR 2, step 8; was 1) */, 'the connector exempt list is exactly five signatures (MCP connector, PR 1, PR 2 and PR 3b)');
 select is((select count(*)::int from fn f where f.oid in (select oid from exempt_connector) and f.prosrc ~ 'app\.jwt_aal\(\) <> ''aal2''' and f.prosrc !~* 'membership_ungated'), 2 /* re-pinned on purpose by the MCP connector (PR 3b; was 1): connector_eligible_tenants */,
           'connector_grant and connector_eligible_tenants ask aal2 themselves and do not read app.membership_ungated');
 select is((select count(*)::int from fn f where f.oid = 'public.connector_call_begin(text)'::regprocedure and f.prosrc ~ 'app\.connector_grant_live\(\)' and f.prosrc !~* 'membership_ungated'), 1,
