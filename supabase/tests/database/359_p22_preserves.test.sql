@@ -149,6 +149,12 @@ insert into p27_objs values
 insert into p27_objs values
   ('app_table', 'connector_booking_nonce'), ('app_fn', 'connector_booking_mac'), ('app_fn', 'connector_booking_body'), ('app_fn', 'connector_booking_code'),
   ('public_fn', 'connector_booking_prepare'), ('public_fn', 'connector_booking_commit'), ('public_fn', 'connector_eligible_tenants');
+-- re-pinned on purpose by the MCP catalogue write tools (20261208102300_connector_catalogue_write.sql): the pending table, the prepare and commit, and their app helpers.
+insert into p27_objs values
+  ('app_table', 'connector_write_pending'), ('public_fn', 'connector_write_prepare'), ('public_fn', 'connector_write_commit'),
+  ('app_fn', 'connector_write_tools'), ('app_fn', 'connector_hidden_text'), ('app_fn', 'connector_write_body'), ('app_fn', 'create_ingredient'),
+  ('app_fn', 'connector_recipe_view'), ('app_fn', 'connector_ricette'), ('app_fn', 'connector_write_apply'), ('app_fn', 'connector_write_code'),
+  ('app_fn', 'connector_write_context');
 insert into p27_objs values
   ('app_fn', 'invoice_xml_guard'),
   ('public_fn', 'invoice_xml_precheck'), ('public_fn', 'import_xml_invoices'), ('public_fn', 'review_replace_with_xml'),

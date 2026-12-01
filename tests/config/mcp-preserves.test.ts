@@ -155,6 +155,35 @@ const STEPS: Step[] = [
     triggers: [],
     deletesFrom: ["app.connector_booking_nonce"],
   },
+  {
+    // Step 14 (plan §14, lead OK 2026-12-01): the catalogue write tools. Prepare and commit run the existing procedures under connector_read's per-call
+    // context, the pending table keeps the prepared bodies (short tokens), app.create_ingredient is POST /api/ingredients as one procedure, and the
+    // dispatch gains the read ricette. Both purge their own old rows (as the booking commit); the context helper purges old context rows (as connector_read).
+    file: "20261208102300_connector_catalogue_write.sql",
+    tables: ["app.connector_write_pending"],
+    functions: [
+      "app.connector_write_tools",
+      "app.connector_tools",
+      "app.connector_write_paths",
+      "app.connector_hidden_text",
+      "app.connector_write_body",
+      "app.create_ingredient",
+      "app.connector_recipe_view",
+      "app.connector_ricette",
+      "app.connector_dispatch",
+      "app.connector_write_apply",
+      "app.connector_write_code",
+      "app.connector_write_context",
+      "public.connector_write_prepare",
+      "public.connector_write_commit",
+    ],
+    triggers: [],
+    deletesFrom: [
+      "app.connector_context",
+      "app.connector_write_pending",
+      "app.connector_write_pending",
+    ],
+  },
 ];
 
 const FORBIDDEN_DEFINITIONS = [
@@ -304,7 +333,7 @@ describe("MCP connector migrations", () => {
 describe("MCP connector: pgTAP 327's exclusion list", () => {
   const text327 = readFileSync(join(PGTAP_DIR, "327_p20b_preserves.test.sql"), "utf8");
   const mcpFiles: PgtapFile[] = readdirSync(PGTAP_DIR)
-    .filter((f) => /^4(4[89]|5[0-6])_mcp_.*\.test\.sql$/.test(f))
+    .filter((f) => /^4(4[89]|5[0-8])_mcp_.*\.test\.sql$/.test(f))
     .map((file) => ({ file, text: readFileSync(join(PGTAP_DIR, file), "utf8") }));
   const publicFunctions = STEPS.flatMap((step) => step.functions)
     .filter((fn) => fn.startsWith("public."))
@@ -321,6 +350,7 @@ describe("MCP connector: pgTAP 327's exclusion list", () => {
       "454_mcp_connector_read.test.sql",
       "455_mcp_refusals.test.sql",
       "456_mcp_booking.test.sql",
+      "458_mcp_catalogue_write.test.sql",
     ]);
     expect(publicFunctions.length).toBeGreaterThan(0);
   });

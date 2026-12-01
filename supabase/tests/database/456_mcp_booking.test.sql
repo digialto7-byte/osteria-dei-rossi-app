@@ -102,7 +102,8 @@ select is((select count(*)::int from unnest(array['app.connector_booking_mac(uui
 select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r
             where has_table_privilege(r, 'app.connector_booking_nonce', 'select, insert, update, delete')), 0, 'no API role may touch the nonce table');
 select is(app.connector_write_paths(),
-  array['POST /rpc/connector_call_begin', 'POST /rpc/connector_read', 'POST /rpc/connector_booking_prepare', 'POST /rpc/connector_booking_commit'],
+  array['POST /rpc/connector_call_begin', 'POST /rpc/connector_read', 'POST /rpc/connector_booking_prepare', 'POST /rpc/connector_booking_commit',
+        'POST /rpc/connector_write_prepare', 'POST /rpc/connector_write_commit'] /* re-pinned on purpose by the MCP catalogue write tools: the catalogue prepare and commit */,
   'the writable connector paths: the call log, the reads and prepare (each read-only after the log row), and the one booking write');
 select is((select count(*)::int from vault.secrets where name = 'connector_booking_key'), 1, 'the HMAC key is one Vault secret');
 select is((select length(decrypted_secret) from vault.decrypted_secrets where name = 'connector_booking_key'), 64, 'of 32 random bytes in hex');
