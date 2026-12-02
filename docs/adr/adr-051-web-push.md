@@ -19,7 +19,7 @@
 2. **The payload is minimal:** `{v, type, venue, url}`, where `url` is `/prenotazioni?data=YYYY-MM-DD`. No guest name, phone, party size, time,
    notes or cost. It is encrypted end to end (RFC 8291 aes128gcm), so a push service sees only the ciphertext, its size and the time. The
    notification text is built by the service worker from the type and the venue.
-3. **A database outbox, in the reservation's transaction.** An AFTER INSERT trigger on `public.reservation` writes `push_outbox` and one
+3. **A database outbox, in the reservation's transaction.** An AFTER INSERT trigger on the booking's first event (`public.reservation_event`, kind `requested` or `created_by_staff`, whose `created_by` names the creator) writes `push_outbox` and one
    `push_delivery` per subscription. A booking that rolls back (the connector's prepare dry run) leaves nothing. A minute pg_cron job
    (`web-push`) calls `/api/cron/push` only when a delivery is due. Retries are bounded (1, 5 and 15 minutes, 4 attempts). A 404 or 410 from the
    push service deletes the subscription. Outbox rows older than 7 days are deleted by the next claim (so only while pushes still flow; idle rows wait for it).

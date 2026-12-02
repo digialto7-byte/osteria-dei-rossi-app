@@ -118,8 +118,8 @@ select is((select schedule || ' ' || command from cron.job where jobname = 'web-
 select is(array['push_delivery', 'push_outbox'] <@ app.demo_purge_tables() and not 'push_subscription' = any (app.demo_purge_tables()), true,
   'the outbox and the deliveries are purged; the subscriptions are not (a device setting)');
 select lives_ok($$ insert into app.job_run (job, started_at, finished_at, ok, items) values ('web-push', now(), now(), true, 1) $$, 'job_run accepts the job web-push');
-select is((select tgname::text from pg_trigger where tgrelid = 'public.reservation'::regclass and tgfoid = 'app.push_enqueue_reservation()'::regprocedure),
-  'reservation_push_enqueue', 'the trigger on public.reservation');
+select is((select tgname::text from pg_trigger where tgrelid = 'public.reservation_event'::regclass and tgfoid = 'app.push_enqueue_reservation()'::regprocedure),
+  'reservation_event_push_enqueue', 'the trigger on public.reservation_event (the booking''s first event names its creator)');
 
 -- 2. The endpoint allowlist -----------------------------------------------------------------------------------------------------------------------------------------
 select is(app.push_endpoint_ok('https://fcm.googleapis.com/fcm/send/fake-0001'), true, 'FCM');
@@ -308,7 +308,7 @@ select is(pg_temp.out(format('select app.push_finish_at(%L, %L, null, %L)::text'
 select is((select count(*)::int from public.push_subscription where endpoint = 'https://web.push.apple.com/QFakeAdminA'), 0, 'the subscription is deleted');
 select is((select count(*)::int from public.push_delivery d where d.subscription_id not in (select id from public.push_subscription)), 0, 'with its deliveries');
 -- A person no longer owner or admin: skipped at the claim.
-update public.app_user set is_active = false where id = 'c7000000-0000-4000-8000-000000000001';
+update public.app_user set is_active = false, deactivated_at = now() where id = 'c7000000-0000-4000-8000-000000000001';
 insert into public.push_outbox (tenant_id, id, kind, business_date) values
   ('11111111-1111-4111-8111-111111111111', 'ca000000-0000-4000-8000-0000000000bb', 'reservation.new', '1998-11-20');
 insert into public.push_delivery (tenant_id, outbox_id, subscription_id, next_attempt_at)

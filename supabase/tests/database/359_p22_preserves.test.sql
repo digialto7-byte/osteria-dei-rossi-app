@@ -157,7 +157,7 @@ insert into p27_objs values
   ('app_fn', 'connector_write_context');
 -- re-pinned on purpose by web push (20261209100000_web_push.sql, ADR-051): the three tables, the trigger on reservation, the four public functions and their app helpers.
 insert into p27_objs values
-  ('table', 'push_subscription'), ('table', 'push_outbox'), ('table', 'push_delivery'), ('trigger', 'reservation.reservation_push_enqueue'),
+  ('table', 'push_subscription'), ('table', 'push_outbox'), ('table', 'push_delivery'), ('trigger', 'reservation_event.reservation_event_push_enqueue'),
   ('public_fn', 'push_subscribe'), ('public_fn', 'push_unsubscribe'), ('public_fn', 'push_claim'), ('public_fn', 'push_finish'),
   ('app_fn', 'push_endpoint_ok'), ('app_fn', 'push_max_subscriptions'), ('app_fn', 'push_enqueue_reservation'), ('app_fn', 'push_due'),
   ('app_fn', 'push_claim_at'), ('app_fn', 'push_finish_at');

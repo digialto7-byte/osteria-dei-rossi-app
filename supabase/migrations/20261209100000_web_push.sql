@@ -6,9 +6,10 @@
 --                                and the foreign key to the user cascades, so a purge that deletes a demo user also deletes that user's rows.
 --   public.push_outbox           one row per event (a new reservation): kind, business date, the person who created it (never notified). Nothing personal.
 --   public.push_delivery         one row per outbox row and subscription (unique pair: a send is idempotent). queued | sending | sent | failed | skipped.
---   app.push_enqueue_reservation the AFTER INSERT trigger on public.reservation: an online request ('reservation.request') or a staff / Claude booking
---                                ('reservation.new'); deliveries for every subscription of an active owner or admin of the venue but the creator
---                                (app.app_user_id(): null on the public path, the member of the grant for Claude). A booking that rolls back (the connector's
+--   app.push_enqueue_reservation the AFTER INSERT trigger on public.reservation_event (the booking's first event): an online request ('requested' ->
+--                                'reservation.request') or a staff / Claude booking ('created_by_staff' -> 'reservation.new'); deliveries for every
+--                                subscription of an active owner or admin of the venue but the creator (the event's created_by: null on the public path,
+--                                the member of the grant for Claude). A booking that rolls back (the connector's
 --                                prepare dry run) rolls its rows back with it.
 --   app.push_due / app.push_claim_at / app.push_finish_at   as reservation_mail_*: SKIP LOCKED, a lease of 120 s, retries after 1, 5 and 15 minutes, at
 --                                most 4 attempts. The claim checks the role again (a person no longer owner or admin is skipped) and deletes outbox rows
@@ -241,24 +242,31 @@ end
 $$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- The trigger: one outbox row and its deliveries, in the reservation's own transaction.
+-- The trigger: one outbox row and its deliveries, in the reservation's own transaction. It fires on the reservation's first event, which every create path
+-- writes right after the reservation: 'requested' (the public request, no person) or 'created_by_staff' (staff, and Claude as the member of the grant). The
+-- event's created_by is the person who made the booking, so they are never told; reading it from the event rather than the session works the same on every path.
 create function app.push_enqueue_reservation() returns trigger
   language plpgsql
   security definer
   set search_path = ''
 as $$
 declare
-  v_exclude uuid := app.app_user_id();
+  v_exclude uuid := new.created_by;
+  v_date date;
   v_outbox uuid;
 begin
+  if new.kind not in ('requested', 'created_by_staff') then
+    return null;
+  end if;
   if not exists (
        select 1 from public.push_subscription s
          join public.app_user u on u.tenant_id = s.tenant_id and u.id = s.app_user_id
         where s.tenant_id = new.tenant_id and u.is_active and u.role in ('owner', 'admin') and s.app_user_id is distinct from v_exclude) then
     return null;
   end if;
+  select r.business_date into v_date from public.reservation r where r.tenant_id = new.tenant_id and r.id = new.reservation_id;
   insert into public.push_outbox (tenant_id, kind, business_date, exclude_user)
-    values (new.tenant_id, case when new.source = 'online' then 'reservation.request' else 'reservation.new' end, new.business_date, v_exclude)
+    values (new.tenant_id, case when new.kind = 'requested' then 'reservation.request' else 'reservation.new' end, v_date, v_exclude)
     returning id into v_outbox;
   insert into public.push_delivery (tenant_id, outbox_id, subscription_id)
     select s.tenant_id, v_outbox, s.id
@@ -268,8 +276,8 @@ begin
   return null;
 end
 $$;
-create trigger reservation_push_enqueue
-  after insert on public.reservation
+create trigger reservation_event_push_enqueue
+  after insert on public.reservation_event
   for each row execute function app.push_enqueue_reservation();
 
 -- ---------------------------------------------------------------------------------------------------------------------

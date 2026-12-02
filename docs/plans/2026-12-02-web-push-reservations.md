@@ -123,3 +123,5 @@ ADR: `docs/adr/adr-051-web-push.md` (PR A), which reverses part of ADR-006 (in-a
   - A browser moving to another person keeps the 10-per-person cap and drops its queued deliveries; two first subscribes at once end as one row (`on conflict`).
   - Push-service answers: 2xx sent; 404/410 gone; 401, 403, 408, 429 and 5xx retried; any other answer (a redirect, 400, 413) rejected for good.
   - The cron stops starting new rounds of sends after 40 s, so a run always finishes inside its 60 s.
+  - The trigger sits on the booking's first event (`reservation_event`, kind `requested` or `created_by_staff`), not on `reservation`: the event's
+    `created_by` names the creator on every path (null for the public request, the grant's member for Claude), where the session context did not.
