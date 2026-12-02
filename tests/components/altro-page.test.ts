@@ -67,7 +67,7 @@ describe("AltroPage", () => {
       ]);
       expect(container.querySelectorAll("section")).toHaveLength(3);
       expect(hrefs(container)).toEqual(flatOverflow(r));
-      expect(hrefs(container)).toHaveLength(14);
+      expect(hrefs(container)).toHaveLength(16); // Re-pinned on purpose by web push PR B (was 14): «Notifiche» and «Costi fissi»
       // The Claude connection is the first link of Altro, one tap from the bar.
       expect(hrefs(container)[0]).toBe("/impostazioni/claude");
     },

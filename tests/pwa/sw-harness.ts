@@ -86,6 +86,14 @@ export interface Worker {
   /** Dispatches a fetch event; `handled` is false when the worker did not call respondWith. */
   fetch(request: Request): Promise<{ handled: boolean; response?: Response; error?: unknown }>;
   message(data: unknown): Promise<void>;
+  /** Web push (ADR-051). */
+  showNotification: ReturnType<typeof vi.fn>;
+  windows: { url: string; focus: ReturnType<typeof vi.fn>; navigate: ReturnType<typeof vi.fn> }[];
+  openWindow: ReturnType<typeof vi.fn>;
+  /** Dispatches a push event; `undefined` is a push with no data. */
+  push(payload?: unknown): Promise<void>;
+  /** Dispatches a notificationclick event with the notification's data; returns its close spy. */
+  click(data: unknown): Promise<ReturnType<typeof vi.fn>>;
 }
 
 /** The reply a fetch handler of the fake network gives for a page. */
@@ -113,6 +121,14 @@ export function loadWorker(version: string, caches: FakeCaches = new FakeCaches(
     }) as FetchScript,
   };
   const clientsClaim = vi.fn(async () => undefined);
+  // Web push (ADR-051): the notifications shown, the open windows and the windows opened.
+  const showNotification = vi.fn(async () => undefined);
+  const windows: {
+    url: string;
+    focus: ReturnType<typeof vi.fn>;
+    navigate: ReturnType<typeof vi.fn>;
+  }[] = [];
+  const openWindow = vi.fn(async () => null);
   const sandbox: Record<string, unknown> = {
     caches,
     Request,
@@ -145,7 +161,8 @@ export function loadWorker(version: string, caches: FakeCaches = new FakeCaches(
       fetches.push(request);
       return network.handler(request);
     },
-    clients: { claim: clientsClaim },
+    clients: { claim: clientsClaim, matchAll: async () => windows, openWindow },
+    registration: { showNotification },
     addEventListener: (type: string, listener: (event: unknown) => void) => {
       listeners.set(type, listener);
     },
@@ -170,6 +187,34 @@ export function loadWorker(version: string, caches: FakeCaches = new FakeCaches(
     install: () => waitable("install"),
     activate: () => waitable("activate"),
     message: (data) => waitable("message", data),
+    showNotification,
+    windows,
+    openWindow,
+    async push(payload: unknown) {
+      const listener = listeners.get("push");
+      if (!listener) throw new Error("the worker has no push listener");
+      const waits: Promise<unknown>[] = [];
+      const data =
+        payload === undefined
+          ? null
+          : {
+              json: () => (typeof payload === "string" ? JSON.parse(payload) : payload),
+            };
+      listener({ data, waitUntil: (p: Promise<unknown>) => waits.push(p) });
+      await Promise.all(waits);
+    },
+    async click(data: unknown) {
+      const listener = listeners.get("notificationclick");
+      if (!listener) throw new Error("the worker has no notificationclick listener");
+      const waits: Promise<unknown>[] = [];
+      const close = vi.fn();
+      listener({
+        notification: { data, close },
+        waitUntil: (p: Promise<unknown>) => waits.push(p),
+      });
+      await Promise.all(waits);
+      return close;
+    },
     async fetch(request) {
       const listener = listeners.get("fetch");
       if (!listener) throw new Error("the worker has no fetch listener");

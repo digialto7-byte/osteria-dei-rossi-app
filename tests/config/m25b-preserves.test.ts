@@ -35,6 +35,7 @@ const PAGES = [
   "(owner)/fatture/qualita",
   "(owner)/impostazioni/claude", // MCP connector PR 1 (plan §6): Impostazioni › Collegamento a Claude, added on purpose (no nav entry: ADR-030's six sections)
   "(owner)/impostazioni/dati-di-prova",
+  "(owner)/impostazioni/notifiche", // Re-pinned on purpose by web push PR B: Impostazioni › Notifiche (ADR-051)
   "(owner)/magazzino",
   "(owner)/magazzino/[ingredientId]",
   "(owner)/magazzino/conteggi",
@@ -310,7 +311,7 @@ const BASE_ONLY_AFTER = [
 
 describe("URLs stay put (ADR-030)", () => {
   it("lists 61 pages", () => {
-    expect(PAGES).toHaveLength(63); // re-pinned on purpose by the MCP connector (PR 1; was 62): /impostazioni/claude. Re-pinned on purpose by SP2 (step S10; was 61)
+    expect(PAGES).toHaveLength(64); // Re-pinned on purpose by web push PR B (was 63): /impostazioni/notifiche.  re-pinned on purpose by the MCP connector (PR 1; was 62): /impostazioni/claude. Re-pinned on purpose by SP2 (step S10; was 61)
   });
 
   for (const route of PAGES) {
