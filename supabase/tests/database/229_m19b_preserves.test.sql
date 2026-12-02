@@ -104,6 +104,7 @@ select is((select md5(string_agg(proname::text, ',' order by proname::text colla
               'connector_booking_commit' /* MCP connector step 10c: re-pinned on purpose by the MCP connector (PR 3b; was: not left out, new in 20261208102000_connector_booking.sql) */,
               'connector_eligible_tenants' /* MCP connector step 10c: re-pinned on purpose by the MCP connector (PR 3b; was: not left out, new in 20261208102000_connector_booking.sql) */,
               'connector_write_prepare', 'connector_write_commit' /* MCP connector step 14: re-pinned on purpose by the MCP connector (catalogue write tools, step 14; was: not left out, new in 20261208102300_connector_catalogue_write.sql) */,
+              'reservation_board' /* Prenotazioni board: re-pinned on purpose by the reservations board (was: not left out, new in 20261208102400_reservation_board.sql) */,
               'set_ingredient_manual_price' /* re-pinned on purpose by the manual ingredient price (was: not left out, new in 20261208102200_manual_ingredient_price.sql) */,
               'platform_mfa_enrol_check' /* SP3 step 9: re-pinned on purpose by SP3 (step 9; was: not left out, new in 20261208100550_platform_mfa_enrol_check.sql) */)), -- re-pinned on purpose by SP1 (step 7: tenant_settings and set_tenant_settings are left out too)
           '88008d44fe26ffc8ca1de35dc7a1a74e',

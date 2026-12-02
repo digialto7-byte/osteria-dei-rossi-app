@@ -85,6 +85,13 @@ const bookingShape = {
   groups: z.array(tableGroup),
 };
 
+// The room's tables and groups for the board view (waiter included): names, positions and membership, nothing else.
+export const reservationBoardOutput = z.strictObject({
+  tables: z.array(z.strictObject({ id: z.uuid(), name: z.string(), position: z.number().int() })),
+  groups: z.array(z.strictObject({ id: z.uuid(), name: z.string(), tableIds: z.array(z.uuid()) })),
+});
+export type ReservationBoard = z.infer<typeof reservationBoardOutput>;
+
 export const tableBookingOutput = z.strictObject(bookingShape);
 export const setTableBookingOutput = z.strictObject({ ...bookingShape, changed: z.boolean() });
 export const createTableGroupOutput = z.strictObject({ group: tableGroup });

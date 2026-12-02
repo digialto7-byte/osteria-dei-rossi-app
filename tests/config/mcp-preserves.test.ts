@@ -203,6 +203,8 @@ const FORBIDDEN_DEFINITIONS = [
 const NOT_MCP = [
   "20261208102100_cost_basis_manual_enum.sql",
   "20261208102200_manual_ingredient_price.sql",
+  // Re-pinned on purpose by the reservations board: a waiter-readable table list, not a connector step.
+  "20261208102400_reservation_board.sql",
 ];
 
 /** The connector's migration files, sorted. */

@@ -155,6 +155,8 @@ insert into p27_objs values
   ('app_fn', 'connector_write_tools'), ('app_fn', 'connector_hidden_text'), ('app_fn', 'connector_write_body'), ('app_fn', 'create_ingredient'),
   ('app_fn', 'connector_recipe_view'), ('app_fn', 'connector_ricette'), ('app_fn', 'connector_write_apply'), ('app_fn', 'connector_write_code'),
   ('app_fn', 'connector_write_context');
+-- re-pinned on purpose by the reservations board (20261208102400_reservation_board.sql): the waiter-readable table list of the board view.
+insert into p27_objs values ('public_fn', 'reservation_board');
 insert into p27_objs values
   ('app_fn', 'invoice_xml_guard'),
   ('public_fn', 'invoice_xml_precheck'), ('public_fn', 'import_xml_invoices'), ('public_fn', 'review_replace_with_xml'),
