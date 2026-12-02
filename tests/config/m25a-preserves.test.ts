@@ -67,7 +67,8 @@ const MIGRATIONS = join(ROOT, "supabase/migrations");
 // MCP connector PR 3b (20261208102000_connector_booking.sql), re-pinned on purpose by the MCP connector (PR 3b; was 20261208101900_connector_refusals.sql): the booking tool and the consent venue list.
 // Manual ingredient price (20261208102100, 20261208102200), re-pinned on purpose by the manual ingredient price (was 20261208102000_connector_booking.sql).
 // MCP catalogue write tools (20261208102300), re-pinned on purpose by the MCP catalogue write tools (was 20261208102200_manual_ingredient_price.sql).
-const LAST_MIGRATION = "20261208102300_connector_catalogue_write.sql";
+// Invoice fixed costs (20261208102400), re-pinned on purpose by invoice fixed costs (was 20261208102300_connector_catalogue_write.sql).
+const LAST_MIGRATION = "20261208102400_invoice_fixed_cost.sql";
 /** md5 of src/lib/nav/nav-model.ts at main 0f1df68, then M25b's navigation model (changed on purpose, plan §3.9 step 18), then the reservations' Prenotazioni link in Sala (A13, on purpose). P2-1 B5 adds the /doppia-verifica entry in Registro (owner and admin), on purpose. P2-2 adds /tracciabilita, last in Cucina for owner, admin and chef, on purpose. */
 // Re-pinned on purpose by home-menu cleanup (was 2c9f55e8cd55ef3f1cc5a2a46c1795ff): the seventh nav group "impostazioni" (Claude connection, table settings), inside Altro.
 const NAV_MODEL_MD5 = "37c832241491ce83ecdf2b164a0b6117";

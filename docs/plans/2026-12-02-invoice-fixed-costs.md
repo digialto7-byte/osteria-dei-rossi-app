@@ -34,9 +34,7 @@ twice (food cost via receipts and fixed cost via the link). Open question Q1.
 
 ## 3. Who links, audit, unlinking
 
-- **Owner only.** Fixed costs are owner-only since 2026-10-23 (`app.require_fixed_cost_reader`, a
-  labour total can reveal a salary). A «Personale» link is a fixed-cost write, so the admin gets
-  neither the picker nor the read. The lead's brief said owner/admin: Q2.
+- **Owner and admin** (founder 2026-12-02, Q2 in §8).
 - Only **approved** invoices can be linked (`invoice_not_approved` otherwise); the amount is final then.
 - **Append-only ledger**, newest row per invoice wins (same pattern as `fixed_cost_period`):
   unlinking = a new row with `category = null`. The ledger is the audit (who, when, what); no
@@ -97,9 +95,18 @@ RLS 0 rows for admin on the table; no anon grants), one happy path link → mont
 path per route, the Costi split view. Playwright: one path, owner links an approved utility invoice
 and sees it «da fatture» on Costi.
 
-## 8. PR split
+## 8. PR split and decisions
 
-One PR. Open questions:
-- Q1: refuse mixed invoices (recommended) or count only their non-stock lines?
-- Q2: owner-only linking (recommended, consistent with 2026-10-23) or admin too?
-- Q3: credits on a linked invoice ignored in the MVP (net_total as invoiced)?
+One PR. Lead's answers (founder decisions 2026-12-02):
+- Q1: mixed invoices are refused (`invoice_has_stock_lines`). Unlinking is always allowed.
+- Q2: **owner and admin** read fixed costs and link invoices. This widens the owner-only rule of
+  2026-10-23: `app.require_fixed_cost_reader` (so `enter_fixed_costs` and `fixed_cost_status`), the
+  `fixed_cost_period` RLS policy, `GET/POST /api/fixed-costs`, the `/costi` fixed-cost card and
+  `/costi/impostazioni`. Chef and waiter stay refused. The tests that asserted owner-only were
+  re-pinned on purpose with a note. Not widened (out of scope): the plate rows' fixed-cost fields,
+  the dashboard tile, the reports and exports, and the MCP reads.
+- Q3: credit notes. The invoice data has no credit-note type (`document_type` is TD01, TD24 or
+  TD25) and `net_total` is never negative, so credits are not counted in the MVP.
+
+As built: the month split is its own read, `GET /api/fixed-costs/months` (last 12 months in the
+venue's zone), instead of a new field on `GET /api/fixed-costs`; the settings page is unchanged.

@@ -36,6 +36,8 @@ export interface SeedLine {
   /** The supplier's lot code and printed expiry (YYYY-MM-DD); the approval copies them onto the lot (M12). */
   lotCode?: string;
   expiry?: string;
+  /** A non-stock line booked to this cost centre (a utility bill, rent): `is_stock` false. */
+  costCentreId?: string;
 }
 
 export interface SeedOptions {
@@ -196,6 +198,8 @@ export async function seedInvoice(
         expiry: line.expiry ?? null,
         mapping_source: line.mappedTo ? "manual" : null,
         corrected_fields: line.corrected ?? [],
+        is_stock: line.costCentreId === undefined,
+        cost_centre_id: line.costCentreId ?? null,
       })),
     );
     expect(inserted.error).toBeNull();

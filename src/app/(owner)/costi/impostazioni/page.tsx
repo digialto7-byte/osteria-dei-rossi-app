@@ -23,8 +23,8 @@ import { FixedCostForm } from "./fixed-cost-form";
 const FORBIDDEN = 403;
 
 /**
- * The cost rules (owner and admin) and the monthly fixed costs (owner only: the API answers 403 to
- * everyone else, and then the form is not shown at all).
+ * The cost rules and the monthly fixed costs (owner and admin since the founder decision of
+ * 2026-12-02: the API answers 403 to everyone else, and then the form is not shown at all).
  */
 export default function CostSettingsPage() {
   const [rules, setRules] = useState<RulesFormState | null>(null);
@@ -42,7 +42,7 @@ export default function CostSettingsPage() {
 
   const loadPeriods = useCallback(async () => {
     const result = await apiJson<{ periods: FixedCostPeriod[] }>("/api/fixed-costs");
-    // 403 is the answer for everyone but the owner: the fixed-cost form is simply not theirs. Any
+    // 403 is the answer for everyone but the owner and the admin: the fixed-cost form is simply not theirs. Any
     // other failure is shown, not hidden.
     const view = fixedCostsView(result);
     if (view.kind === "form") {

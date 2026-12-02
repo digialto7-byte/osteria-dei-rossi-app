@@ -198,7 +198,8 @@ select is((select c.status from public.plate_costs() c where c.recipe_key = pg_t
 select pg_temp.act_as('f0000000-0000-4000-8000-00000000000f', '11111111-1111-4111-8111-111111111111', 'admin');
 select is((select c.gp_pct::text || ' ' || coalesce(c.fixed_cost_eur::text, 'null') from public.plate_costs() c where c.recipe_key = pg_temp.k(4)),
   '81.1472 null', 'admin: 4 decimals, fixed cost still null');
-select is(left(pg_temp.err('select * from public.fixed_cost_status()'), 5), '42501', 'admin: fixed_cost_status still refused');
+-- re-pinned on purpose: founder decision of December 2026, owner and admin read and enter fixed costs (invoice fixed costs)
+select is(left(pg_temp.err('select * from public.fixed_cost_status()'), 5), 'ok', 'admin: fixed_cost_status works (founder decision of December 2026)');
 
 select pg_temp.act_as('c0000000-0000-4000-8000-00000000000c', '11111111-1111-4111-8111-111111111111', 'chef');
 select is(pg_temp.margin(4), '18.8528 81.1472 ok', 'chef: plate_margins_pct to 4 decimals');

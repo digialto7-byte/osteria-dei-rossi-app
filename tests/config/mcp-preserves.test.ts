@@ -203,6 +203,8 @@ const FORBIDDEN_DEFINITIONS = [
 const NOT_MCP = [
   "20261208102100_cost_basis_manual_enum.sql",
   "20261208102200_manual_ingredient_price.sql",
+  // re-pinned on purpose by invoice fixed costs (2026-12-02): not a connector step
+  "20261208102400_invoice_fixed_cost.sql",
 ];
 
 /** The connector's migration files, sorted. */

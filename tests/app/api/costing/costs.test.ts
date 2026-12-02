@@ -369,7 +369,8 @@ describe("GET /api/costs/plates", () => {
     expect(body.plates[1].foodCostEur).toBeNull();
   });
 
-  it("the admin never triggers fixed_cost_status: fixedCost is null and the fixed fields are null", async () => {
+  // Re-pinned on purpose: founder 2026-12-02, the admin reads the fixed cost status (the plate fields stay null).
+  it("the admin gets the fixed cost status; the plate's fixed fields stay null", async () => {
     as("admin", {
       plate_costs: [
         ok([
@@ -385,8 +386,8 @@ describe("GET /api/costs/plates", () => {
       ],
     });
     const body = await (await get(platesRoute, "/costs/plates")).json();
-    expect(client.rpc).not.toHaveBeenCalledWith("fixed_cost_status", expect.anything());
-    expect(body.fixedCost).toBeNull();
+    expect(client.rpc).toHaveBeenCalledWith("fixed_cost_status", { p_date: null });
+    expect(body.fixedCost).not.toBeNull();
     expect(body.at).toBeNull();
     expect(body.plates[0]).toMatchObject({
       fixedCostEur: null,

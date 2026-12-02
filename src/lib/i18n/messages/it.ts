@@ -1432,6 +1432,10 @@ export const it = {
   "costError.price_invalid":
     "Il prezzo deve essere maggiore di zero, al massimo 100.000 €, con al massimo 4 decimali.", // (da approvare)
   "costError.manual_price_missing": "Prima scrivi un prezzo manuale per questo ingrediente.", // (da approvare)
+  "costError.invoice_not_approved": "Approva la fattura prima di collegarla a un costo fisso.", // (da approvare)
+  "costError.invoice_has_stock_lines":
+    "La fattura ha righe di magazzino: non può essere un costo fisso.", // (da approvare)
+  "costError.invoice_net_missing": "Alla fattura mancano la data o l'imponibile.", // (da approvare)
   "costError.unavailable": "La ripartizione del costo non è disponibile. Riprova tra poco.",
   "breakdown.title": "Ripartizione del costo",
   "breakdown.lineOwner": "{pct} del piatto · {eur}",
@@ -1601,6 +1605,27 @@ export const it = {
   "costs.date.label": "Al giorno",
   "costs.date.hint": "Costo teorico, con i dati registrati oggi.",
   "costs.empty": "Nessun piatto attivo.",
+  "fixedCost.category.rent": "Affitto", // (da approvare)
+  "fixedCost.category.utilities": "Utenze", // (da approvare)
+  "fixedCost.category.labour": "Personale", // (da approvare)
+  "fixedCost.category.maintenance": "Manutenzione", // (da approvare)
+  "fixedCost.category.consulting": "Consulenze", // (da approvare)
+  "fixedCost.category.other": "Altro", // (da approvare)
+  "fixedCost.invoice.title": "Costo fisso", // (da approvare)
+  "fixedCost.invoice.label": "Costo fisso", // (da approvare)
+  "fixedCost.invoice.none": "Nessuno", // (da approvare)
+  "fixedCost.invoice.save": "Salva", // (da approvare)
+  "fixedCost.invoice.saved": "Salvato.", // (da approvare)
+  "fixedCost.invoice.month": "Mese", // (da approvare)
+  "fixedCost.invoice.net": "Imponibile", // (da approvare)
+  "fixedCost.invoice.blocked.invoice_has_stock_lines":
+    "La fattura ha righe di magazzino: non può essere un costo fisso.", // (da approvare)
+  "fixedCost.invoice.blocked.invoice_net_missing": "Alla fattura mancano la data o l'imponibile.", // (da approvare)
+  "fixedCost.month.title": "Costi fissi di questo mese", // (da approvare)
+  "fixedCost.month.fromInvoices": "da fatture", // (da approvare)
+  "fixedCost.month.typed": "inserito a mano", // (da approvare)
+  "fixedCost.month.total": "Totale", // (da approvare)
+  "fixedCost.month.empty": "Nessun costo fisso questo mese.", // (da approvare)
   "costs.fixed.title": "Costi fissi",
   "costs.fixed.month": "Costi fissi del mese",
   "costs.fixed.sold": "Piatti venduti negli ultimi 30 giorni",

@@ -238,6 +238,9 @@ begin
     -- costs, duplicates, alerts, audit, refusals
     insert into public.fixed_cost_period (id, tenant_id, month, rent, labour, utilities, created_by)
       values (pg_temp.id(p_tag, 'fc' || k), p_tenant, case i when 1 then date '1998-09-01' else date '1998-10-01' end, 100, 200, 50, v_owner);
+    -- invoice fixed costs (December 2026, on purpose): a link of the invoice; the reset clears it before the invoice
+    insert into public.invoice_fixed_cost_link (id, tenant_id, invoice_id, category, created_by)
+      values (pg_temp.id(p_tag, 'ifc' || k), p_tenant, pg_temp.id(p_tag, 'inv' || k), 'utilities', v_owner);
     insert into public.ingredient_cost_basis (id, tenant_id, ingredient_id, basis, valid_from, created_by)
       values (pg_temp.id(p_tag, 'icb' || k), p_tenant, pg_temp.id(p_tag, 'ing' || k), 'moving_average', '1998-10-01', v_owner);
     insert into public.alert (id, tenant_id, kind, entity_type, entity_id, business_date, severity, audience_roles, cost_bearing, payload)

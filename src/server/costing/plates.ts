@@ -67,9 +67,9 @@ export interface PlatesResponse {
 }
 
 /**
- * Every active plate with its costs on `at` (null = now). Fixed costs are owner only (founder
- * 2026-10-23): for the admin the fixed cost status is never requested and the database already
- * nulls the fixed-cost fields of each plate.
+ * Every active plate with its costs on `at` (null = now). The fixed cost status goes to the owner and
+ * the admin (founder 2026-12-02); the fixed-cost fields of each plate stay owner only (the database
+ * nulls them for the admin).
  */
 export async function getPlateCosts(
   supabase: SupabaseClient,
@@ -79,7 +79,7 @@ export async function getPlateCosts(
   const rows =
     unwrapCost<PlateCostRow[] | null>(await supabase.rpc("plate_costs", { p_date: at })) ?? [];
   const fixedCost =
-    session.role === "owner"
+    session.role === "owner" || session.role === "admin"
       ? unwrapCost<FixedCostStatus>(await supabase.rpc("fixed_cost_status", { p_date: at }))
       : null;
   const missing = await nameLookup(
