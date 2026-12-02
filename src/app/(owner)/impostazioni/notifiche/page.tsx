@@ -18,19 +18,26 @@ type State = { support: PushSupport | "loading"; subscribed: boolean };
 async function readState(): Promise<State> {
   const support = pushSupport(readPushEnv());
   if (support !== "ready") return { support, subscribed: false };
-  const subscription = await currentSubscription();
-  if (subscription) {
-    await apiJson("/api/push/subscription", {
-      method: "POST",
-      body: subscriptionBody(subscription),
-    });
-  }
-  return { support, subscribed: subscription !== null };
+  const registration = await workerRegistration();
+  if (!registration) return { support: "unsupported", subscribed: false };
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return { support, subscribed: false };
+  // A browser the server will not keep for this person (another person's, a role without notifications) is shown as off.
+  const saved = await apiJson("/api/push/subscription", {
+    method: "POST",
+    body: subscriptionBody(subscription),
+  });
+  return { support, subscribed: saved.ok };
+}
+
+/** The app's worker, or null when none is registered (production only); never waits for one forever. */
+async function workerRegistration(): Promise<ServiceWorkerRegistration | null> {
+  return (await navigator.serviceWorker.getRegistration()) ?? null;
 }
 
 async function currentSubscription(): Promise<PushSubscription | null> {
-  const registration = await navigator.serviceWorker.ready;
-  return registration.pushManager.getSubscription();
+  const registration = await workerRegistration();
+  return registration ? registration.pushManager.getSubscription() : null;
 }
 
 /**
@@ -64,7 +71,8 @@ export default function NotificationsPage() {
   const enable = () =>
     run(async () => {
       if ((await Notification.requestPermission()) !== "granted") return null;
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await workerRegistration();
+      if (!registration) throw new Error("no_worker");
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: keyBytes(readPushEnv().publicKey ?? ""),

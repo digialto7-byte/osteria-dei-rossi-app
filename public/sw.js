@@ -449,6 +449,8 @@
       self.registration.showNotification(title, {
         body: venue,
         tag: type + "|" + url,
+        // A later booking for the same day replaces the earlier notification but must still alert.
+        renotify: true,
         data: { url: url },
       }),
     );
@@ -466,11 +468,19 @@
         for (let i = 0; i < windows.length; i += 1) {
           const client = windows[i];
           if (new URL(client.url).origin === self.location.origin && "focus" in client) {
-            return client.focus().then(function (focused) {
-              return (focused || client).navigate
-                ? (focused || client).navigate(target)
-                : undefined;
-            });
+            // A window this worker does not control cannot be navigated: then a new window opens on the link.
+            return client
+              .focus()
+              .then(function (focused) {
+                const win = focused || client;
+                return win.navigate ? win.navigate(target) : null;
+              })
+              .then(function (moved) {
+                return moved || self.clients.openWindow(target);
+              })
+              .catch(function () {
+                return self.clients.openWindow(target);
+              });
           }
         }
         return self.clients.openWindow(target);

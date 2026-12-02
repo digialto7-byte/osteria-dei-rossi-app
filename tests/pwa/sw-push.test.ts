@@ -14,6 +14,7 @@ describe("public/sw.js push", () => {
     expect(worker.showNotification).toHaveBeenCalledWith("Nuova richiesta di prenotazione", {
       body: "Osteria Demo",
       tag: "reservation.request|/prenotazioni?data=2026-12-10",
+      renotify: true,
       data: { url: "/prenotazioni?data=2026-12-10" },
     });
   });
@@ -49,6 +50,7 @@ describe("public/sw.js push", () => {
     const worker = loadWorker("t1");
     const win = { url: `${ORIGIN}/tavoli`, focus: vi.fn(), navigate: vi.fn() };
     win.focus.mockResolvedValue(win);
+    win.navigate.mockResolvedValue(win);
     worker.windows.push(win);
     const close = await worker.click({ url: "/prenotazioni?data=2026-12-10" });
     expect(close).toHaveBeenCalled();
@@ -64,5 +66,15 @@ describe("public/sw.js push", () => {
       [`${ORIGIN}/prenotazioni?data=2026-12-10`],
       [`${ORIGIN}/prenotazioni`],
     ]);
+  });
+
+  it("opens a new window when the open one cannot be navigated (not controlled by this worker)", async () => {
+    const worker = loadWorker("t1");
+    const win = { url: `${ORIGIN}/tavoli`, focus: vi.fn(), navigate: vi.fn() };
+    win.focus.mockResolvedValue(win);
+    win.navigate.mockRejectedValue(new TypeError("not controlled"));
+    worker.windows.push(win);
+    await worker.click({ url: "/prenotazioni?data=2026-12-10" });
+    expect(worker.openWindow).toHaveBeenCalledWith(`${ORIGIN}/prenotazioni?data=2026-12-10`);
   });
 });

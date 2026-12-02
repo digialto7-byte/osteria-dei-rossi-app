@@ -73,28 +73,34 @@ export async function sendTest(
   authId: string,
   deps: { fetch?: SendDeps["fetch"]; now?: () => number } = {},
 ) {
+  // The keys first: a misconfigured server must not use up the person's tests.
+  const env = readPushEnv();
+  const vapid = loadVapid(env.privateKey, env.publicKey, env.subject);
   const now = (deps.now ?? Date.now)();
   const recent = (tests.get(authId) ?? []).filter((at) => now - at < TEST_WINDOW_MS);
   if (recent.length >= TEST_LIMIT)
     throw new ApiError(429, "rate_limited", t("webPush.error.rateLimited"));
   tests.set(authId, [...recent, now]);
-
-  const env = readPushEnv();
-  const vapid = loadVapid(env.privateKey, env.publicKey, env.subject);
   const { data, error } = await supabase.from("push_subscription").select("endpoint, p256dh, auth");
   if (error) throw mapPushDbError(error);
   const rows = z
     .array(z.object({ endpoint: z.string(), p256dh: z.string(), auth: z.string() }))
     .parse(data);
   const result = { sent: 0, gone: 0, failed: 0 };
-  for (const row of rows) {
-    const outcome = await sendPush({ ...row, payload: TEST_PAYLOAD }, { vapid, fetch: deps.fetch });
-    if (outcome.outcome === "sent") result.sent += 1;
-    else if (outcome.outcome === "gone") {
-      result.gone += 1;
-      await unsubscribe(supabase, row.endpoint);
-    } else result.failed += 1;
-  }
+  // At most 10 browsers per person, all at once: a slow push service costs one timeout, not ten.
+  await Promise.all(
+    rows.map(async (row) => {
+      const outcome = await sendPush(
+        { ...row, payload: TEST_PAYLOAD },
+        { vapid, fetch: deps.fetch },
+      );
+      if (outcome.outcome === "sent") result.sent += 1;
+      else if (outcome.outcome === "gone") {
+        result.gone += 1;
+        await unsubscribe(supabase, row.endpoint);
+      } else result.failed += 1;
+    }),
+  );
   return result;
 }
 
