@@ -19,6 +19,7 @@ import {
 } from "@/server/reservations/constants";
 import type {
   PendingCount,
+  ReservationBoard,
   ReservationDetail,
   ReservationsDay,
   Suggestion,
@@ -27,11 +28,13 @@ import type {
 } from "@/server/reservations/output";
 import type { MoveBody, StaffReservationBody, TablePickBody } from "@/server/reservations/schemas";
 import { AcceptSheet } from "./accept-sheet";
+import { BoardView } from "./board-view";
 import { DayView } from "./day-view";
 import { DeclineSheet } from "./decline-sheet";
 import { EraseSheet } from "./erase-sheet";
 import { MoveSheet } from "./move-sheet";
 import { NewReservationSheet } from "./new-reservation-sheet";
+import { ReservationRow } from "./reservation-row";
 import { SeatSheet } from "./seat-sheet";
 
 const FORBIDDEN = 403;
@@ -74,6 +77,11 @@ function ReservationsScreen({ date }: { date: string | null }) {
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [detail, setDetail] = useState<ReservationDetail | null>(null);
   const [booking, setBooking] = useState<TableBooking | null>(null);
+  // Lista | Schema (founder 2026-12-02): the list is the default; the board reads the room's tables once, when it is first opened.
+  const [view, setView] = useState<"list" | "board">("list");
+  const [room, setRoom] = useState<ReservationBoard | null>(null);
+  const [roomError, setRoomError] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
   // The tables a booking with none may be seated at, as the server lists them (null while they load).
   const [seatChoices, setSeatChoices] = useState<{ id: string; name: string }[] | null>(null);
   // One session id per booking, kept while the page lives: if open_table succeeded and its reply was lost, reopening the sheet retries with the same id (a replay).
@@ -114,6 +122,19 @@ function ReservationsScreen({ date }: { date: string | null }) {
   }, [load, role]);
 
   usePollWhile(visible && role !== null, RESERVATIONS_REFRESH_MS, load);
+
+  useEffect(() => {
+    if (view !== "board" || room !== null) return;
+    let live = true;
+    void apiJson<ReservationBoard>("/api/reservations/board").then((read) => {
+      if (!live) return;
+      if (read.ok) setRoom(read.data);
+      else setRoomError(read.error.message);
+    });
+    return () => {
+      live = false;
+    };
+  }, [view, room]);
 
   const rows = day?.services.flatMap((service) => service.reservations) ?? [];
   const rowOf = (id: string): RowView | null => rows.find((row) => row.id === id) ?? null;
@@ -360,10 +381,45 @@ function ReservationsScreen({ date }: { date: string | null }) {
       >
         {t("reservations.new.button")}
       </Button>
+      <div role="group" aria-label={t("reservations.view.label")} className="flex gap-2">
+        {(["list", "board"] as const).map((choice) => (
+          <Button
+            key={choice}
+            variant={view === choice ? "primary" : "secondary"}
+            aria-pressed={view === choice}
+            onClick={() => setView(choice)}
+          >
+            {t(choice === "list" ? "reservations.view.list" : "reservations.view.board")}
+          </Button>
+        ))}
+      </div>
       <ErrorAlert message={loadError} />
       {sheet}
       {day === null ? (
         !loadError && <Muted>{t("common.loading")}</Muted>
+      ) : view === "board" ? (
+        <>
+          <ErrorAlert message={roomError ? t("reservations.board.error") : null} />
+          {room === null ? (
+            !roomError && <Muted>{t("common.loading")}</Muted>
+          ) : (
+            <BoardView
+              services={day.services}
+              tables={room.tables}
+              groups={room.groups}
+              selectedId={pickedId}
+              onSelect={(id) => setPickedId((current) => (current === id ? null : id))}
+            />
+          )}
+          {pickedId && rowOf(pickedId) && (
+            <ReservationRow
+              row={rowOf(pickedId)!}
+              busy={busy === pickedId}
+              error={rowErrors[pickedId] ?? null}
+              onAction={(action) => void onAction(rowOf(pickedId)!, action)}
+            />
+          )}
+        </>
       ) : (
         <DayView
           services={day.services}
