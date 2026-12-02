@@ -51,8 +51,10 @@ import { COLOR_TOKENS } from "@/lib/design/tokens";
 // MCP connector PR 3b (20261208102000_connector_booking.sql), re-pinned on purpose by the MCP connector (PR 3b; was 20261208101900_connector_refusals.sql): the booking tool and the consent venue list.
 // Manual ingredient price (20261208102100, 20261208102200), re-pinned on purpose by the manual ingredient price (was 20261208102000_connector_booking.sql).
 // MCP catalogue write tools (20261208102300), re-pinned on purpose by the MCP catalogue write tools (was 20261208102200_manual_ingredient_price.sql).
-// Invoice fixed costs (20261208102500), re-pinned on purpose by invoice fixed costs (was 20261208102300_connector_catalogue_write.sql).
-const NEWEST_MIGRATION = "20261208102500_invoice_fixed_cost.sql";
+// Reservations board (20261208102400), re-pinned on purpose by the reservations board (was 20261208102300_connector_catalogue_write.sql).
+// Web push (20261209100000), re-pinned on purpose by web push (was 20261208102400_reservation_board.sql).
+// Invoice fixed costs (20261209100100), re-pinned on purpose by invoice fixed costs (was 20261209100000_web_push.sql).
+const NEWEST_MIGRATION = "20261209100100_invoice_fixed_cost.sql";
 
 describe("UX quick wins add no migration and no token", () => {
   it("keeps the newest migration", () => {

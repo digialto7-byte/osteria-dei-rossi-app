@@ -65,7 +65,7 @@ create trigger invoice_fixed_cost_link_no_truncate
   before truncate on public.invoice_fixed_cost_link
   for each statement execute function app.append_only_truncate();
 
--- 3. The demo reset (ADR-018) clears the links: re-created from 20261208101400 with
+-- 3. The demo reset (ADR-018) clears the links: re-created from 20261209100000 (web push) with
 -- 'invoice_fixed_cost_link' right before 'price_history' (it points at the invoices and the users).
 create or replace function app.demo_purge_tables() returns text[]
   language sql immutable
@@ -80,9 +80,9 @@ as $$
     'count_line', 'count_session', 'stock_movement', 'raw_lot',
     -- opening stock: the draft and the operations (they point at locations, ingredients and users only)
     'opening_draft_line', 'stock_opening',
+    -- prices, payables and invoices (P2-7: the VAT summary rows of an XML invoice point at it, so they go right before it)
     -- invoice fixed costs: the links point at the invoices and the users, so they go before both
     'invoice_fixed_cost_link',
-    -- prices, payables and invoices (P2-7: the VAT summary rows of an XML invoice point at it, so they go right before it)
     'price_history', 'payable', 'invoice_duplicate_decision', 'invoice_line', 'invoice_vat_summary', 'invoice',
     -- cost settings
     'ingredient_cost_basis', 'fixed_cost_period',
@@ -91,6 +91,8 @@ as $$
     -- sessions before tables, prices before items, items before the recipe keys; comanda per uscita: the calls (they point at the
     -- sessions and the users only) right before the kitchen events
     'applied_op', 'uscita_call', 'kitchen_event', 'order_line_cost', 'order_line',
+    -- web push (ADR-051): the deliveries and the outbox (they point at the tenant and the subscriptions only)
+    'push_delivery', 'push_outbox',
     -- reservations: the e-mail outbox, the ledger, the assignments and the contact before the reservation; all before the sessions, tables and groups they point at
     'reservation_email', 'reservation_event', 'reservation_table', 'reservation_contact', 'reservation',
     'service_override', 'table_session',

@@ -29,3 +29,6 @@ test-results/
 next-env.d.ts
 supabase/.temp/
 supabase/.branches/
+
+# Web push (ADR-051): the VAPID private key written by scripts/vapid-keys.ts, before it goes into Vercel. Never commit it.
+/.vapid-private

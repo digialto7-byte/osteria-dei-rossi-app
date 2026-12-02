@@ -4,6 +4,7 @@ import { mapReservationsDbError } from "./errors";
 import {
   parseReply,
   pendingCountOutput,
+  reservationBoardOutput,
   reservationDetailOutput,
   reservationsDayOutput,
   waiterReservationDetailOutput,
@@ -39,4 +40,11 @@ export async function getPendingCount(supabase: SupabaseClient) {
   const { data, error } = await supabase.rpc("reservations_pending_count");
   if (error) throw mapReservationsDbError(error);
   return parseReply(pendingCountOutput, data);
+}
+
+/** GET /api/reservations/board: the room's active tables and groups (names, positions, membership) for the board view; owner, admin and waiter. */
+export async function getReservationBoard(supabase: SupabaseClient) {
+  const { data, error } = await supabase.rpc("reservation_board");
+  if (error) throw mapReservationsDbError(error);
+  return parseReply(reservationBoardOutput, data);
 }

@@ -113,7 +113,7 @@ select is(pg_temp.hc('1998-12-02 03:20+00'), 'job_unscheduled/mfa-failure-retent
 select cron.schedule('mfa-failure-retention', '40 3 * * *', 'select app.run_mfa_failure_retention()');
 select is(pg_temp.hc('1998-12-02 03:20+00'), '-', 'and a scheduled one is not listed');
 select is((select count(*)::int from app.job_health_checks('11111111-1111-4111-8111-111111111111', '1998-12-02 03:20+00') c where c.check_key = 'job_unscheduled'), 0, 'every other job is still scheduled');
-select is((select string_agg(jobname, ',' order by jobname collate "C") from cron.job), 'alert-rules,auth-purge,extract-invoices,kpi-rollup,ledger-invariants,mfa-failure-retention,reservation-mail,reservation-retention', 'the cron jobs are the earlier ones plus mfa-failure-retention');
+select is((select string_agg(jobname, ',' order by jobname collate "C") from cron.job), 'alert-rules,auth-purge,extract-invoices,kpi-rollup,ledger-invariants,mfa-failure-retention,reservation-mail,reservation-retention,web-push' /* re-pinned on purpose by web push */, 'the cron jobs are the earlier ones plus mfa-failure-retention');
 
 select * from finish();
 rollback;

@@ -281,6 +281,41 @@ export function readMailEnv(source: Source = processSource()): MailEnv {
   };
 }
 
+/** A VAPID private key: 32 bytes, base64url without padding (scripts/vapid-keys.ts writes it). */
+const VAPID_PRIVATE = /^[A-Za-z0-9_-]{43}$/;
+/** A VAPID public key: an uncompressed P-256 point (65 bytes, first byte 0x04), base64url without padding. */
+const VAPID_PUBLIC = /^B[A-Za-z0-9_-]{86}$/;
+const pushSchema = z.object({
+  VAPID_PRIVATE_KEY: z.preprocess(blankToUndefined, z.string().regex(VAPID_PRIVATE)),
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.preprocess(blankToUndefined, z.string().regex(VAPID_PUBLIC)),
+  VAPID_SUBJECT: z.preprocess(blankToUndefined, z.string().max(200)),
+});
+
+export interface PushEnv {
+  /** base64url, 32 bytes. Server only (Vercel, Sensitive); never logged. */
+  privateKey: string;
+  /** base64url, 65 bytes; the browser subscribes with it. */
+  publicKey: string;
+  /** The VAPID contact: the app's https URL or a mailto: address. */
+  subject: string;
+}
+
+/**
+ * The web push cron's settings (ADR-051). The subject must be an https URL or a mailto: address (RFC 8292). Whether the two keys belong together is
+ * checked where the private key is loaded (src/server/web-push/webpush.ts). Only variable names go into the error.
+ */
+export function readPushEnv(source: Source = processSource()): PushEnv {
+  const parsed = parse(pushSchema, source);
+  const subject = parsed.VAPID_SUBJECT;
+  if (!/^https:\/\/[^\s]+$/.test(subject) && !/^mailto:[^\s@]+@[^\s@]+$/.test(subject))
+    throw new ConfigError(["VAPID_SUBJECT"]);
+  return {
+    privateKey: parsed.VAPID_PRIVATE_KEY,
+    publicKey: parsed.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+    subject,
+  };
+}
+
 // Why an origin-style value was refused, as codes. The value is never quoted: it may be a secret by mistake, and the point of a code is that
 // the person fixing it in the Vercel console can see the flaw (an invisible newline, a capital) the dashboard hides. Nothing here corrects a value.
 const WHITESPACE_EDGE = /^[ \t\r\n]+|[ \t\r\n]+$/g;

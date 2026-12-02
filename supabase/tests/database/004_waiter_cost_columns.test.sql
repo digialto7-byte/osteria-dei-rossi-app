@@ -317,6 +317,13 @@ insert into public.reservation_contact (tenant_id, reservation_id, name, phone, 
   values ('11111111-1111-4111-8111-111111111111', 'e1000000-0000-4000-8000-0000000000e1', 'Cliente Demo', '390000000001', 'cliente.demo@example.com', 'it');
 insert into public.reservation_event (tenant_id, reservation_id, kind) values ('11111111-1111-4111-8111-111111111111', 'e1000000-0000-4000-8000-0000000000e1', 'requested');
 insert into public.reservation_email (tenant_id, reservation_id, kind) values ('11111111-1111-4111-8111-111111111111', 'e1000000-0000-4000-8000-0000000000e1', 'received');
+-- Web push (ADR-051, on purpose): a browser subscription, an outbox row and its delivery (the fixture needs a row in every public table).
+insert into public.push_subscription (tenant_id, id, app_user_id, endpoint, p256dh, auth)
+  select '11111111-1111-4111-8111-111111111111', 'e6000000-0000-4000-8000-0000000000e6', u.id, 'https://fcm.googleapis.com/fcm/send/fixture', 'B' || repeat('A', 86), repeat('A', 22)
+    from (select id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;
+insert into public.push_outbox (tenant_id, id, kind, business_date) values ('11111111-1111-4111-8111-111111111111', 'e7000000-0000-4000-8000-0000000000e7', 'reservation.request', '1998-10-24');
+insert into public.push_delivery (tenant_id, outbox_id, subscription_id)
+  values ('11111111-1111-4111-8111-111111111111', 'e7000000-0000-4000-8000-0000000000e7', 'e6000000-0000-4000-8000-0000000000e6');
 insert into public.table_group (tenant_id, id, name, seats, created_by)
   values ('11111111-1111-4111-8111-111111111111', 'e5000000-0000-4000-8000-0000000000e5', 'Gruppo Demo', 4, (select id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1));
 insert into public.table_group_member (tenant_id, table_group_id, dining_table_id)
