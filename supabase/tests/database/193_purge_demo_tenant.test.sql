@@ -205,6 +205,14 @@ begin
       values (p_tenant, pg_temp.id(p_tag, 'rv' || k), 'Cliente ' || k || ' Demo', '39000000000' || k, 'cliente' || k || '@example.com', 'it');
     insert into public.reservation_event (tenant_id, reservation_id, kind, data) values (p_tenant, pg_temp.id(p_tag, 'rv' || k), 'requested', '{}');
     insert into public.reservation_email (tenant_id, reservation_id, kind) values (p_tenant, pg_temp.id(p_tag, 'rv' || k), 'received');
+    -- Web push (ADR-051, on purpose): a browser of the demo owner (not in the list: a device setting; the foreign key to the user cascades), an outbox row and its
+    -- delivery (in the list, before the reservations; they point at the tenant and the subscription only).
+    insert into public.push_subscription (tenant_id, id, app_user_id, endpoint, p256dh, auth)
+      values (p_tenant, pg_temp.id(p_tag, 'ps' || k), v_owner, 'https://fcm.googleapis.com/fcm/send/demo-' || lower(p_tag) || '-' || k, 'B' || repeat('A', 86), repeat('A', 22));
+    insert into public.push_outbox (tenant_id, id, kind, business_date, created_at)
+      values (p_tenant, pg_temp.id(p_tag, 'po' || k), 'reservation.request', '1998-10-24', '1998-10-20T10:00:00Z');
+    insert into public.push_delivery (tenant_id, id, outbox_id, subscription_id, next_attempt_at)
+      values (p_tenant, pg_temp.id(p_tag, 'pd' || k), pg_temp.id(p_tag, 'po' || k), pg_temp.id(p_tag, 'ps' || k), '1998-10-20T10:00:00Z');
     insert into public.table_group (tenant_id, id, name, seats, created_by) values (p_tenant, pg_temp.id(p_tag, 'tg' || k), 'Gruppo ' || k || ' (demo)', 4, v_owner);
     insert into public.table_group_member (tenant_id, table_group_id, dining_table_id) values (p_tenant, pg_temp.id(p_tag, 'tg' || k), pg_temp.id(p_tag, 'dt' || k));
     insert into public.reservation_table (tenant_id, reservation_id, dining_table_id, table_group_id, assigned_at, assigned_by)

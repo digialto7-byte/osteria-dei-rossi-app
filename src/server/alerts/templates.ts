@@ -232,6 +232,8 @@ export const DRIFT_JOB_KEYS = [
   "reservation-mail",
   "reservation-retention",
   "mfa-failure-retention",
+  // web push for new reservations (ADR-051): the minute job that sends the deliveries.
+  "web-push",
 ] as const;
 
 export const TEMPLATES: Record<AlertKind, AlertTemplate> = {

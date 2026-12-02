@@ -1,6 +1,6 @@
 # Web push for new reservations (founder 2026-12-02)
 
-Status: draft plan, waiting for the lead's OK. Branches `feat/web-push-reservations` (PR A) and `feat/web-push-client` (PR B).
+Status: approved by the lead 2026-12-02 (conditions in §8). Branches `feat/web-push-reservations` (PR A) and `feat/web-push-client` (PR B).
 ADR: `docs/adr/adr-051-web-push.md` (PR A), which reverses part of ADR-006 (in-app only).
 
 ## 1. Scope
@@ -100,3 +100,22 @@ ADR: `docs/adr/adr-051-web-push.md` (PR A), which reverses part of ADR-006 (in-a
   - claim, lease and backoff, and `gone` deleting the subscription;
   - the 7-day retention, and the purge.
 - AT (founder, on staging): an iPhone PWA receives the test push and a push for a new online request; tapping it opens /prenotazioni on that date.
+
+## 8. The lead's OK (2026-12-02) and what changed in the build
+- **Conditions:**
+  - (a) A delay of at most 60 s is fine; there is no pg_net kick. The minute job calls the route only when a delivery is due (`where app.push_due()`).
+  - (b) The allowlist is OK; hosts match exactly or by exact suffix, never by substring (`.push.apple.com`, `.notify.windows.com`).
+  - 1: A booking that rolls back leaves no outbox row. pgTAP 459 counts the outbox inside the connector's prepare.
+  - 2: An online request (no app user) notifies every active owner and admin subscriber. pgTAP 459.
+  - 3: The crypto module never logs. Errors are codes; the cron logs ids, outcomes and codes only (Vitest checks the log).
+  - 4: A no-CLI founder variant: open `.vapid-private` locally, paste its content into Vercel › Settings › Environment Variables
+    (`VAPID_PRIVATE_KEY`, Production, Sensitive), then delete the file. Never through a chat.
+- **Built differently from §3 (on purpose):**
+  - Subscriptions are unique on (venue, endpoint), not on the endpoint alone, so one browser can follow two venues of the same person.
+  - Subscriptions are not in the demo purge list (a device setting, like `tenant_vat_rate`): `app.tenant_has_operational_data` stays unchanged, and the
+    foreign key to the user cascades when a demo user is deleted. pgTAP 194 names the exception.
+  - The outbox retention runs at every claim (rows older than 7 days are deleted) instead of a second daily job, so there is one new cron job only.
+  - Audit entity `app_user` with actions `app_user.push_subscribed` and `app_user.push_unsubscribed` (no new entity type).
+  - At most 10 subscriptions per person and venue (`too_many_subscriptions`).
+  - A repeat subscribe of the same browser writes no audit row; a browser that changes hands within the venue does (`moved`).
+  - The founder script is `scripts/vapid-keys.ts` (`npx tsx scripts/vapid-keys.ts`, as the other founder scripts).

@@ -202,7 +202,7 @@ select is((select array_agg(m[1] order by m[1]) from pg_constraint c,
                 lateral regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_.]+)''', 'g') m
             where c.conname = 'audit_event_action_check'),
   array['app_user.created', 'app_user.deactivated', 'app_user.mfa_enrolled', 'app_user.mfa_locked', 'app_user.mfa_reset', 'app_user.mfa_reset_failed',
-        'app_user.mfa_unenrolled', 'app_user.pin_set', 'app_user.pin_set_failed', 'app_user.reactivated',
+        'app_user.mfa_unenrolled', 'app_user.pin_set', 'app_user.pin_set_failed', 'app_user.push_subscribed', 'app_user.push_unsubscribed' /* re-pinned on purpose by web push */, 'app_user.reactivated',
         'app_user.updated', 'connector_grant.created', 'connector_grant.revoked' /* MCP connector PR 1 step 4, on purpose */, 'count_session.cancelled', 'count_session.closed', 'device_enrolment.created',
         'dining_table.created', 'dining_table.updated',
         'ingredient.allergens_confirmed', 'ingredient.cost_basis_changed' /* re-pinned on purpose by the manual ingredient price */, 'ingredient.cost_set_by_connector', 'ingredient.created_by_connector' /* re-pinned on purpose by the MCP catalogue write tools */, 'ingredient.critical_changed', 'ingredient.manual_price_set' /* re-pinned on purpose by the manual ingredient price */,

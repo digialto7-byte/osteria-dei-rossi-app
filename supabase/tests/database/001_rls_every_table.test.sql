@@ -41,6 +41,9 @@ select is_empty(
         -- MCP connector PR 1 (step 4): connector_grant has RLS on and no policy yet, on purpose: no API role reads it (pgTAP 449 pins the missing
         -- grants), only the definer procedures do. PR 2 (step 6) gives the access-token hook its select policy; this exception then goes.
         and t.tablename <> 'connector_grant'
+        -- Web push (ADR-051), on purpose: the outbox and its deliveries have RLS on and no policy (default deny). No API role reads them; only the
+        -- definer trigger, claim and finish do (pgTAP 459 pins the missing grants).
+        and t.tablename not in ('push_outbox', 'push_delivery')
         and not exists (
           select 1 from pg_policies p
            where p.schemaname = 'public' and p.tablename = t.tablename
