@@ -280,7 +280,9 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261208102200_manual_ingredient_price.sql",
   // MCP catalogue write tools, re-pinned on purpose (was the list ending at 20261208102200_manual_ingredient_price.sql).
   "20261208102300_connector_catalogue_write.sql",
-  // Web push, re-pinned on purpose by web push (was the list ending at 20261208102300_connector_catalogue_write.sql).
+  // Reservations board, re-pinned on purpose (was the list ending at 20261208102300_connector_catalogue_write.sql).
+  "20261208102400_reservation_board.sql",
+  // Web push, re-pinned on purpose by web push (was the list ending at 20261208102400_reservation_board.sql).
   "20261209100000_web_push.sql",
 ];
 

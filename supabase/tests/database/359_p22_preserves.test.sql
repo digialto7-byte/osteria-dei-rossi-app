@@ -155,6 +155,8 @@ insert into p27_objs values
   ('app_fn', 'connector_write_tools'), ('app_fn', 'connector_hidden_text'), ('app_fn', 'connector_write_body'), ('app_fn', 'create_ingredient'),
   ('app_fn', 'connector_recipe_view'), ('app_fn', 'connector_ricette'), ('app_fn', 'connector_write_apply'), ('app_fn', 'connector_write_code'),
   ('app_fn', 'connector_write_context');
+-- re-pinned on purpose by the reservations board (20261208102400_reservation_board.sql): the waiter-readable table list of the board view.
+insert into p27_objs values ('public_fn', 'reservation_board');
 -- re-pinned on purpose by web push (20261209100000_web_push.sql, ADR-051): the three tables, the trigger on reservation, the four public functions and their app helpers.
 insert into p27_objs values
   ('table', 'push_subscription'), ('table', 'push_outbox'), ('table', 'push_delivery'), ('trigger', 'reservation_event.reservation_event_push_enqueue'),

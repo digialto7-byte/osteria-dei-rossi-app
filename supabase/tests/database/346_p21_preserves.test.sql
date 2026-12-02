@@ -91,6 +91,7 @@ select is((select count(*)::int || ',' || md5(string_agg(p.oid::regprocedure::te
               'connector_booking_commit' /* MCP connector step 10c: re-pinned on purpose by the MCP connector (PR 3b; was: not left out, new in 20261208102000_connector_booking.sql) */,
               'connector_eligible_tenants' /* MCP connector step 10c: re-pinned on purpose by the MCP connector (PR 3b; was: not left out, new in 20261208102000_connector_booking.sql) */,
               'connector_write_prepare', 'connector_write_commit' /* MCP connector step 14: re-pinned on purpose by the MCP connector (catalogue write tools, step 14; was: not left out, new in 20261208102300_connector_catalogue_write.sql) */,
+              'reservation_board' /* Prenotazioni board: re-pinned on purpose by the reservations board (was: not left out, new in 20261208102400_reservation_board.sql) */,
               'push_subscribe', 'push_unsubscribe', 'push_claim', 'push_finish' /* re-pinned on purpose by web push (ADR-051; was: not left out, new in 20261209100000_web_push.sql) */,
               'platform_mfa_enrol_check' /* SP3 step 9: re-pinned on purpose by SP3 (step 9; was: not left out, new in 20261208100550_platform_mfa_enrol_check.sql) */,
               'invoice_xml_precheck', 'import_xml_invoices', 'review_replace_with_xml', 'trace_lot_search', 'lot_capture', 'trace_lot', 'trace_batch', 'trace_order_line', 'trace_line_search', 'push_sell_through', 'reservations_covers',
@@ -134,6 +135,7 @@ select is((select count(*)::int from pg_proc where pronamespace = 'public'::regn
               'connector_booking_commit' /* MCP connector step 10c: re-pinned on purpose by the MCP connector (PR 3b; was: not left out, new in 20261208102000_connector_booking.sql) */,
               'connector_eligible_tenants' /* MCP connector step 10c: re-pinned on purpose by the MCP connector (PR 3b; was: not left out, new in 20261208102000_connector_booking.sql) */,
               'connector_write_prepare', 'connector_write_commit' /* MCP connector step 14: re-pinned on purpose by the MCP connector (catalogue write tools, step 14; was: not left out, new in 20261208102300_connector_catalogue_write.sql) */,
+              'reservation_board' /* Prenotazioni board: re-pinned on purpose by the reservations board (was: not left out, new in 20261208102400_reservation_board.sql) */,
               'push_subscribe', 'push_unsubscribe', 'push_claim', 'push_finish' /* re-pinned on purpose by web push (ADR-051; was: not left out, new in 20261209100000_web_push.sql) */,
               'platform_mfa_enrol_check' /* SP3 step 9: re-pinned on purpose by SP3 (step 9; was: not left out, new in 20261208100550_platform_mfa_enrol_check.sql) */)), 197, 'so the public surface is main''s 184 plus thirteen (P2-2''s functions left out on purpose)'); -- re-pinned on purpose by SP1 (step 7: the two new public functions are left out, so the count stays 197)
 

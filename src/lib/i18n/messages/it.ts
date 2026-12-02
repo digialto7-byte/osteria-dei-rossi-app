@@ -2879,6 +2879,13 @@ export const it = {
   "reservations.email.failed": "E-mail non inviata",
   "reservations.email.skipped": "Nessuna e-mail",
   "reservations.empty": "Nessuna prenotazione.",
+  "reservations.view.label": "Vista", // (da approvare)
+  "reservations.view.list": "Lista", // (da approvare)
+  "reservations.view.board": "Schema", // (da approvare)
+  "reservations.board.unassigned": "Da assegnare", // (da approvare)
+  "reservations.board.joined": "con {lead}", // (da approvare)
+  "reservations.board.empty": "Nessuna prenotazione con un tavolo.", // (da approvare)
+  "reservations.board.error": "Lo schema dei tavoli non è disponibile.", // (da approvare)
   "reservations.pendingBadge.one": "{count} richiesta da confermare",
   "reservations.pendingBadge.other": "{count} richieste da confermare",
   "reservations.new.button": "Nuova prenotazione",

@@ -92,7 +92,7 @@ ADR: `docs/adr/adr-051-web-push.md` (PR A), which reverses part of ADR-006 (in-a
 4. Redeploy. Rotating the keys invalidates every subscription, so each device has to opt in again.
 
 ## 7. Tests (first) and acceptance
-- pgTAP 459:
+- pgTAP 460:
   - roles: chef and waiter get 42501, anon cannot execute;
   - RLS: own rows only, across tenants;
   - the endpoint allowlist and key validation;
@@ -105,8 +105,8 @@ ADR: `docs/adr/adr-051-web-push.md` (PR A), which reverses part of ADR-006 (in-a
 - **Conditions:**
   - (a) A delay of at most 60 s is fine; there is no pg_net kick. The minute job calls the route only when a delivery is due (`where app.push_due()`).
   - (b) The allowlist is OK; hosts match exactly or by exact suffix, never by substring (`.push.apple.com`, `.notify.windows.com`).
-  - 1: A booking that rolls back leaves no outbox row. pgTAP 459 counts the outbox inside the connector's prepare.
-  - 2: An online request (no app user) notifies every active owner and admin subscriber. pgTAP 459.
+  - 1: A booking that rolls back leaves no outbox row. pgTAP 460 counts the outbox inside the connector's prepare.
+  - 2: An online request (no app user) notifies every active owner and admin subscriber. pgTAP 460.
   - 3: The crypto module never logs. Errors are codes; the cron logs ids, outcomes and codes only (Vitest checks the log).
   - 4: A no-CLI founder variant: open `.vapid-private` locally, paste its content into Vercel › Settings › Environment Variables
     (`VAPID_PRIVATE_KEY`, Production, Sensitive), then delete the file. Never through a chat.

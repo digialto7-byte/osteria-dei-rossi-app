@@ -3,7 +3,7 @@
 - **Status:** proposed
 - **Date:** 2026-12-02 · **Decided by:** founder for scope (2026-12-02: owner and admin are told when a new reservation arrives, on the iPhone Home
   Screen app, opt-in per person and device); design by the server builder, approved by the lead on 2026-12-02 (with conditions).
-- **Plan:** `docs/plans/2026-12-02-web-push-reservations.md`. Migration `20261209100000_web_push.sql`; pgTAP `459`.
+- **Plan:** `docs/plans/2026-12-02-web-push-reservations.md`. Migration `20261209100000_web_push.sql`; pgTAP `460`.
 - **Partly reverses:** ADR-006 (the alert pipeline is in-app only). Alerts stay in-app; only the new-reservation event goes out, and only as a push.
 - **Builds on:** ADR-003 (tenant_id, RLS, roles in Postgres), ADR-022 (the service worker), ADR-032 (the reservation e-mail outbox), ADR-050 (Claude bookings).
 

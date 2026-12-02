@@ -128,6 +128,19 @@ test.describe("reservations on a phone (360 px)", () => {
     await expect(row).toContainText("Confermata");
     await expect(row).toContainText("Tavolo 2 (demo)");
 
+    // --- Schema (the board): the accepted booking is a card on its table; a tap shows its row with the same buttons; Lista is the default ---
+    await expect(page.getByRole("button", { name: "Lista", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "Schema", exact: true }).click();
+    const card = page.locator(`[data-board-layout="rows"] [data-board-card="${id}"]`).first();
+    await expect(card).toBeVisible();
+    await card.click();
+    await expect(rowOf(page, id)).toContainText("Tavolo 2 (demo)");
+    await expectPhoneFriendly(page);
+    await page.getByRole("button", { name: "Lista", exact: true }).click();
+
     // --- The waiter: the booking is on its day; "Apri tavolo" leads to the comanda of that table -----------------------------
     await bookingToday(page, id);
     // Its time is now "one hour from now": read it back, never assume 20:00.
@@ -148,6 +161,12 @@ test.describe("reservations on a phone (360 px)", () => {
     );
     await expect(waiterRow.getByRole("button", { name: "Accetta", exact: true })).toHaveCount(0);
     await expectPhoneFriendly(waiter.page);
+    // The waiter gets the board too (the table list is readable by owner, admin and waiter).
+    await waiter.page.getByRole("button", { name: "Schema", exact: true }).click();
+    await expect(
+      waiter.page.locator(`[data-board-layout="rows"] [data-board-card="${id}"]`).first(),
+    ).toBeVisible();
+    await waiter.page.getByRole("button", { name: "Lista", exact: true }).click();
     await waiterRow.getByRole("button", { name: "Apri tavolo", exact: true }).click();
     const sheet = group(waiter.page, "Apri tavolo");
     // The covers start at the party size.
