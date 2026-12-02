@@ -12,6 +12,8 @@ import { sendPush, type PushOutcome, type SendDeps, type Vapid } from "@/server/
 export const PUSH_BATCH = 50;
 /** Deliveries sent at the same time: with PUSH_TIMEOUT_MS of 10 s, a batch of 50 that all time out takes 50 s, under the route's 60 s. */
 export const PUSH_CONCURRENCY = 10;
+/** No new round starts after this long, so the claim's bookkeeping always finishes inside the route's 60 s; rows not started come back after their lease. */
+export const PUSH_ROUND_BUDGET_MS = 40_000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -39,6 +41,8 @@ export interface WebPushJobDeps {
   admin: SupabaseClient;
   vapid: Vapid;
   fetch?: SendDeps["fetch"];
+  /** Milliseconds; defaults to Date.now (tests move it). */
+  clock?: () => number;
   /** One JSON line per delivery; defaults to console.warn. */
   log?: (entry: Record<string, string>) => void;
 }
@@ -117,7 +121,9 @@ export async function runWebPushJob(deps: WebPushJobDeps): Promise<WebPushJobRes
   };
 
   const rows = claim.data as unknown[];
+  const started = (deps.clock ?? Date.now)();
   for (let i = 0; i < rows.length; i += PUSH_CONCURRENCY) {
+    if ((deps.clock ?? Date.now)() - started > PUSH_ROUND_BUDGET_MS) break;
     await Promise.all(rows.slice(i, i + PUSH_CONCURRENCY).map(one));
   }
   return result;

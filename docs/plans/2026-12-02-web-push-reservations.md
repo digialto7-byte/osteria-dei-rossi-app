@@ -119,3 +119,7 @@ ADR: `docs/adr/adr-051-web-push.md` (PR A), which reverses part of ADR-006 (in-a
   - At most 10 subscriptions per person and venue (`too_many_subscriptions`).
   - A repeat subscribe of the same browser writes no audit row; a browser that changes hands within the venue does (`moved`).
   - The founder script is `scripts/vapid-keys.ts` (`npx tsx scripts/vapid-keys.ts`, as the other founder scripts).
+  - `push_unsubscribe` is open to any role (not owner/admin only): a person demoted since may still remove their own browser.
+  - A browser moving to another person keeps the 10-per-person cap and drops its queued deliveries; two first subscribes at once end as one row (`on conflict`).
+  - Push-service answers: 2xx sent; 404/410 gone; 401, 403, 408, 429 and 5xx retried; any other answer (a redirect, 400, 413) rejected for good.
+  - The cron stops starting new rounds of sends after 40 s, so a run always finishes inside its 60 s.

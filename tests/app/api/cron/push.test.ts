@@ -215,3 +215,21 @@ describe("POST /api/cron/push", () => {
     );
   });
 });
+
+describe("the round budget", () => {
+  it("starts no new round after 40 s; the rows not started come back after their lease", async () => {
+    const { runWebPushJob } = await import("@/server/cron/web-push-job");
+    const { loadVapid } = await import("@/server/web-push/webpush");
+    setup(ok(Array.from({ length: 15 }, (_, i) => row(i + 1))));
+    let now = 0;
+    const result = await runWebPushJob({
+      admin: fake as never,
+      vapid: loadVapid(VAPID.privateKey, VAPID.publicKey, "https://app.example.com"),
+      fetch: fetchMock as never,
+      clock: () => (now += 25_000),
+      log: () => {},
+    });
+    expect(result.handled).toBe(10);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
+  });
+});

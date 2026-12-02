@@ -173,7 +173,14 @@ begin
 
   select s.* into v_old from public.push_subscription s where s.tenant_id = v_tenant and s.endpoint = v_endpoint for update;
   if found then
-    -- The same browser again: new keys and agent, the failures cleared. A browser that changed hands moves to the new person (audited).
+    -- The same browser again: new keys and agent, the failures cleared. A browser that changed hands moves to the new person (audited), within their cap,
+    -- and its queued deliveries are dropped (they were meant for the previous person; one could be the new person's own booking).
+    if v_old.app_user_id <> v_user then
+      if (select count(*) from public.push_subscription s where s.tenant_id = v_tenant and s.app_user_id = v_user) >= app.push_max_subscriptions() then
+        raise exception 'too_many_subscriptions' using errcode = 'P0001';
+      end if;
+      delete from public.push_delivery where tenant_id = v_tenant and subscription_id = v_old.id and status in ('queued', 'failed', 'sending');
+    end if;
     update public.push_subscription
        set app_user_id = v_user, p256dh = v_p256dh, auth = v_auth, user_agent = v_ua, failed_at = null, fail_count = 0
      where tenant_id = v_tenant and id = v_old.id;
@@ -188,9 +195,14 @@ begin
   if (select count(*) from public.push_subscription s where s.tenant_id = v_tenant and s.app_user_id = v_user) >= app.push_max_subscriptions() then
     raise exception 'too_many_subscriptions' using errcode = 'P0001';
   end if;
+  -- Two first subscribes of the same browser at once: the second finds the row taken and answers as a repeat.
   insert into public.push_subscription (tenant_id, app_user_id, endpoint, p256dh, auth, user_agent)
     values (v_tenant, v_user, v_endpoint, v_p256dh, v_auth, v_ua)
+    on conflict on constraint push_subscription_endpoint_key do nothing
     returning id into v_id;
+  if v_id is null then
+    return jsonb_build_object('id', (select s.id from public.push_subscription s where s.tenant_id = v_tenant and s.endpoint = v_endpoint), 'created', false);
+  end if;
   insert into public.audit_event (tenant_id, entity_type, entity_id, action, after, created_by)
     values (v_tenant, 'app_user', v_user, 'app_user.push_subscribed',
             jsonb_build_object('host', substring(v_endpoint from '^https://([a-z0-9.-]+)/')), v_user);
@@ -198,7 +210,7 @@ begin
 end
 $$;
 
--- Removes the caller's own subscription for this endpoint (any role: a person may always remove their own device). Unknown endpoint: removed false.
+-- Removes the caller's own subscription for this endpoint (any role, on purpose: a person demoted since may still remove their own device). Unknown endpoint: removed false.
 create function public.push_unsubscribe(p_endpoint text) returns jsonb
   language plpgsql
   volatile

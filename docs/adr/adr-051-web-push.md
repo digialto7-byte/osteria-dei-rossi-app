@@ -22,7 +22,7 @@
 3. **A database outbox, in the reservation's transaction.** An AFTER INSERT trigger on `public.reservation` writes `push_outbox` and one
    `push_delivery` per subscription. A booking that rolls back (the connector's prepare dry run) leaves nothing. A minute pg_cron job
    (`web-push`) calls `/api/cron/push` only when a delivery is due. Retries are bounded (1, 5 and 15 minutes, 4 attempts). A 404 or 410 from the
-   push service deletes the subscription. Outbox rows older than 7 days are deleted at the next claim.
+   push service deletes the subscription. Outbox rows older than 7 days are deleted by the next claim (so only while pushes still flow; idle rows wait for it).
 4. **Subscriptions are per person, venue and browser** (`push_subscription`, unique on venue and endpoint). They are readable only by their
    owner (RLS) and written only through `push_subscribe` / `push_unsubscribe` (owner or admin, audited with the endpoint's host only). An
    endpoint must be https on an allowlisted push service: exact `fcm.googleapis.com` and `updates.push.services.mozilla.com`, or a host ending

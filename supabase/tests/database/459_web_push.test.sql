@@ -13,7 +13,7 @@ lock table app.job_run in share row exclusive mode;
 -- Clean slate: a cron row committed just before this file started must not be counted either; the rollback restores every row.
 delete from app.job_run;
 create extension if not exists pgtap with schema extensions;
-select plan(97);
+select plan(101);
 
 insert into auth.users (id, email) values
   ('c6000000-0000-4000-8000-000000000001', 'owner-a@example.test'),
@@ -179,6 +179,17 @@ select is(pg_temp.owner_a(format('select public.push_subscribe(%L)::text', pg_te
   'P0001 too_many_subscriptions', 'the eleventh is refused');
 select is(pg_temp.owner_a($q$ select count(*)::text from (select public.push_unsubscribe('https://fcm.googleapis.com/fcm/send/many-' || g) from generate_series(1, 9) g) x $q$), '9',
   'and removed again');
+
+-- A browser that changes hands within the venue: it moves to the new person, with an audit row marked moved, and the previous holder no longer reads it.
+do $$ begin perform pg_temp.owner_a(format('select public.push_subscribe(%L)::text', pg_temp.sub('https://fcm.googleapis.com/fcm/send/shared-browser'))); end $$;
+select is(pg_temp.admin_a(format('select public.push_subscribe(%L)::jsonb ->> %L', pg_temp.sub('https://fcm.googleapis.com/fcm/send/shared-browser'), 'created')), 'false',
+  'the admin subscribes the owner''s browser: not a new row');
+select is((select app_user_id::text from public.push_subscription where endpoint = 'https://fcm.googleapis.com/fcm/send/shared-browser'), 'c7000000-0000-4000-8000-000000000002',
+  'it now belongs to the admin');
+select is((select count(*)::int from public.audit_event where action = 'app_user.push_subscribed' and after ->> 'moved' = 'true'), 1, 'one audit row marked moved');
+select is(pg_temp.owner_a($$ select count(*)::text from public.push_subscription where endpoint = 'https://fcm.googleapis.com/fcm/send/shared-browser' $$), '0',
+  'the owner no longer reads it');
+do $$ begin perform pg_temp.admin_a($q$ select public.push_unsubscribe('https://fcm.googleapis.com/fcm/send/shared-browser')::text $q$); end $$;
 
 -- 4. The trigger ----------------------------------------------------------------------------------------------------------------------------------------------------
 -- A staff booking by the owner: the admin is notified, the owner is not.
