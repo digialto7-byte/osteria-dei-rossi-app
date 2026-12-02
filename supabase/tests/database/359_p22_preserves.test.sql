@@ -175,7 +175,7 @@ insert into p27_objs values
 insert into p27_objs values
   ('column', 'ingredient_cost_basis.unit_price'), ('constraint', 'ingredient_cost_basis.ingredient_cost_basis_manual_price_check'),
   ('public_fn', 'set_ingredient_manual_price'), ('app_fn', 'append_ingredient_cost_basis');
--- Invoice fixed costs (20261208102400_invoice_fixed_cost.sql), left out on purpose by invoice fixed costs: the link ledger (its columns, constraints, triggers,
+-- Invoice fixed costs (20261208102500_invoice_fixed_cost.sql), left out on purpose by invoice fixed costs: the link ledger (its columns, constraints, triggers,
 -- policy and index go with the table), the three public procedures and the three app helpers (the enum fixed_cost_category is left out of the enum pin below).
 insert into p27_objs values
   ('table', 'invoice_fixed_cost_link'),

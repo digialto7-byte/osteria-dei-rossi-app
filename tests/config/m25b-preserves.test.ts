@@ -281,7 +281,7 @@ const ALLOWED_NEW_MIGRATIONS = [
   // MCP catalogue write tools, re-pinned on purpose (was the list ending at 20261208102200_manual_ingredient_price.sql).
   "20261208102300_connector_catalogue_write.sql",
   // Invoice fixed costs, re-pinned on purpose by invoice fixed costs (was the list ending at 20261208102300_connector_catalogue_write.sql).
-  "20261208102400_invoice_fixed_cost.sql",
+  "20261208102500_invoice_fixed_cost.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {
