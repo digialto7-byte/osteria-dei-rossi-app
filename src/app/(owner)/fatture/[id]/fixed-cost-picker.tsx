@@ -84,7 +84,7 @@ export function FixedCostPicker({ invoiceId }: { invoiceId: string }) {
               }}
               data-testid="fixed-cost-category"
             >
-              {categoryOptions().map((option) => (
+              {categoryOptions(view.unlinkOnly).map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>

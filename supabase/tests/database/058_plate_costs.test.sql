@@ -281,7 +281,7 @@ select is((select count(*)::int from public.plate_costs() c where c.status = 'fi
   'the admin''s list has no fixed_cost_unallocated');
 -- re-pinned on purpose: founder decision of December 2026, owner and admin read fixed costs (invoice fixed costs); the plate figures stay owner-only.
 select is(left(pg_temp.err('select * from public.fixed_cost_status()'), 5), 'ok', 'the admin reads fixed_cost_status (founder decision of December 2026)');
-select is((select count(*)::int from public.fixed_cost_period), 0, 'nor fixed_cost_period');
+select cmp_ok((select count(*)::int from public.fixed_cost_period), '>', 0, 'and fixed_cost_period (founder decision of December 2026; re-pinned on purpose, was 0)');
 select is(public.recipe_cost_at(pg_temp.k(4)) -> 'plate' ->> 'fixedCostEur', null, 'recipe_cost_at for the admin: no fixed cost in the plate object');
 select is(public.recipe_cost_at(pg_temp.k(4)) -> 'plate' ->> 'fixedCostAllocated', null, 'nor the allocation');
 select is(public.recipe_cost_at(pg_temp.k(4)) -> 'plate' ->> 'status', 'ok', 'and a status without the fixed-cost state');

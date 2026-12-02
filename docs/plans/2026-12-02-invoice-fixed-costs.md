@@ -49,16 +49,16 @@ Migration `…_invoice_fixed_cost.sql` (timestamp after main's newest at push ti
 - `public.invoice_fixed_cost_link (id, tenant_id, invoice_id, category fixed_cost_category null,
   created_at clock_timestamp(), created_by)`; FKs `(tenant_id, invoice_id)` → invoice,
   `(tenant_id, created_by)` → app_user; index `(tenant_id, invoice_id, created_at desc)`.
-  RLS on; select policy tenant + `role = 'owner'`; no insert/update/delete grants; append-only and
+  RLS on; select policy tenant + role owner or admin; no insert/update/delete grants; append-only and
   no-truncate triggers; added to the `purge_demo_data` table list (ADR-018).
 - `public.set_invoice_fixed_cost(p_invoice uuid, p_category fixed_cost_category)` — SECURITY
   DEFINER, `search_path = ''`, `app.require_fixed_cost_reader()` first, invoice lock, checks above,
   returns `{invoiceId, category, month, netEur}`.
-- `public.invoice_fixed_cost(p_invoice uuid)` — owner read of the current category for one invoice.
+- `public.invoice_fixed_cost(p_invoice uuid)` — owner/admin read of the current category for one invoice.
 - `app.fixed_cost_invoices(p_tenant, p_month) returns table (category, net_eur)` — Σ
   `invoice.net_total` of approved invoices whose current link is non-null, grouped by category,
   `date_trunc('month', invoice_date) = p_month`. (Credits ignored in the MVP; note in PR.)
-- `public.fixed_cost_months(p_from date, p_to date)` — owner; per month and category:
+- `public.fixed_cost_months(p_from date, p_to date)` — owner/admin; per month and category:
   `fromInvoicesEur`, `typedEur`, `totalEur`. Typed = the month's in-force `fixed_cost_period`
   row (rent→Affitto, utilities→Utenze, labour→Personale, others 0), carried forward exactly as today.
 - `app.fixed_cost_at` (plate allocation, used by plate_costs, kpi_items, weight reads):
@@ -70,14 +70,13 @@ Migration `…_invoice_fixed_cost.sql` (timestamp after main's newest at push ti
 
 ## 5. Screens and API
 
-- `GET/PUT /api/invoices/[id]/fixed-cost` (owner) → the two procedures. Kept apart from the invoice
+- `GET/PUT /api/invoices/[id]/fixed-cost` (owner and admin) → the two procedures. Kept apart from the invoice
   reads so admin-visible responses (and the `fatture` MCP schema) never carry a fixed-cost field.
-- Invoice detail `/fatture/[id]` (approved, owner, no stock lines): card «Costo fisso» with a select
+- Invoice detail `/fatture/[id]` (approved, owner and admin, no stock lines; a linked invoice that can no longer be linked offers unlinking only): card «Costo fisso» with a select
   (Nessuno + the six categories) and «Salva»; shows the invoice month and net. Mixed invoice: a
   one-line note instead of the picker.
 - `/costi`: the fixed-cost card gains «Questo mese» — per category «da fatture», «inserito a
-  mano», totale, from `GET /api/fixed-costs` (adds a `months` field, last 12 months, via
-  `fixed_cost_months`). `/costi/impostazioni` unchanged.
+  mano», totale, from `GET /api/fixed-costs/months` (last 12 months, via `fixed_cost_months`). `/costi/impostazioni` unchanged.
 - New strings in `it.ts`/`en.ts`, Italian marked `// (da approvare)`.
 
 ## 6. MCP reads

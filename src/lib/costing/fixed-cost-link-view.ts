@@ -10,8 +10,17 @@ export const NO_CATEGORY = "";
 export const categoryLabel = (category: FixedCostCategory) =>
   t(`fixedCost.category.${category}` as MessageKey);
 
-/** «Nessuno» then the six categories, for the invoice picker. */
-export function categoryOptions(): { value: string; label: string }[] {
+/**
+ * «Nessuno» then the six categories, for the invoice picker. An invoice that can no longer be linked
+ * (`unlinkOnly`) offers «Nessuno» and its current category only.
+ */
+export function categoryOptions(current?: FixedCostCategory): { value: string; label: string }[] {
+  if (current !== undefined) {
+    return [
+      { value: NO_CATEGORY, label: t("fixedCost.invoice.none") },
+      { value: current, label: categoryLabel(current) },
+    ];
+  }
   return [
     { value: NO_CATEGORY, label: t("fixedCost.invoice.none") },
     ...FIXED_COST_CATEGORIES.map((category) => ({
@@ -30,7 +39,14 @@ export const toCategory = (value: string): FixedCostCategory | null =>
 export type InvoiceFixedCostView =
   | { kind: "hidden" }
   | { kind: "blocked"; message: string }
-  | { kind: "picker"; value: string; month: string | null; net: string | null };
+  | {
+      kind: "picker";
+      value: string;
+      month: string | null;
+      net: string | null;
+      /** Set when the invoice is linked but can no longer be: only unlinking is offered. */
+      unlinkOnly?: FixedCostCategory;
+    };
 
 /**
  * The «Costo fisso» card of an invoice: nothing before approval, a note for an invoice that cannot be
@@ -49,6 +65,7 @@ export function invoiceFixedCostView(state: InvoiceFixedCost): InvoiceFixedCostV
     value: state.category ?? NO_CATEGORY,
     month: state.month === null ? null : monthLabel(state.month),
     net: state.netEur === null ? null : formatEuro(state.netEur),
+    ...(state.blockedBy !== null && state.category !== null ? { unlinkOnly: state.category } : {}),
   };
 }
 

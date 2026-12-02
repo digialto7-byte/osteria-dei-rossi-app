@@ -27,6 +27,7 @@ describe("fixed-cost link view", () => {
       "Consulenze",
       "Altro",
     ]);
+    expect(categoryOptions("rent").map((option) => option.value)).toEqual(["", "rent"]);
     expect(toCategory("")).toBeNull();
     expect(toCategory("rent")).toBe("rent");
   });
