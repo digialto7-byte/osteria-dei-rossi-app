@@ -85,10 +85,13 @@ export function boardLayout(
     ordered.filter((tb) => !used.has(tb.id)),
   );
 
+  // A booking whose tables the room no longer lists (a table deactivated since) has nowhere to be drawn: it joins «Da assegnare», never vanishes.
+  const known = new Set(ordered.map((tb) => tb.id));
+  const onKnown = (row: RowView) => row.tables.some((assigned) => known.has(assigned.id));
   const unassigned = shown
-    .filter((row) => row.tables.length === 0)
+    .filter((row) => !onKnown(row))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const placed = shown.filter((row) => row.tables.length > 0);
+  const placed = shown.filter(onKnown);
   if (placed.length === 0) return { slots: [], columns, headers, cards: [], unassigned };
 
   const first = Math.min(...placed.map((row) => minutesOf(row.time)));
@@ -96,7 +99,7 @@ export function boardLayout(
   const from = Math.floor(first / slot) * slot;
   const to = Math.ceil(last / slot) * slot;
   const slots: string[] = [];
-  for (let at = from; at <= to; at += slot) slots.push(label(at));
+  for (let at = from; at < to; at += slot) slots.push(label(at));
 
   const column = new Map(columns.map((c, index) => [c.tableId, index]));
   const cards: BoardCard[] = [];

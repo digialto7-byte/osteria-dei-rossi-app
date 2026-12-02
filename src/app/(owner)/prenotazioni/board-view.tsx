@@ -10,7 +10,8 @@ import {
 import { rowTitle, statusWord, type RowView } from "@/lib/reservations/day-view";
 import type { DayServiceView } from "./day-view";
 
-const SLOT_MINUTES = 30;
+// The booking slots start every 15 minutes by default (slot_minutes), so a 15-minute grid keeps two bookings of one table out of each other's cells.
+const SLOT_MINUTES = 15;
 
 /** One booking as a button: the time, the covers and the name; "con T1" on a table joined to another; a dashed border while it waits for an answer. */
 function Card({
@@ -68,7 +69,7 @@ function Columns({
       className="hidden overflow-x-auto lg:grid"
       style={{
         gridTemplateColumns: `4rem repeat(${cols}, minmax(8rem, 1fr))`,
-        gridAutoRows: "minmax(2.75rem, auto)",
+        gridAutoRows: "minmax(1.5rem, auto)",
       }}
     >
       {board.headers.map((header) => (
@@ -131,7 +132,7 @@ function Rows({
       data-board-layout="rows"
       className="grid overflow-x-auto lg:hidden"
       style={{
-        gridTemplateColumns: `6rem repeat(${board.slots.length}, 4.5rem)`,
+        gridTemplateColumns: `6rem repeat(${board.slots.length}, 3rem)`,
         gridAutoRows: "minmax(3rem, auto)",
       }}
     >

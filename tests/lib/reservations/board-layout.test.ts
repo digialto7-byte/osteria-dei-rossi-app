@@ -48,11 +48,11 @@ describe("boardLayout", () => {
       tables: [{ id: "t1", name: "T1", joinedTo: null }],
       leadTable: { id: "t1", name: "T1" },
     });
-    const board = boardLayout([booking], TABLES, GROUPS, 30);
+    const board = boardLayout([booking], TABLES, GROUPS, 15);
     const card = board.cards.find((c) => c.tableId === "t1")!;
     expect(card.row.id).toBe(booking.id);
     expect(board.slots[card.startSlot]).toBe("20:00");
-    expect(card.spanSlots).toBe(3);
+    expect(card.spanSlots).toBe(6);
     expect(card.joinedTo).toBeNull();
   });
 
@@ -66,7 +66,7 @@ describe("boardLayout", () => {
       ],
       leadTable: { id: "t1", name: "T1" },
     });
-    const { cards } = boardLayout([booking], TABLES, GROUPS, 30);
+    const { cards } = boardLayout([booking], TABLES, GROUPS, 15);
     expect(cards.map((c) => [c.tableId, c.joinedTo])).toEqual([
       ["t1", null],
       ["t2", "T1"],
@@ -76,9 +76,29 @@ describe("boardLayout", () => {
   it("lists a booking with no table under «Da assegnare», in time order", () => {
     const late = row({ time: "21:00", minutes: 60 });
     const early = row({ time: "19:30", minutes: 60 });
-    const board = boardLayout([late, early], TABLES, GROUPS, 30);
+    const board = boardLayout([late, early], TABLES, GROUPS, 15);
     expect(board.unassigned.map((r) => r.id)).toEqual([early.id, late.id]);
     expect(board.cards).toEqual([]);
+  });
+
+  it("never lets two bookings of one table share a grid cell when they start off the half hour (19:15 + 2 h, then 21:15)", () => {
+    const on = [{ id: "t1", name: "T1", joinedTo: null }];
+    const a = row({ time: "19:15", minutes: 120, tables: on });
+    const b = row({ time: "21:15", minutes: 60, tables: on });
+    const { cards } = boardLayout([a, b], TABLES, GROUPS, 15);
+    const [first, second] = cards;
+    expect(first!.startSlot + first!.spanSlots).toBeLessThanOrEqual(second!.startSlot);
+  });
+
+  it("puts a booking on a table the room no longer lists under «Da assegnare», not nowhere", () => {
+    const gone = row({
+      time: "20:00",
+      minutes: 60,
+      tables: [{ id: "tx", name: "Tavolo vecchio", joinedTo: null }],
+    });
+    const board = boardLayout([gone], TABLES, GROUPS, 15);
+    expect(board.cards).toEqual([]);
+    expect(board.unassigned.map((r) => r.id)).toEqual([gone.id]);
   });
 
   it("leaves out bookings that no longer hold a table (declined, cancelled, expired, no-show)", () => {
@@ -90,13 +110,13 @@ describe("boardLayout", () => {
         tables: [{ id: "t1", name: "T1", joinedTo: null }],
       }),
     );
-    const board = boardLayout(gone, TABLES, GROUPS, 30);
+    const board = boardLayout(gone, TABLES, GROUPS, 15);
     expect(board.cards).toEqual([]);
     expect(board.unassigned).toEqual([]);
   });
 
   it("orders the columns by group, then the tables outside any group, and spans the group header", () => {
-    const board = boardLayout([], TABLES, GROUPS, 30);
+    const board = boardLayout([], TABLES, GROUPS, 15);
     expect(board.columns.map((c) => c.tableId)).toEqual(["t1", "t2", "t3", "t4"]);
     expect(board.headers).toEqual([
       { name: "Sala", from: 0, span: 2 },
@@ -110,9 +130,9 @@ describe("boardLayout", () => {
       minutes: 50,
       tables: [{ id: "t3", name: "T3", joinedTo: null }],
     });
-    const board = boardLayout([a], TABLES, GROUPS, 30);
+    const board = boardLayout([a], TABLES, GROUPS, 15);
     expect(board.slots[0]).toBe("19:30");
-    expect(board.slots.at(-1)).toBe("20:30");
-    expect(boardLayout([], TABLES, GROUPS, 30).slots).toEqual([]);
+    expect(board.slots.at(-1)).toBe("20:15");
+    expect(boardLayout([], TABLES, GROUPS, 15).slots).toEqual([]);
   });
 });

@@ -63,7 +63,15 @@ const useVisible = () =>
  * row, "unito a", the table suggestion); a write goes to /api/reservations/:id/... and then the day is read again. The day and the number of requests to answer are read every 60
  * seconds while the page is visible. Nothing is cached offline: bookings hold customers' data. The chef gets one notice.
  */
-function ReservationsScreen({ date }: { date: string | null }) {
+function ReservationsScreen({
+  date,
+  view,
+  setView,
+}: {
+  date: string | null;
+  view: "list" | "board";
+  setView: (view: "list" | "board") => void;
+}) {
   const router = useRouter();
   const role = useMe().me?.user.role ?? null;
   const manager = role === "owner" || role === "admin";
@@ -78,7 +86,6 @@ function ReservationsScreen({ date }: { date: string | null }) {
   const [detail, setDetail] = useState<ReservationDetail | null>(null);
   const [booking, setBooking] = useState<TableBooking | null>(null);
   // Lista | Schema (founder 2026-12-02): the list is the default; the board reads the room's tables once, when it is first opened.
-  const [view, setView] = useState<"list" | "board">("list");
   const [room, setRoom] = useState<ReservationBoard | null>(null);
   const [roomError, setRoomError] = useState<string | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -123,18 +130,21 @@ function ReservationsScreen({ date }: { date: string | null }) {
 
   usePollWhile(visible && role !== null, RESERVATIONS_REFRESH_MS, load);
 
+  // The room's tables are read when the board is on screen and again with every new read of the day, so a table added or removed meanwhile shows up.
   useEffect(() => {
-    if (view !== "board" || room !== null) return;
+    if (view !== "board" || day === null) return;
     let live = true;
     void apiJson<ReservationBoard>("/api/reservations/board").then((read) => {
       if (!live) return;
-      if (read.ok) setRoom(read.data);
-      else setRoomError(read.error.message);
+      if (read.ok) {
+        setRoom(read.data);
+        setRoomError(null);
+      } else setRoomError(read.error.message);
     });
     return () => {
       live = false;
     };
-  }, [view, room]);
+  }, [view, day]);
 
   const rows = day?.services.flatMap((service) => service.reservations) ?? [];
   const rowOf = (id: string): RowView | null => rows.find((row) => row.id === id) ?? null;
@@ -434,7 +444,9 @@ function ReservationsScreen({ date }: { date: string | null }) {
 
 function ReservationsRoute() {
   const data = dateFromQuery(useSearchParams().get("data"));
-  return <ReservationsScreen key={data ?? "today"} date={data} />;
+  // Kept above the screen (which is keyed by the day) so the choice of Lista or Schema survives a change of day.
+  const [view, setView] = useState<"list" | "board">("list");
+  return <ReservationsScreen key={data ?? "today"} date={data} view={view} setView={setView} />;
 }
 
 export default function ReservationsPage() {
