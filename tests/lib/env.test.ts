@@ -6,6 +6,7 @@ import {
   readCronEnv,
   readExtractionEnv,
   readPublicEnv,
+  readPushEnv,
   readServerEnv,
 } from "@/lib/env";
 import * as extractionConstants from "@/server/extraction/constants";
@@ -223,5 +224,45 @@ describe(".env.example", () => {
       }
       expect(value === "replace-me" || /^http:\/\/127\.0\.0\.1:\d+$/.test(value), line).toBe(true);
     }
+  });
+});
+
+describe("readPushEnv (web push, ADR-051)", () => {
+  const PRIVATE = "q1dXpw3UpT5VOmu_cf_v6ih07Aems3njxI-JWgLcM94";
+  const PUBLIC =
+    "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
+  const good = {
+    VAPID_PRIVATE_KEY: PRIVATE,
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: PUBLIC,
+    VAPID_SUBJECT: "https://app.example.com",
+  };
+
+  it("reads the three values", () => {
+    expect(readPushEnv(good)).toEqual({
+      privateKey: PRIVATE,
+      publicKey: PUBLIC,
+      subject: "https://app.example.com",
+    });
+    expect(readPushEnv({ ...good, VAPID_SUBJECT: "mailto:push@example.com" }).subject).toBe(
+      "mailto:push@example.com",
+    );
+  });
+
+  it.each([
+    ["VAPID_PRIVATE_KEY", ""],
+    ["VAPID_PRIVATE_KEY", `${PRIVATE}=`],
+    ["NEXT_PUBLIC_VAPID_PUBLIC_KEY", PUBLIC.slice(1)],
+    ["VAPID_SUBJECT", "http://app.example.com"],
+    ["VAPID_SUBJECT", "push@example.com"],
+  ])("refuses %s = %j by name only", (name, value) => {
+    let caught: unknown;
+    try {
+      readPushEnv({ ...good, [name]: value });
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(ConfigError);
+    expect((caught as ConfigError).variables).toEqual([name]);
+    expect((caught as ConfigError).message).not.toContain(PRIVATE);
   });
 });
