@@ -196,8 +196,10 @@ describe(".env.example", () => {
     for (const line of lines) {
       const value = line.slice(line.indexOf("=") + 1);
       // M25 step 10 (lead): the Vercel bypass secret is listed empty, because empty sends no header and a copied
-      // placeholder would be sent as one. It is the only name allowed to be empty.
+      // placeholder would be sent as one. Re-pinned on purpose by web push (ADR-051): the two VAPID keys are the only
+      // other names allowed to be empty (blank = unset = push off locally; `replace-me` would fail the key format).
       if (line === "VERCEL_AUTOMATION_BYPASS_SECRET=") continue;
+      if (line === "VAPID_PRIVATE_KEY=" || line === "NEXT_PUBLIC_VAPID_PUBLIC_KEY=") continue;
       // Reservations (B6): the two keys need 32 characters, so their local fakes are longer than `replace-me`; the three mail settings are config, not secrets.
       if (/^RESERVATION_(GATE|LINK)_KEY=/.test(line)) {
         expect(value, line).toMatch(/^replace-me-local-[a-z-]+-0000$/);
