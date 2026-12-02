@@ -26,7 +26,13 @@ const OWNER_GROUPS: Record<string, string[]> = {
   cucina: ["/cucina", "/produzione", "/magazzino", "/riordino", "/tracciabilita"],
   sala: ["/tavoli", "/prenotazioni", "/menu"],
   // Home-menu cleanup (founder 2026-11-29): the seventh group, owner and admin only, shown inside Altro and never as a tab.
-  impostazioni: ["/impostazioni/claude", "/tavoli/impostazioni"],
+  // Re-pinned on purpose by web push PR B: «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02), owner and admin.
+  impostazioni: [
+    "/impostazioni/claude",
+    "/tavoli/impostazioni",
+    "/impostazioni/notifiche",
+    "/costi/impostazioni",
+  ],
   anagrafica: [
     "/anagrafiche/ubicazioni",
     "/ricette",
@@ -125,14 +131,21 @@ describe("navFor", () => {
   });
 
   it.each(ROLES)(
-    "never widens what the %s sees (plan §2.3 plus /sicurezza, /doppia-verifica, the two Impostazioni links and, in Sala, /prenotazioni)",
+    "never widens what the %s sees (plan §2.3 plus /sicurezza, /doppia-verifica, the four Impostazioni links and, in Sala, /prenotazioni)",
     (role) => {
       const hrefs = Object.values(asTable(role)).flat().sort();
       // /prenotazioni (reservations A13) is Sala for owner, admin and waiter, the roles of the day view; the chef never gets it.
       // /tracciabilita (P2-2, Cucina) is for owner, admin and chef, on purpose.
       const extra = [
         ...(role === "owner" || role === "admin"
-          ? ["/sicurezza", "/doppia-verifica", "/impostazioni/claude", "/tavoli/impostazioni"]
+          ? [
+              "/sicurezza",
+              "/doppia-verifica",
+              "/impostazioni/claude",
+              "/tavoli/impostazioni",
+              "/impostazioni/notifiche",
+              "/costi/impostazioni",
+            ]
           : []),
         ...(role === "waiter" ? [] : ["/tracciabilita"]),
         ...(role === "chef" ? [] : ["/prenotazioni"]),
@@ -141,8 +154,9 @@ describe("navFor", () => {
     },
   );
 
-  it("gives the owner 27 links in seven groups", () => {
-    expect(Object.values(asTable("owner")).flat()).toHaveLength(27);
+  it("gives the owner 29 links in seven groups", () => {
+    // Re-pinned on purpose by web push PR B (was 27): «Notifiche» and «Costi fissi» in Impostazioni.
+    expect(Object.values(asTable("owner")).flat()).toHaveLength(29);
     expect(Object.keys(asTable("owner"))).toHaveLength(7);
   });
 
@@ -286,10 +300,11 @@ describe("currentGroup and currentSection", () => {
     expect(currentSection("owner", "/dispositivi")?.href).toBe("/personale");
   });
 
-  it("marks /costi/ricette/x and /costi/impostazioni as Registro > Costi", () => {
+  it("marks /costi/ricette/x as Registro > Costi and /costi/impostazioni as Impostazioni > Costi fissi", () => {
     expect(currentGroup("owner", "/costi/ricette/x")).toBe("registro");
     expect(currentSection("owner", "/costi/ricette/x")?.href).toBe("/costi");
-    expect(currentSection("owner", "/costi/impostazioni")?.href).toBe("/costi");
+    // Re-pinned on purpose by web push PR B (was /costi): the page has its own link now, «Costi fissi» in Impostazioni.
+    expect(currentSection("owner", "/costi/impostazioni")?.href).toBe("/costi/impostazioni");
   });
 
   it("marks the supplier pages and the ingredient list as Anagrafica", () => {
@@ -469,7 +484,7 @@ describe("phoneTabs (plan §3.1.4)", () => {
     expect(overflowGroups("waiter")).toEqual([]);
   });
 
-  it("flattens the owner's Altro links to the 14 of Impostazioni, Anagrafica and Registro, in model order", () => {
+  it("flattens the owner's Altro links to the 16 of Impostazioni, Anagrafica and Registro, in model order", () => {
     expect(overflowGroups("owner").flatMap((g) => g.sections.map((s) => s.href))).toEqual([
       ...OWNER_GROUPS.impostazioni!,
       ...OWNER_GROUPS.anagrafica!,

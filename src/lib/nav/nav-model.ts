@@ -119,6 +119,20 @@ const SECTIONS: readonly Section[] = [
     group: "impostazioni",
     can: canConfigureTables,
   },
+  // Web push (ADR-051): new-reservation notifications on this device. Mirrors POST /api/push/subscription (owner and admin).
+  {
+    href: "/impostazioni/notifiche",
+    labelKey: "nav.notifications",
+    group: "impostazioni",
+    can: (role) => role === "owner" || role === "admin",
+  },
+  // Fixed costs (founder 2026-12-02): reachable before only from Registro › Costi. The page's own gate (canReadCosts), so it follows when that widens.
+  {
+    href: "/costi/impostazioni",
+    labelKey: "nav.fixedCosts",
+    group: "impostazioni",
+    can: canReadCosts,
+  },
   {
     href: "/anagrafiche/ubicazioni",
     labelKey: "nav.locations",

@@ -1,7 +1,7 @@
 /*
  * Osteria Dei Rossi - service worker (M20, ADR-022).
  *
- * Hand-written, a classic script, no dependency. It does four things and nothing else:
+ * Hand-written, a classic script, no dependency. It does five things and nothing else:
  *   1. static files under /_next/static/        cache-first (their names carry a hash and never change);
  *   2. three shell pages (/, /tavoli, /tavoli/comanda)  network-first with a short timeout, then the cached page, so the
  *      comanda opens with no connection; any other page needs the network and shows a plain Italian page when it is missing;
@@ -11,6 +11,8 @@
  *   4. the message `clear-user-data` (logout, PIN login, demo purge) deletes the read cache and replaces each shell page with a fresh
  *      fetch for whoever is signed in now (also done at activation). The shell HTML carries no user data, so a page whose fetch
  *      fails or is refused (login, redirect, 5xx) keeps its old copy.
+ *
+ *   5. web push (ADR-051): `push` shows a notification built from the type and the venue, `notificationclick` opens its same-origin link.
  *
  * It never touches a write, a cross-origin request or a React Server Components request. It does not take over a page on its own:
  * a new version waits until the old tabs are closed, so a page never runs against another version's caches in the middle of service.
@@ -409,5 +411,70 @@
     } else if (data.type === "warm-reads") {
       event.waitUntil(warmReads(data.urls));
     }
+  });
+  // Web push (ADR-051). A push carries only {v, type, venue, url}: the title comes from the type, the body is the venue's name, and a tap opens the
+  // link on this site. Every push shows a notification (iOS withdraws the permission of a site that receives one silently); a payload this version
+  // cannot read still shows a plain one. The link is used only when it is a path on this origin. Nothing here touches the caches.
+  const PUSH_TITLES = {
+    "reservation.request": "Nuova richiesta di prenotazione",
+    "reservation.new": "Nuova prenotazione",
+    test: "Notifica di prova",
+  };
+  const PUSH_DEFAULT_URL = "/prenotazioni";
+
+  function samePath(value) {
+    return (
+      typeof value === "string" &&
+      value.charAt(0) === "/" &&
+      value.charAt(1) !== "/" &&
+      value.indexOf("\\") === -1 &&
+      new URL(value, self.location.origin).origin === self.location.origin
+    );
+  }
+
+  self.addEventListener("push", function (event) {
+    let data = null;
+    try {
+      data = event.data ? event.data.json() : null;
+    } catch {
+      data = null;
+    }
+    const type = data && typeof data.type === "string" ? data.type : "";
+    const title = Object.prototype.hasOwnProperty.call(PUSH_TITLES, type)
+      ? PUSH_TITLES[type]
+      : "Costì";
+    const venue = data && typeof data.venue === "string" ? data.venue.slice(0, 100) : "";
+    const url = data && samePath(data.url) ? data.url : PUSH_DEFAULT_URL;
+    event.waitUntil(
+      self.registration.showNotification(title, {
+        body: venue,
+        tag: type + "|" + url,
+        data: { url: url },
+      }),
+    );
+  });
+
+  self.addEventListener("notificationclick", function (event) {
+    event.notification.close();
+    const wanted =
+      event.notification.data && samePath(event.notification.data.url)
+        ? event.notification.data.url
+        : PUSH_DEFAULT_URL;
+    const target = new URL(wanted, self.location.origin).href;
+    event.waitUntil(
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (windows) {
+        for (let i = 0; i < windows.length; i += 1) {
+          const client = windows[i];
+          if (new URL(client.url).origin === self.location.origin && "focus" in client) {
+            return client.focus().then(function (focused) {
+              return (focused || client).navigate
+                ? (focused || client).navigate(target)
+                : undefined;
+            });
+          }
+        }
+        return self.clients.openWindow(target);
+      }),
+    );
   });
 })();

@@ -283,14 +283,14 @@ test.describe("the shell on a phone (360 px)", () => {
     await expect(bottomBar(page).locator('[aria-current="page"]')).toHaveText("Altro");
     await expect(sectionRow(page).locator('[aria-current="page"]')).toHaveText("Chiusura");
 
-    // On a sub-page the row's pill and the back link both lead to /costi: the pill is the current one, the back link
-    // ("‹ Torna ai costi") is not.
+    // On the cost settings the row's current pill is «Costi fissi» (Impostazioni, re-pinned on purpose by web push PR B; it was
+    // Registro's «Costi dei piatti»), and the back link ("‹ Torna ai costi") still leads to /costi.
     await page.goto("/costi/impostazioni");
     await expect(main(page).locator("h1")).toBeVisible();
     await expect(
       main(page)
-        .locator('a[href="/costi"][aria-current="page"]')
-        .filter({ hasText: /^Costi dei piatti$/ }),
+        .locator('a[href="/costi/impostazioni"][aria-current="page"]')
+        .filter({ hasText: /^Costi fissi$/ }),
     ).toHaveCount(1);
     await expect(main(page).locator('a[href="/costi"]:not([aria-current])')).toHaveCount(1);
     await expect(main(page).getByRole("link", { name: "Torna ai costi", exact: true })).toHaveCount(
@@ -493,6 +493,9 @@ test.describe("the shell on a laptop (1280 px)", () => {
         "Menu",
         "Collegamento a Claude",
         "Tavoli e coperto",
+        // Re-pinned on purpose by web push PR B.
+        "Notifiche",
+        "Costi fissi",
         "Ubicazioni",
         "Ricette",
         "Fornitori",
@@ -613,6 +616,9 @@ const OWNER_HREFS = [
   // Home-menu cleanup: the Impostazioni group, first in Altro.
   "/impostazioni/claude",
   "/tavoli/impostazioni",
+  // Re-pinned on purpose by web push PR B: «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02).
+  "/impostazioni/notifiche",
+  "/costi/impostazioni",
   "/anagrafiche/ubicazioni",
   "/ricette",
   "/anagrafiche/fornitori",
@@ -626,7 +632,7 @@ const OWNER_HREFS = [
   "/report",
   "/registro",
 ];
-// The 14 links of the owner's Altro page (Impostazioni, Anagrafica, then Registro), in page order. They start after the 13 of Home, Gestione, Cucina and Sala
+// The 16 links of the owner's Altro page (Impostazioni, Anagrafica, then Registro), in page order. They start after the 13 of Home, Gestione, Cucina and Sala
 // (Sala has Tavoli, Prenotazioni and Menu since the reservations; Cucina has Tracciabilità since P2-2).
 const ALTRO_HREFS = OWNER_HREFS.slice(13);
 const SIDEBAR_HREFS: Record<Role, string[]> = {

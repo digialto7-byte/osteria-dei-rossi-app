@@ -125,3 +125,17 @@ ADR: `docs/adr/adr-051-web-push.md` (PR A), which reverses part of ADR-006 (in-a
   - The cron stops starting new rounds of sends after 40 s, so a run always finishes inside its 60 s.
   - The trigger sits on the booking's first event (`reservation_event`, kind `requested` or `created_by_staff`), not on `reservation`: the event's
     `created_by` names the creator on every path (null for the public request, the grant's member for Claude), where the session context did not.
+
+## 9. PR B as built
+- **`public/sw.js`**: `push` (title by type, the venue as the body, `tag` = type and link, a plain notification for an unreadable payload) and
+  `notificationclick` (a same-origin path only, else /prenotazioni; it focuses an open window and navigates it, or opens one). Caching is unchanged.
+- **`/impostazioni/notifiche`** (Impostazioni › «Notifiche», owner and admin): «Attiva notifiche» asks for the permission from the tap, subscribes,
+  and saves; «Disattiva» and «Invia una prova». On iOS outside the Home Screen app it shows «Aggiungi Costì alla schermata Home per ricevere le
+  notifiche». An already subscribed browser is saved again on load (idempotent).
+- **Routes**:
+  - `POST /api/push/subscription`: owner and admin;
+  - `DELETE /api/push/subscription`: any role, own rows;
+  - `POST /api/push/test`: owner and admin, the caller's own browsers (RLS), 3 per 10 minutes per server instance; a `gone` answer removes the browser.
+- **Menu**: Impostazioni gains «Notifiche» and «Costi fissi» (`/costi/impostazioni`, gated by `canReadCosts` as the page). On that page the current
+  pill is now «Costi fissi»; the «Torna ai costi» back link stays.
+- **Tests (lean)**: SW push and click; one happy path per route plus the roles and the test limit; the card's support states; one Playwright path.
