@@ -302,7 +302,9 @@ test.describe("costs on a phone (360 px)", () => {
     await expectPhoneFriendly(page);
   });
 
-  test("the admin sees costs but no fixed cost, and cannot reach the fixed-cost form (founder 2026-10-23)", async ({
+  // Re-pinned on purpose: founder 2026-12-02, owner and admin read and enter fixed costs (was owner only, 2026-10-23).
+  // The plate rows keep their fixed-cost fields owner only.
+  test("the admin sees costs and the fixed costs, and reaches the fixed-cost form (founder 2026-12-02)", async ({
     page,
   }) => {
     const { tenantId } = await seedCosts(page);
@@ -312,21 +314,14 @@ test.describe("costs on a phone (360 px)", () => {
     await expect(rowOf(page, PLATE)).toContainText("Food cost 18,9 %");
     await expect(rowOf(page, PLATE)).toContainText("In linea");
     await expect(rowOf(page, PLATE)).not.toContainText("Costo pieno");
-    await expect(rowOf(page, PLATE)).not.toContainText("non ripartiti");
-    await expect(page.getByRole("heading", { name: "Costi fissi", exact: true })).toHaveCount(0);
-    await expect(page.getByText("Non ripartiti", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Costi fissi", exact: true })).toBeVisible();
 
     await page.goto("/costi/impostazioni");
     await expect(page.getByRole("heading", { name: "Regole di calcolo" })).toBeVisible();
-    await expect(page.getByText("Costi fissi mensili (IVA esclusa)")).toHaveCount(0);
-    await expect(page.getByLabel("Affitto", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Costi fissi mensili (IVA esclusa)")).toBeVisible();
     await expectPhoneFriendly(page);
 
-    expect((await page.request.get("/api/fixed-costs")).status()).toBe(403);
-    const write = await page.request.post("/api/fixed-costs", {
-      data: { month: today.slice(0, 7), rentEur: 1, labourEur: 1, utilitiesEur: 1 },
-    });
-    expect(write.status()).toBe(403);
+    expect((await page.request.get("/api/fixed-costs")).status()).toBe(200);
   });
 
   test("the chef reads percentages only: a Margini tab, no euro, no Costi dei piatti tab (V6 on screen)", async ({

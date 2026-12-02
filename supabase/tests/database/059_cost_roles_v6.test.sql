@@ -3,7 +3,7 @@
 -- speaks of cost, margin or price. Fixture: one row in every public table (as 004), so the scan is not
 -- vacuous. The only cost-derived read left to the chef is plate_margins_pct (percentages), and the
 -- only price he reads is recipe_price (sale_price, target_gp_pct), which M7 granted him.
--- Fixed costs are the owner's alone: the admin sees none of them either.
+-- Fixed costs: owner and admin since the founder decision of 2026-12-02 (was the owner's alone); chef and waiter none.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(29);
@@ -67,6 +67,10 @@ insert into public.tenant_connector_event (tenant_id, enabled, created_by)
 insert into public.connector_grant (tenant_id, auth_id, app_user_id, client_id, client_name, expires_at)
   select '11111111-1111-4111-8111-111111111111', u.auth_id, u.id, 'client-fixture', 'Claude', clock_timestamp() + interval '30 days'
     from (select id, auth_id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;
+-- Invoice fixed costs (December 2026): one link of the fixture invoice (the fixture needs a row in every public table).
+insert into public.invoice_fixed_cost_link (tenant_id, invoice_id, category, created_by)
+  select '11111111-1111-4111-8111-111111111111', 'e1000000-0000-4000-8000-0000000000e1', 'utilities', u.id
+    from (select id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;
 
 -- M3 extracted invoice lines, with the M4 review states: a mapped line (position 1), a non-stock
 -- line (position 2), and a split line with one child (position 3).
@@ -468,9 +472,9 @@ select is((select count(*)::int from public.alert where kind = 'price_variance')
 select is(pg_temp.err('select * from public.v_recipe_cost'), '42501', 'chef: v_recipe_cost is a permission error');
 reset role;
 select is((select array_agg(fn order by fn collate "C") from fn_result),
-  array['batch_costs', 'cost_settings', 'count_variance_costs', 'enter_fixed_costs', 'fixed_cost_status',
-        'ingredient_costs', 'plate_costs', 'raw_waste_costs', 'recipe_cost_at', 'recipe_costs',
-        'set_ingredient_cost_basis', 'set_ingredient_manual_price', 'update_cost_settings', 'waste_costs'],
+  array['batch_costs', 'cost_settings', 'count_variance_costs', 'enter_fixed_costs', 'fixed_cost_months', 'fixed_cost_status',
+        'ingredient_costs', 'invoice_fixed_cost', 'plate_costs', 'raw_waste_costs', 'recipe_cost_at', 'recipe_costs',
+        'set_ingredient_cost_basis', 'set_ingredient_manual_price', 'set_invoice_fixed_cost', 'update_cost_settings', 'waste_costs'],
   'the cost-named functions are exactly the M8 ones plus M12''s raw_waste_costs, M13''s count_variance_costs, M14''s batch_costs and M15''s waste_costs (a new one without a case here fails this test)');
 select is_empty($$ select fn from fn_result where sqlstate <> '42501' $$,
   'V6.1: every one of them raises 42501 for the chef');
@@ -502,18 +506,18 @@ select is_empty(
   'waiter: no readable column has a cost-like name');
 select is_empty($$ select fn from fn_result where sqlstate <> '42501' $$, 'waiter: every cost function raises 42501');
 
--- The admin reads costs, but no fixed cost.
+-- The admin reads costs and fixed costs (re-pinned on purpose: founder decision of December 2026, owner and admin read and enter fixed costs (invoice fixed costs)).
 set local role authenticated;
 select pg_temp.act_as('f0000000-0000-4000-8000-00000000000f', '11111111-1111-4111-8111-111111111111', 'admin');
 select pg_temp.collect('admin_visible_column');
 reset role;
-select is_empty($$ select relation from admin_visible_column where relation = 'fixed_cost_period' $$,
-  'admin: fixed_cost_period is invisible');
+select isnt_empty($$ select relation from admin_visible_column where relation = 'fixed_cost_period' $$,
+  'admin: fixed_cost_period is readable (founder decision of December 2026)');
 set local role authenticated;
 select pg_temp.act_as('f0000000-0000-4000-8000-00000000000f', '11111111-1111-4111-8111-111111111111', 'admin');
-select is(pg_temp.err('select public.fixed_cost_status()'), '42501', 'admin: fixed_cost_status is refused');
-select is(pg_temp.err('select public.enter_fixed_costs(date_trunc(''month'', now())::date, 1, 1, 1)'), '42501',
-  'admin: enter_fixed_costs is refused');
+select is(pg_temp.err('select public.fixed_cost_status()'), 'ok', 'admin: fixed_cost_status works (founder decision of December 2026)');
+select is(pg_temp.err('select public.enter_fixed_costs(date_trunc(''month'', now())::date, 1, 1, 1)'), 'ok',
+  'admin: enter_fixed_costs works (founder decision of December 2026)');
 select is(pg_temp.err('select * from public.plate_costs()'), 'ok', 'admin: plate_costs works');
 reset role;
 

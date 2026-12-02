@@ -294,7 +294,8 @@ select is(pg_temp.fc('2020-02-01', 1.005, 1, 1),
 select is(pg_temp.fc(null, 1, 1, 1),
   'P0001 fixed_cost_invalid | [{"code": "month_not_first_day", "field": "month"}]', 'a missing month');
 select pg_temp.act_as('f0000000-0000-4000-8000-00000000000f', '11111111-1111-4111-8111-111111111111', 'admin');
-select alike(pg_temp.fc('2020-03-01', 100, 100, 100), '42501 %', 'the admin cannot enter fixed costs (owner only)');
+-- re-pinned on purpose: founder decision of December 2026, owner and admin read and enter fixed costs (invoice fixed costs)
+select is(pg_temp.fc('2020-03-01', 100, 100, 100), 'ok', 'the admin enters fixed costs (founder decision of December 2026)');
 select pg_temp.act_as('c0000000-0000-4000-8000-00000000000c', '11111111-1111-4111-8111-111111111111', 'chef');
 select alike(pg_temp.fc('2020-04-01', 100, 100, 100), '42501 %', 'the chef cannot');
 select pg_temp.act_as('d0000000-0000-4000-8000-00000000000d', '11111111-1111-4111-8111-111111111111', 'waiter');
@@ -312,7 +313,7 @@ set local role authenticated;
 select pg_temp.act_as('b0000000-0000-4000-8000-00000000000b', '22222222-2222-4222-8222-222222222222', 'owner');
 select is(pg_temp.fc('2020-01-01', 5, 5, 5), 'ok', 'owner B enters a month for tenant B');
 
--- 6. RLS: owner and admin read the basis history; only the owner reads fixed costs.
+-- 6. RLS: owner and admin read the basis history and (founder decision of December 2026) the fixed costs.
 select is((select count(*)::int from public.fixed_cost_period where tenant_id = '11111111-1111-4111-8111-111111111111'), 0,
   'owner B reads no fixed cost of tenant A');
 select is((select count(*)::int from public.ingredient_cost_basis where tenant_id = '11111111-1111-4111-8111-111111111111'), 0,
@@ -323,7 +324,8 @@ select is((select count(*)::int from public.fixed_cost_period where tenant_id <>
   'of tenant A only');
 select cmp_ok((select count(*)::int from public.ingredient_cost_basis), '>', 0, 'and the basis history');
 select pg_temp.act_as('f0000000-0000-4000-8000-00000000000f', '11111111-1111-4111-8111-111111111111', 'admin');
-select is((select count(*)::int from public.fixed_cost_period), 0, 'the admin reads no fixed cost (owner only)');
+-- re-pinned on purpose: founder decision of December 2026, owner and admin read and enter fixed costs (invoice fixed costs)
+select cmp_ok((select count(*)::int from public.fixed_cost_period), '>', 0, 'the admin reads fixed costs (founder decision of December 2026)');
 select cmp_ok((select count(*)::int from public.ingredient_cost_basis), '>', 0, 'and the basis history');
 select pg_temp.act_as('c0000000-0000-4000-8000-00000000000c', '11111111-1111-4111-8111-111111111111', 'chef');
 select is((select count(*)::int from public.fixed_cost_period), 0, 'the chef reads no fixed cost');

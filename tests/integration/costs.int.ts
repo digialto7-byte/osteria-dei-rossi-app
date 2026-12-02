@@ -315,10 +315,11 @@ describe.skipIf(!env)("food cost on the real stack", () => {
       expect(salt.missingIngredients.map((item) => item.name)).toEqual(["Sale grosso (demo)"]);
     });
 
-    it("the admin sees no fixed-cost field and never the fixed_cost_unallocated status", async () => {
+    // Re-pinned on purpose: founder 2026-12-02, the admin reads the fixed cost status; the plate fields stay owner only.
+    it("the admin gets the fixed cost status but no plate fixed-cost field, never fixed_cost_unallocated", async () => {
       const { status, body } = await getPlates(a.admin);
       expect(status).toBe(200);
-      expect(body.fixedCost).toBeNull();
+      expect(body.fixedCost).not.toBeNull();
       for (const plate of body.plates) {
         expect(plate.fixedCostEur).toBeNull();
         expect(plate.fullCostEur).toBeNull();
@@ -335,20 +336,13 @@ describe.skipIf(!env)("food cost on the real stack", () => {
       expect(one.body.cost.plate).toMatchObject({ fixedCostEur: null, fixedCostAllocated: null });
     });
 
-    it("fixed costs are owner only: the admin gets 403 on read and write, with no entry made", async () => {
-      expect((await call(a.admin, fixedRoute.GET as Handler, "/api/fixed-costs")).status).toBe(403);
-      const write = await call(a.admin, fixedRoute.POST as Handler, "/api/fixed-costs", {
-        method: "POST",
-        body: { month: today.slice(0, 7), rentEur: 1, labourEur: 1, utilitiesEur: 1 },
-      });
-      expect(write.status).toBe(403);
-      const rows = await a.owner.client.from("fixed_cost_period").select("id");
-      expect(rows.data).toHaveLength(1);
-      // Defence in depth: the database refuses the admin too.
+    // Re-pinned on purpose: founder 2026-12-02, owner and admin read and enter fixed costs (was owner only).
+    it("fixed costs are owner and admin: the admin reads and enters them; the database agrees", async () => {
+      expect((await call(a.admin, fixedRoute.GET as Handler, "/api/fixed-costs")).status).toBe(200);
       const direct = await a.admin.client.rpc("fixed_cost_status", { p_date: null });
-      expect(direct.error?.code).toBe("42501");
-      const hidden = await a.admin.client.from("fixed_cost_period").select("id");
-      expect(hidden.data).toEqual([]);
+      expect(direct.error).toBeNull();
+      const visible = await a.admin.client.from("fixed_cost_period").select("id");
+      expect(visible.data).toHaveLength(1);
     });
   });
 

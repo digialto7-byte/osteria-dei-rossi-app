@@ -64,6 +64,12 @@ export function mapCostDbError(error: DbError): ApiError | Error {
           return new ApiError(422, "price_invalid", t("costError.price_invalid"));
         case "manual_price_missing":
           return new ApiError(409, "manual_price_missing", t("costError.manual_price_missing"));
+        case "invoice_not_approved":
+        case "invoice_has_stock_lines":
+        case "invoice_net_missing":
+          return new ApiError(409, error.message, t(`costError.${error.message}`));
+        case "fixed_cost_range_invalid":
+          return new ApiError(400, "invalid_request", "Intervallo di mesi non valido.");
       }
       break;
   }

@@ -52,6 +52,10 @@ insert into public.tenant_connector_event (tenant_id, enabled, created_by)
 insert into public.connector_grant (tenant_id, auth_id, app_user_id, client_id, client_name, expires_at)
   select '11111111-1111-4111-8111-111111111111', u.auth_id, u.id, 'client-fixture', 'Claude', clock_timestamp() + interval '30 days'
     from (select id, auth_id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;
+-- Invoice fixed costs (December 2026): one link of the fixture invoice (the fixture needs a row in every public table).
+insert into public.invoice_fixed_cost_link (tenant_id, invoice_id, category, created_by)
+  select '11111111-1111-4111-8111-111111111111', 'e1000000-0000-4000-8000-0000000000e1', 'utilities', u.id
+    from (select id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;
 
 -- M3 extracted invoice lines, with the M4 review states: a mapped line (position 1), a non-stock
 -- line (position 2), and a split line with one child (position 3).

@@ -238,8 +238,16 @@ describe("strict queries on the GET routes (plan §3.6)", () => {
   });
 });
 
-describe("/api/fixed-costs (owner only, founder 2026-10-23)", () => {
-  it.each(["admin", "chef", "waiter"])("%s gets 403 before any RPC or query", async (role) => {
+// Re-pinned on purpose: founder 2026-12-02, owner and admin read and enter fixed costs (was owner only, 2026-10-23).
+describe("/api/fixed-costs (owner and admin, founder 2026-12-02)", () => {
+  it("the admin reads and enters fixed costs (founder 2026-12-02)", async () => {
+    as("admin");
+    expect((await getFixed()).status).toBe(200);
+    expect((await postFixed(BODY)).status).toBe(201);
+    expect(client.rpc).toHaveBeenCalledWith("enter_fixed_costs", expect.anything());
+  });
+
+  it.each(["chef", "waiter"])("%s gets 403 before any RPC or query", async (role) => {
     as(role);
     expect((await getFixed()).status).toBe(403);
     expect((await postFixed(BODY)).status).toBe(403);

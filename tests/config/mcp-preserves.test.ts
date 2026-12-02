@@ -205,6 +205,8 @@ const NOT_MCP = [
   "20261208102200_manual_ingredient_price.sql",
   // Re-pinned on purpose by the reservations board: a waiter-readable table list, not a connector step.
   "20261208102400_reservation_board.sql",
+  // re-pinned on purpose by invoice fixed costs (December 2026): not a connector step
+  "20261209100100_invoice_fixed_cost.sql",
 ];
 
 /** The connector's migration files, sorted. */

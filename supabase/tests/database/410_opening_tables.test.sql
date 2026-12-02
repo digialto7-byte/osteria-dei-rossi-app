@@ -146,7 +146,8 @@ select is(pg_temp.err($$ insert into public.audit_event (tenant_id, entity_type,
 select is((select array_agg(n order by o) from unnest(app.demo_purge_tables()) with ordinality t(n, o)
             where o between (select o2 from unnest(app.demo_purge_tables()) with ordinality t2(n2, o2) where n2 = 'raw_lot') and
                             (select o2 + 3 from unnest(app.demo_purge_tables()) with ordinality t2(n2, o2) where n2 = 'raw_lot')),
-  array['raw_lot', 'opening_draft_line', 'stock_opening', 'price_history'], 'the purge list has opening_draft_line and stock_opening right after raw_lot, before price_history');
+  -- re-pinned on purpose by invoice fixed costs (December 2026; was ..., 'price_history'): invoice_fixed_cost_link now sits between stock_opening and price_history.
+  array['raw_lot', 'opening_draft_line', 'stock_opening', 'invoice_fixed_cost_link'], 'the purge list has opening_draft_line and stock_opening right after raw_lot, then invoice_fixed_cost_link');
 -- Tenant C has a location only (master data counts already); its operation makes the check read stock_opening. The function skips only the login and audit tables.
 insert into public.stock_opening (tenant_id, location_id, effective_on, request_id, line_count, created_by) values
   ('33333333-3333-4333-8333-333333333333', '10000000-0000-4000-8000-0000000000c1', '2026-12-01', gen_random_uuid(), 1, 'c1000000-0000-4000-8000-00000000000c');

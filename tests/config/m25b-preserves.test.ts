@@ -285,6 +285,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261208102400_reservation_board.sql",
   // Web push, re-pinned on purpose by web push (was the list ending at 20261208102400_reservation_board.sql).
   "20261209100000_web_push.sql",
+  // Invoice fixed costs, re-pinned on purpose by invoice fixed costs (was the list ending at 20261209100000_web_push.sql).
+  "20261209100100_invoice_fixed_cost.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

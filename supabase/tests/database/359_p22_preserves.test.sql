@@ -183,6 +183,12 @@ insert into p27_objs values
 insert into p27_objs values
   ('column', 'ingredient_cost_basis.unit_price'), ('constraint', 'ingredient_cost_basis.ingredient_cost_basis_manual_price_check'),
   ('public_fn', 'set_ingredient_manual_price'), ('app_fn', 'append_ingredient_cost_basis');
+-- Invoice fixed costs (20261209100100_invoice_fixed_cost.sql), left out on purpose by invoice fixed costs: the link ledger (its columns, constraints, triggers,
+-- policy and index go with the table), the three public procedures and the three app helpers (the enum fixed_cost_category is left out of the enum pin below).
+insert into p27_objs values
+  ('table', 'invoice_fixed_cost_link'),
+  ('public_fn', 'invoice_fixed_cost'), ('public_fn', 'set_invoice_fixed_cost'), ('public_fn', 'fixed_cost_months'),
+  ('app_fn', 'invoice_fixed_cost_current'), ('app_fn', 'fixed_cost_invoices'), ('app_fn', 'invoice_fixed_cost_block');
 select is((select count(*)::int from p27_objs o where case o.kind
               when 'app_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = o.name)
               when 'public_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = o.name)
@@ -218,7 +224,7 @@ insert into unchanged values
   ('app.reservations_day_json(uuid, text, date, timestamp with time zone)', '1352702ca1e2e04db40103c899829602'),
   ('app.kpi_sales_lines(uuid, date, date)', '062abe6d320266baa73fd790a495bb74'),
   ('app.order_line_portions(numeric, integer, integer)', 'd2aa06dd9d58279d904107b6bf0f9bb4'),
-  ('app.demo_purge_tables()', '388c1f5828f79d565ef17fa20f3278db' /* re-pinned on purpose by web push (was ff9b354f1efa632693281432010d2277): push_delivery and push_outbox join the list */ /* re-pinned on purpose by the MCP connector (PR 1, step 4; review finding 1): the demo reset also deletes connector_grant and tenant_connector_event ; was 184b7f9825ba4b3c658d4c2e903cfe15 */ /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */),
+  ('app.demo_purge_tables()', '420d4be1e82b0c768360361070bdf29b' /* re-pinned on purpose by invoice fixed costs (December 2026); was 388c1f5828f79d565ef17fa20f3278db: invoice_fixed_cost_link joins the purge list */ /* re-pinned on purpose by web push (was ff9b354f1efa632693281432010d2277): push_delivery and push_outbox join the list */ /* re-pinned on purpose by the MCP connector (PR 1, step 4; review finding 1): the demo reset also deletes connector_grant and tenant_connector_event ; was 184b7f9825ba4b3c658d4c2e903cfe15 */ /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */),
   ('app.tenant_has_operational_data(uuid)', '79f31c13b79b96ff0cecd8b38a3507b5'),
   ('app.payload_money_keys(jsonb)', '028401e1ca05beeced0dc1a7fb66572f'),
   ('app.tenant_id()', '3554ca0bba12f4e646ec6564d3da3509' /* re-pinned on purpose by the MCP connector (PR 3a; was e5404d9d82574fe4a76d9c1ec3a9263f): the per-call context of connector_read as a second source (lead V5, option B, ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 9120a54efc015457eae0667af6f4fe60): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
@@ -228,8 +234,8 @@ select is((select count(*)::int from unchanged u where to_regprocedure(u.sig) is
 select is((select string_agg(u.sig, ', ' order by u.sig) from unchanged u where md5(pg_get_functiondef(to_regprocedure(u.sig))) <> u.md5), null,
           'each equals its value on main (demo_purge_tables: its value after P2-7 S3, which adds invoice_vat_summary to the list): approve_invoice, produce_batch, split_batch, discard_batch, adjust_batch, fire_course, void_line, push_menu_item, push_list_json, menu_push_periods, discards_vs_push_json, forecast_json, reservations_day_json, kpi_sales_lines, order_line_portions, demo_purge_tables, tenant_has_operational_data, payload_money_keys, tenant_id, role, app_user_id');
 -- Re-pinned on purpose by P2-7 S3 (was 244dbb02cefe9a6ea25146717a2bcbb4 and 58 names on main): invoice_vat_summary joins the list right before invoice (ADR-018; pgTAP 362 checks the position).
-select is(md5(pg_get_functiondef('app.demo_purge_tables()'::regprocedure)), '388c1f5828f79d565ef17fa20f3278db' /* re-pinned on purpose by web push (was ff9b354f1efa632693281432010d2277): push_delivery and push_outbox join the list */ /* re-pinned on purpose by the MCP connector (PR 1, step 4; review finding 1): the demo reset also deletes connector_grant and tenant_connector_event ; was 184b7f9825ba4b3c658d4c2e903cfe15 */ /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */, 'app.demo_purge_tables is main''s plus invoice_vat_summary (ADR-018)');
-select is(cardinality(app.demo_purge_tables()), 66 /* re-pinned on purpose by web push (was 64: push_delivery, push_outbox) */ /* re-pinned on purpose by the MCP connector (PR 1, step 4; was 62: tenant_connector_event, connector_grant) */ /* re-pinned on purpose by comanda-uscite (step 3; was 61: uscita_call) */ /* re-pinned on purpose by opening stock (step 5; was 59) */, 'and the purge list holds 61 names (main''s 58, the P2-7 table and opening stock''s two)');
+select is(md5(pg_get_functiondef('app.demo_purge_tables()'::regprocedure)), '420d4be1e82b0c768360361070bdf29b' /* re-pinned on purpose by invoice fixed costs (December 2026); was 388c1f5828f79d565ef17fa20f3278db: invoice_fixed_cost_link joins the purge list */ /* re-pinned on purpose by web push (was ff9b354f1efa632693281432010d2277): push_delivery and push_outbox join the list */ /* re-pinned on purpose by the MCP connector (PR 1, step 4; review finding 1): the demo reset also deletes connector_grant and tenant_connector_event ; was 184b7f9825ba4b3c658d4c2e903cfe15 */ /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */, 'app.demo_purge_tables is main''s plus invoice_vat_summary (ADR-018)');
+select is(cardinality(app.demo_purge_tables()), 67 /* re-pinned on purpose by invoice fixed costs (December 2026); was 66: invoice_fixed_cost_link */ /* re-pinned on purpose by web push (was 64: push_delivery, push_outbox) */ /* re-pinned on purpose by the MCP connector (PR 1, step 4; was 62: tenant_connector_event, connector_grant) */ /* re-pinned on purpose by comanda-uscite (step 3; was 61: uscita_call) */ /* re-pinned on purpose by opening stock (step 5; was 59) */, 'and the purge list holds 61 names (main''s 58, the P2-7 table and opening stock''s two)');
 
 -- 2. The function catalogue: main's plus the 22 new functions -----------------------------------------------------------------------------------------
 select is((select count(*)::int || ',' || md5(string_agg(p.oid::regprocedure::text, ',' order by p.oid::regprocedure::text collate "C")) from pg_proc p
@@ -302,7 +308,8 @@ select is((select count(*)::int || ',' || md5(string_agg(pol.polrelid::regclass:
                and pc.relname || '.' || pol.polname not in (select o.name from p27_objs o where o.kind = 'policy')),
           '71,c246f155f708cebe2d69133c8f1e1ae9', 'the row-level security policies are main''s (71)');
 select is((select count(*)::int || ',' || md5(string_agg(e.enumtypid::regtype::text || '.' || e.enumlabel, ',' order by e.enumtypid::regtype::text, e.enumsortorder))
-             from pg_enum e join pg_type et on et.oid = e.enumtypid where et.typnamespace in ('public'::regnamespace, 'app'::regnamespace)),
+             from pg_enum e join pg_type et on et.oid = e.enumtypid where et.typnamespace in ('public'::regnamespace, 'app'::regnamespace)
+               and et.typname <> 'fixed_cost_category' /* left out on purpose by invoice fixed costs (December 2026): a new enum of six values */),
 -- re-pinned on purpose by opening stock (step 3; was 92,5e4c067f10066e0feb287bbfaeb3c636): stock_movement_type gains `opening` (20261206210000). Not in plan section 3.11; found by the full run.
           '94,1e39fedf30e8e1c7e60528395d6d33ae' /* re-pinned on purpose by the manual ingredient price (was 93,9b1ca14d6e57cf2c1d5b16bc4ecc4554): cost_basis.manual */, 'the enum values are main''s plus stock_movement_type.opening (93) and cost_basis.manual (94)');
 select is((select count(*)::int || ',' || md5(string_agg(i.indexname, ',' order by i.indexname collate "C")) from pg_indexes i

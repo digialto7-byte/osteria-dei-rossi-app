@@ -12,11 +12,12 @@ import { t } from "@/lib/i18n";
 import type { PlatesResponse } from "@/server/costing/plates";
 import { AtDateField, useAtDate } from "./at-date-field";
 import { FixedCostCard } from "./fixed-cost-card";
+import { FixedCostMonthCard } from "./fixed-cost-month-card";
 import { PlateRow } from "./plate-row";
 
 const FORBIDDEN = 403;
 
-/** The owner's and admin's cost list. Reads /api/costs/plates only; the fixed-cost card is the owner's. */
+/** The owner's and admin's cost list, with the fixed-cost cards (owner and admin, founder 2026-12-02). */
 export default function CostsPage() {
   const role = useMe().me?.user.role ?? null;
   const date = useAtDate();
@@ -67,6 +68,7 @@ export default function CostsPage() {
       <AtDateField value={date.at || date.today} max={date.today} onChange={date.change} />
       <ErrorAlert message={error} />
       {data?.fixedCost && <FixedCostCard status={data.fixedCost} />}
+      {data?.fixedCost && <FixedCostMonthCard />}
       {data === null ? (
         !error && <Muted>{t("common.loading")}</Muted>
       ) : data.plates.length === 0 ? (
