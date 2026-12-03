@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { ResourceSpec } from "./resource";
-import { trimmedText } from "./schemas";
+import { definedOnly, type ResourceSpec } from "./resource";
+import { NON_EMPTY_MESSAGE, nonEmpty, trimmedText } from "./schemas";
 
 interface CostCentreRow {
   id: string;
@@ -21,5 +21,13 @@ export const costCentreSpec: ResourceSpec<CostCentreRow, CostCentre> = {
   toItem: (row) => ({ id: row.id, name: row.name, isActive: row.is_active }),
 };
 
-/** M4 only creates centres (the owner adds them on the fly); editing and deactivating come later. */
+/** Created on the fly in the review or on the «Centri di costo» screen. */
 export const createCostCentreBody = z.object({ name: trimmedText(60) });
+/** Rename and/or (de)activate; no delete. The name stays unique per tenant ignoring case (cost_centre_name_uq). */
+export const updateCostCentreBody = z
+  .object({ name: trimmedText(60).optional(), isActive: z.boolean().optional() })
+  .refine(nonEmpty, NON_EMPTY_MESSAGE);
+
+export function costCentrePatch(body: z.infer<typeof updateCostCentreBody>) {
+  return definedOnly({ name: body.name, is_active: body.isActive });
+}

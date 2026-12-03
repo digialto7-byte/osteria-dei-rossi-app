@@ -152,6 +152,14 @@ const SECTIONS: readonly Section[] = [
     group: "anagrafica",
     can: canEditMasterData,
   },
+  // Cost centres (founder 2026-12-03): add, rename, (de)activate the centres of non-stock invoice lines, next to the locations (same kind of
+  // master list; Impostazioni already holds the six sections a group allows). Mirrors /api/cost-centres (owner and admin).
+  {
+    href: "/impostazioni/centri-di-costo",
+    labelKey: "nav.costCentres",
+    group: "anagrafica",
+    can: canEditMasterData,
+  },
   { href: "/ricette", labelKey: "nav.recipes", group: "anagrafica", can: canReadRecipes },
   {
     href: "/anagrafiche/fornitori",

@@ -3428,6 +3428,7 @@ export const it = {
   "connector.consent.error.generic": "Non riesco a completare il collegamento.", // (da approvare)
   "nav.notifications": "Notifiche sul telefono", // (da approvare)
   "nav.fixedCosts": "Costi fissi", // (da approvare)
+  "nav.costCentres": "Centri di costo", // (da approvare)
   "webPush.title": "Notifiche", // (da approvare)
   "webPush.intro": "Ricevi un avviso su questo dispositivo quando arriva una nuova prenotazione.", // (da approvare)
   "webPush.enable": "Attiva notifiche", // (da approvare)
@@ -3445,4 +3446,14 @@ export const it = {
   "webPush.error.invalid": "Questo browser ha dato un indirizzo di notifica non valido.", // (da approvare)
   "webPush.error.tooMany": "Hai già 10 dispositivi con le notifiche: disattivane uno.", // (da approvare)
   "webPush.error.rateLimited": "Troppe prove: riprova tra qualche minuto.", // (da approvare)
+  "costCentres.title": "Centri di costo", // (da approvare)
+  "costCentres.intro":
+    "Dove si registrano le righe «Non a magazzino» delle fatture, per esempio Pulizie o Gas.", // (da approvare)
+  "costCentres.new": "Nuovo centro di costo", // (da approvare)
+  "costCentres.addButton": "Aggiungi centro di costo", // (da approvare)
+  "costCentres.added": "Centro di costo aggiunto.", // (da approvare)
+  "costCentres.rename": "Rinomina", // (da approvare)
+  "costCentres.renameButtonLabel": "Rinomina {name}", // (da approvare)
+  "costCentres.renameLabel": "Nuovo nome per {name}", // (da approvare)
+  "costCentres.renamed": "Nome aggiornato.", // (da approvare)
 } as const;

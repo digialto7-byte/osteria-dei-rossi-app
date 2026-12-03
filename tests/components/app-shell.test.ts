@@ -326,9 +326,10 @@ describe("AppShellView, the section row (phone)", () => {
     ]);
   });
 
-  it("gives the owner a row of 5 pills in Anagrafica (Personale moved to Impostazioni), each 44 px tall", () => {
+  // Re-pinned on purpose by approval-location and cost centres (was 5): «Centri di costo» joins Anagrafica.
+  it("gives the owner a row of 6 pills in Anagrafica (Personale moved to Impostazioni, Centri di costo added), each 44 px tall", () => {
     const { slot, links } = shell(ok("owner"), "/anagrafiche/ingredienti");
-    expect(links("section-nav")).toHaveLength(5);
+    expect(links("section-nav")).toHaveLength(6);
     for (const a of slot("section-nav")!.querySelectorAll("a")) {
       expect(a.className).toContain("min-h-tap");
     }
@@ -402,10 +403,11 @@ describe("AppShellView, the sidebar (laptop)", () => {
       "Registro",
     ]);
     // M25b: Home 3 (Home, Avvisi, Da spingere) + Gestione 2 + Cucina 5 (with P2-2 Tracciabilità) + Sala 3 (Tavoli, Prenotazioni, Menu) + Impostazioni 6 (home-menu cleanup; «Notifiche» and «Costi fissi» re-pinned by web push PR B; «Personale» and «Dispositivi» by the menu drawer) + Anagrafica 5 + Registro 6 (with Sicurezza and P2-1 Verifica in due passaggi).
-    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 6 + 5 + 6);
+    // Re-pinned on purpose by approval-location and cost centres (Anagrafica was 5): «Centri di costo».
+    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 6 + 6 + 6);
   });
 
-  it("lists the owner's 30 links in the order of the model", () => {
+  it("lists the owner's 31 links in the order of the model", () => {
     const { links } = shell(ok("owner"), "/");
     expect(links("sidebar-nav").map((l) => l.href)).toEqual([
       "/",
@@ -428,6 +430,7 @@ describe("AppShellView, the sidebar (laptop)", () => {
       "/dispositivi",
       "/costi/impostazioni",
       "/anagrafiche/ubicazioni",
+      "/impostazioni/centri-di-costo",
       "/ricette",
       "/anagrafiche/fornitori",
       "/anagrafiche/ingredienti",

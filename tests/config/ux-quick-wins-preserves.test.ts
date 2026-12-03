@@ -54,7 +54,8 @@ import { COLOR_TOKENS } from "@/lib/design/tokens";
 // Reservations board (20261208102400), re-pinned on purpose by the reservations board (was 20261208102300_connector_catalogue_write.sql).
 // Web push (20261209100000), re-pinned on purpose by web push (was 20261208102400_reservation_board.sql).
 // Invoice fixed costs (20261209100100), re-pinned on purpose by invoice fixed costs (was 20261209100000_web_push.sql).
-const NEWEST_MIGRATION = "20261209100100_invoice_fixed_cost.sql";
+// Re-pinned on purpose by approval-location and cost centres (was 20261209100100_invoice_fixed_cost.sql).
+const NEWEST_MIGRATION = "20261209100200_approval_location_stock_only.sql";
 
 describe("UX quick wins add no migration and no token", () => {
   it("keeps the newest migration", () => {

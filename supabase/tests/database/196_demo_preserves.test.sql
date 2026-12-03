@@ -42,7 +42,7 @@ select is((select count(*)::int from pg_trigger g join pg_class c on c.oid = g.t
 
 -- Pinned digests (unchanged by this branch) ----------------------------------------------------------------------------------------
 select is((select md5(prosrc) from pg_proc where oid = 'app.append_only_truncate()'::regprocedure), 'e1c096fa4bd3a8d77f42a75b92d6cd53', 'app.append_only_truncate is unchanged');
-select is((select count(*)::int || ',' || min(md5(prosrc)) from pg_proc where proname = 'approve_invoice' and pronamespace = 'public'::regnamespace), '1,ee093461349c9ee3574d560b5b4b7859', 'approve_invoice: one definition, unchanged');
+select is((select count(*)::int || ',' || min(md5(prosrc)) from pg_proc where proname = 'approve_invoice' and pronamespace = 'public'::regnamespace), '1,531a08289065893b6a0dea9e964f20d4' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,ee09346... */, 'approve_invoice: one definition, unchanged');
 select is((select count(*)::int || ',' || min(md5(prosrc)) from pg_proc where proname = 'extraction_complete' and pronamespace = 'public'::regnamespace), '1,6cb0b3efb41fd011b12e753f58c44a1a', 'extraction_complete: one definition, unchanged');
 select is((select count(*)::int || ',' || min(md5(prosrc)) from pg_proc where proname = 'produce_batch' and pronamespace = 'public'::regnamespace), '1,02fef96a8ae90cb4a5adacb046c7b706', 'produce_batch: one definition, unchanged');
 select is((select count(*)::int || ',' || min(md5(prosrc)) from pg_proc where proname = 'run_alert_rules' and pronamespace = 'app'::regnamespace), '1,ff878123053f643e184b4a6dd537bb27', 'run_alert_rules: one definition, unchanged');

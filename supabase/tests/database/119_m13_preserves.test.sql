@@ -32,7 +32,7 @@ select is((select h from pin_md5 where k = 'try_raise_alert'), '5894b65bd641b328
 -- Re-pinned on purpose by M16 (20261030100800_alert_rules_body_m16.sql): M9's two blocks verbatim plus the prep, purchase and expiry blocks.
 select is((select h from pin_md5 where k = 'alert_rules_body'), '2ac38ab6a9ae5ef83ccf94d7679ec387', 'app.alert_rules_body is the M9 definition (md5) with the three M16 rules added; re-pinned by M16, 20261030100800 (md5)');
 select is((select h from pin_md5 where k = 'run_alert_rules'), '911fe833b447c706107f25d74cd15304', 'app.run_alert_rules is the M6 definition (md5)');
-select is((select h from pin_md5 where k = 'approve_invoice'), '6b4682a200fa7d7ad6cf848f37556812', 'public.approve_invoice is the M8 definition (md5)');
+select is((select h from pin_md5 where k = 'approve_invoice'), 'e3550b15314a20a78426ac7dd4d4bd2a' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 6b4682a200fa7d7ad6cf848f37556812 */, 'public.approve_invoice is the M8 definition (md5)');
 
 -- One definition of each (no overload, no second copy).
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
