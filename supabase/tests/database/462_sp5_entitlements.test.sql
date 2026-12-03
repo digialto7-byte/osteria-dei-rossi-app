@@ -2,7 +2,7 @@
 -- the tenant's append-only history, how features resolve, observe versus enforce, feature_check, my_features and the connector switch. Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(71);
 
 insert into auth.users (id, email) values
   ('ec000000-0000-4000-8000-000000000001', 'owner-a@example.test'),
@@ -38,6 +38,12 @@ select is((select array_agg(key order by key) from platform.feature where not sw
 select is((select kind from platform.feature where key = 'invoices.extraction'), 'metered', 'AI extraction is the metered feature');
 select is_empty($$ select f.key, r from platform.feature f, unnest(f.requires) r where not exists (select 1 from platform.feature g where g.key = r) $$,
   'every requires key is in the catalogue');
+select is((with recursive chain (key, depth) as (
+             select f.key, 0 from platform.feature f
+             union all
+             select r, c.depth + 1 from chain c join platform.feature f on f.key = c.key cross join lateral unnest(f.requires) r where c.depth < 20)
+           select max(depth) from chain) <= 3, true,
+  'no requires chain is deeper than 3 (feature_enabled follows 8 levels; a deeper catalogue would be checked only in part)');
 select throws_ok($$ insert into platform.feature (key, kind) values ('release:new-bill', 'module') $$, '23514', null, 'a release key must have kind release');
 select lives_ok($$ insert into platform.feature (key, kind) values ('release:new-bill', 'release') $$, 'the release kind exists (§6.5)');
 select is((select count(*)::int from platform.plan_feature where plan_key = 'legacy-full'), (select count(*)::int from platform.feature where kind <> 'release'),
@@ -163,6 +169,37 @@ insert into public.tenant_feature_override (tenant_id, feature_key, enabled, rea
          ('11111111-1111-4111-8111-111111111111', 'connector', false, 'test_off');
 select is(app.connector_enabled('22222222-2222-4222-8222-222222222222'), false, 'B in enforce without the feature: off, the switch row kept');
 select is(app.connector_enabled('11111111-1111-4111-8111-111111111111'), true, 'A in observe without the feature: still on (observe allows)');
+
+
+-- 7. The venue's own switch stays the venue's (review of PR 1): in enforce with the feature off, flips are still recorded and compared with the switch.
+select is(app.connector_switch('22222222-2222-4222-8222-222222222222'), true, 'B''s own switch still reads on');
+set local role authenticated;
+select pg_temp.act('ec000000-0000-4000-8000-000000000003', '22222222-2222-4222-8222-222222222222');
+select is(public.connector_state() -> 'enabled', 'true'::jsonb, 'connector_state shows the venue''s choice (on), not the plan');
+select is(public.set_connector_enabled(true), '{"changed": false, "enabled": true}'::jsonb, 'on after on is a no-op, even while the plan has no connector');
+select is(public.set_connector_enabled(false), '{"changed": true, "enabled": false}'::jsonb, 'an off flip is recorded while the plan has no connector');
+reset role;
+select is((select array_agg(enabled order by id) from public.tenant_connector_event where tenant_id = '22222222-2222-4222-8222-222222222222'),
+  array[true, false], 'B has the two real flips only');
+select is((select count(*)::int from public.audit_event where tenant_id = '22222222-2222-4222-8222-222222222222' and action like 'tenant.connector_%'), 1,
+  'and one audit row, for the off flip');
+insert into public.tenant_feature_override (tenant_id, feature_key, enabled, reason_code)
+  values ('22222222-2222-4222-8222-222222222222', 'connector', true, 'test_on');
+select is(app.connector_enabled('22222222-2222-4222-8222-222222222222'), false, 'the feature coming back does not turn the connector on against the owner''s off');
+
+-- 8. The observation log cannot be grown by invented entries: 32 per tenant, key and day, the rest as 'other' (review of PR 1).
+insert into public.tenant_entitlement_mode_event (tenant_id, mode) values ('11111111-1111-4111-8111-111111111111', 'observe');
+insert into public.tenant_feature_override (tenant_id, feature_key, enabled, reason_code)
+  values ('11111111-1111-4111-8111-111111111111', 'stock', false, 'test_off');
+set local role authenticated;
+select pg_temp.act('ec000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111');
+select is((select count(*)::int from generate_series(1, 40) i where public.feature_check('stock', 'api/x' || i) = 'observed'), 40, 'forty invented entries are all observed');
+reset role;
+select is((select count(*)::int from app.entitlement_observation where tenant_id = '11111111-1111-4111-8111-111111111111' and feature_key = 'stock'), 33,
+  'but they make 32 rows plus one other');
+select is((select hits from app.entitlement_observation where tenant_id = '11111111-1111-4111-8111-111111111111' and feature_key = 'stock' and entry = 'other'), 8::bigint,
+  'the other row counts the eight beyond the cap');
+select isnt(app.feature_checked_name('release:a-b'), app.feature_checked_name('release:a_b'), 'two keys never share a checked mark');
 
 select * from finish();
 rollback;

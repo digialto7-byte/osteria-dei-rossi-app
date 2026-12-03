@@ -151,3 +151,8 @@ PR 1 details settled while building:
 - `my_features()` lists, in observe, every module and metered key (nothing is refused, so nothing is hidden); release keys only when enabled.
 - legacy-full holds every module and metered key; a release key is never in a plan (set per tenant by override); a later module adds itself to
   legacy-full in its own migration.
+- Review of PR 1: `app.connector_switch(t)` is the venue's own choice; `set_connector_enabled` compares with it and `connector_state.enabled`
+  shows it, so an off flip is recorded while the plan lacks the connector, and a plan change never turns the connector back on against the
+  owner's off. The checked mark's GUC name is the key's md5 (no collisions). The observation log keeps at most 32 entries per tenant, key and
+  day (the rest count as `other`). **Open for SP11:** an override with `monthly_limit` null falls back to the plan's limit, so an override
+  cannot mean "unlimited" yet.

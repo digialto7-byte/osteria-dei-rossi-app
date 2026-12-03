@@ -199,6 +199,7 @@ insert into p27_objs values
   ('trigger', 'tenant.tenant_provision_plan'), ('app_fn', 'tenant_provision_plan'), ('app_fn', 'feature_override_guard'),
   ('app_fn', 'tenant_plan'), ('app_fn', 'entitlement_mode'), ('app_fn', 'feature_direct'), ('app_fn', 'feature_enabled'), ('app_fn', 'feature_limit'),
   ('app_fn', 'features'), ('app_fn', 'feature_checked_name'), ('app_fn', 'feature_checked'), ('app_fn', 'require_feature_for'), ('app_fn', 'require_feature'),
+  ('app_fn', 'connector_switch'),
   ('public_fn', 'feature_check'), ('public_fn', 'my_features');
 select is((select count(*)::int from p27_objs o where case o.kind
               when 'app_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = o.name)
