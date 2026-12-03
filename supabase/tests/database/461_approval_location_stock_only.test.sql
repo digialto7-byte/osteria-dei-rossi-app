@@ -4,7 +4,7 @@
 -- An invoice with a stock line behaves as before. Fake data only; amounts are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email) values ('a0000000-0000-4000-8000-00000000000a', 'owner-a@example.test');
 insert into public.tenant (id, name, vat_number) values
@@ -85,6 +85,7 @@ select pg_temp.mk(1, array['c', 'c']);         -- only cost-centre lines
 select pg_temp.mk(2, array['c', 'x', 'o']);    -- stock lines, but split or superseded only
 select pg_temp.mk(3, array['c', 's']);         -- one live stock line
 select pg_temp.mk(4, array['c']);              -- for the no-location case
+select pg_temp.mk(5, array['c']);              -- for an ignored p_location
 
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', 'a0000000-0000-4000-8000-00000000000a',
@@ -119,6 +120,7 @@ update public.location set is_active = false where tenant_id = '11111111-1111-41
 set local role authenticated;
 select is(pg_temp.preview(4) -> 'blockers', '[]'::jsonb, 'no active location: a non-stock invoice is not blocked');
 select is(pg_temp.approve(4), 'ok', 'and approves');
+select is(pg_temp.approve(5, '10000000-0000-4000-8000-0000000000a1'), 'ok', 'a location passed for a non-stock invoice (here inactive) is ignored');
 
 select * from finish();
 rollback;

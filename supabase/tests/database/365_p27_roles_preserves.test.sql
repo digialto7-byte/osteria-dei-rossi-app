@@ -95,7 +95,7 @@ select is((select count(*)::int from pg_proc p where p.pronamespace = 'app'::reg
 create temp table unchanged (sch text, name text, want text);
 insert into unchanged values
   ('app', 'app_user_id', '1,0aae94add862502e88ecf39532115524' /* re-pinned on purpose by the MCP connector (PR 3a; was 1,f7f9fddbe4d935d472343fd32b7179ff): the per-call context of connector_read as a second source (ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 1,937b81ab6692f2bb603e820e5fddb3b3): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
-  ('app', 'approval_blockers', '1,16662d8b6bcdf4d46f86cfd651eaf51c' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,069570c... */),
+  ('app', 'approval_blockers', '1,ded3a598706fab73ed789bb4316cb5da' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,069570c... */),
   ('app', 'approval_lines', '1,124ea91c42da301fbc82f5243187f912'),
   ('app', 'automap_invoice', '1,f501fb644475a8f42c207a2e7a45e5a8'),
   -- Re-pinned on purpose (lead decision 2026-11-14, ADR-044 "Statistics-independent automap"): 20261204100500 replaces only its

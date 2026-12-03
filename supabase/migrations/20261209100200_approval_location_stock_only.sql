@@ -7,7 +7,7 @@
 -- public.approve_invoice the 20261023110600 body, each changed only where marked 20261209100200.
 -- `create or replace` keeps the privileges; the role check stays first.
 
--- True when the invoice has a stock line that will post a receipt (not split, not superseded).
+-- True when the invoice has a live stock line (is_stock, not split, not superseded), received or fully credited.
 create function app.invoice_has_live_stock(p_invoice uuid) returns boolean
   language sql stable
   set search_path = ''
@@ -107,7 +107,7 @@ begin
     v_out := v_out || jsonb_build_object('code', 'payable_negative', 'lineIds', '[]'::jsonb);
   end if;
 
-  -- 20261209100200: the location only matters when a live stock line will post a receipt.
+  -- 20261209100200: the location is asked only when the invoice has a live stock line (even a fully credited one).
   if app.invoice_has_live_stock(p_invoice) then
     begin
       perform app.resolve_location(v.tenant_id, p_location);

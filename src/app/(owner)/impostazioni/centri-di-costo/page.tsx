@@ -51,6 +51,7 @@ export default function CostCentresPage() {
     event.preventDefault();
     const result = await apiJson("/api/cost-centres", { method: "POST", body: { name } });
     if (!result.ok) return list.setError(result.error.message);
+    list.setError(null);
     setName("");
     feedback.show(t("costCentres.added"));
     add.hide();
