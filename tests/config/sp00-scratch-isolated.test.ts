@@ -39,8 +39,9 @@ const STAFF_ROLE = /platform_staff/;
 // so 451_mcp_pre_request names the role (its migrations are already under 2026120810*).
 // Re-pinned on purpose by the MCP connector (PR 3b; was 45[0-5]): 456 checks platform_staff may not run the booking procedures.
 // Re-pinned on purpose by the MCP connector (PR 3a; was 45[0-3]): 454 checks platform_staff may not run connector_read, 455 the platform refusals.
+// Re-pinned on purpose by SP5 (PR 1): the entitlement catalogue revokes every privilege on its platform tables from platform_staff too.
 const SP3_ROLE_PATHS =
-  /^supabase\/(migrations\/2026120810[^/]*|tests\/database\/(4[34][0-9]_sp3_[^/]*|45[0-6]_mcp_[^/]*|359_p22_preserves\.test\.sql))$/;
+  /^supabase\/(migrations\/(2026120810[^/]*|20261209100300_entitlements_catalogue\.sql)|tests\/database\/(4[34][0-9]_sp3_[^/]*|45[0-6]_mcp_[^/]*|359_p22_preserves\.test\.sql))$/;
 
 describe("the SP0 scratch SQL is isolated", () => {
   it("nothing under supabase/ (migrations, pgTAP, native shims, config, seed) mentions sp0_ or sp0., and platform_staff appears only in SP3's own migrations and pgTAP files", () => {
