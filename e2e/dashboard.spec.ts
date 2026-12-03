@@ -85,20 +85,21 @@ async function expectPhoneFriendlyBothThemes(page: Page) {
 }
 
 test.describe("the owner's dashboard on a phone (360 px)", () => {
-  test("seeded owner: Avvisi, then the tiles, then the to-dos, with the seeded figures", async ({
+  test("seeded owner: the tiles, then the to-dos (no Notifiche box: no open alert), with the seeded figures", async ({
     page,
   }) => {
     await signInAsOwner(page);
     await expect(tiles(page)).toBeVisible();
     await page.waitForLoadState("networkidle");
 
-    // The alert strip comes first, then the tiles, then the to-do block (first steps). Three positions, one evaluate.
+    // Home «Notifiche» (founder 2026-12-03) is not rendered with no open alert (none is seeded), so the tiles come before the to-do block
+    // (first steps). Two positions, one evaluate.
     await expect(page.locator("main summary", { hasText: /^Primi passi · / })).toBeVisible();
     const tops = await page.evaluate(() => {
       const top = (el: Element | null | undefined) => el?.getBoundingClientRect().top ?? null;
       const headings = [...document.querySelectorAll("main h2")];
       return {
-        alerts: top(headings.find((h) => h.textContent?.trim() === "Avvisi")),
+        notifiche: headings.find((h) => h.textContent?.trim() === "Notifiche") ?? null,
         tiles: top(document.querySelector('main [data-testid="dashboard-tiles"]')),
         steps: top(
           [...document.querySelectorAll("main details summary")].find((el) =>
@@ -107,10 +108,9 @@ test.describe("the owner's dashboard on a phone (360 px)", () => {
         ),
       };
     });
-    expect(tops.alerts).not.toBeNull();
+    expect(tops.notifiche).toBeNull();
     expect(tops.tiles).not.toBeNull();
     expect(tops.steps).not.toBeNull();
-    expect(tops.alerts!).toBeLessThan(tops.tiles!);
     expect(tops.tiles!).toBeLessThan(tops.steps!);
 
     // The tiles start collapsed: a headline and the link, and no body.
@@ -204,10 +204,11 @@ test.describe("other roles", () => {
   }) => {
     await signInAsOwner(page);
     await switchTo(page, "chef");
-    // M25b: "Cosa preparare" (a second link to /avvisi) is gone; the chef's Home opens with the Avvisi strip.
+    // M25b: "Cosa preparare" (a second link to /avvisi) is gone; the Notifiche box shows only with an open alert (none is seeded).
+    await expect(page.locator("main").getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
-      page.locator("main").getByRole("heading", { name: "Avvisi", exact: true }),
-    ).toBeVisible();
+      page.locator("main").getByRole("heading", { name: "Notifiche", exact: true }),
+    ).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     await expect(tiles(page)).toHaveCount(0);
     expect(await page.locator("main").innerText()).not.toContain("€");

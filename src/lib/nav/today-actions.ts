@@ -76,11 +76,7 @@ const ACTIONS: Record<string, TodayAction[]> = {
     DAY_CLOSE,
     TICKETS,
   ],
-  admin: [
-    ADMIN_PRIMARY,
-    DAY_CLOSE,
-    TICKETS,
-  ],
+  admin: [ADMIN_PRIMARY, DAY_CLOSE, TICKETS],
   // The chef's list has no money word and no link to a page with amounts.
   chef: [
     action("today.newProduction", "today.hint.newProduction", "/produzione/nuova", true, [

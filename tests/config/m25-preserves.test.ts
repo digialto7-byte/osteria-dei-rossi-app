@@ -68,7 +68,8 @@ const LAST_MIGRATION = "20261209100100_invoice_fixed_cost.sql";
 // md5 of src/lib/nav/nav-model.ts: main after M25b's navigation by job (ADR-030) plus the one Prenotazioni link of the reservations (A13), then P2-1 B5's /doppia-verifica entry (on purpose), then P2-2's /tracciabilita in Cucina (on purpose); M25 itself changes no navigation.
 // Re-pinned on purpose by home-menu cleanup (was 2c9f55e8cd55ef3f1cc5a2a46c1795ff): the seventh nav group "impostazioni" (Claude connection, table settings), inside Altro.
 // Re-pinned on purpose by web push PR B (was 37c832241491ce83ecdf2b164a0b6117): Impostazioni gains «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02).
-const NAV_MODEL_MD5 = "f4776b6f28dd0a3f5effc03ced3a263d";
+// Re-pinned on purpose by the menu drawer (was f4776b6f28dd0a3f5effc03ced3a263d): no Altro tab, drawerGroups, «Personale» and «Dispositivi» in Impostazioni.
+const NAV_MODEL_MD5 = "cc15aa046ac1f2330f53a208206dacb3";
 
 /** Sorted migration file names of a directory. */
 function listMigrations(dir: string | URL): string[] {
