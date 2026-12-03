@@ -156,6 +156,11 @@ export const en: Record<MessageKey, string> = {
   "nav.today": "Home",
   "nav.audit": "Activity",
   "nav.sections": "Sections",
+  "nav.devices": "Devices", // (da approvare)
+  "menu.open": "Open the menu", // (da approvare)
+  "menu.close": "Close the menu", // (da approvare)
+  "home.notifications": "Notifications", // (da approvare)
+  "home.notifications.all": "See all", // (da approvare)
   "nav.more": "More",
   "nav.safety": "Safety",
   "nav.mfa": "Two-step verification",
@@ -3381,7 +3386,7 @@ export const en: Record<MessageKey, string> = {
   "connector.consent.error.rateLimited": "Too many connections in the last hour: try again later.", // (da approvare)
   "connector.consent.error.client": "Unknown client.", // (da approvare)
   "connector.consent.error.generic": "I cannot complete the connection.", // (da approvare)
-  "nav.notifications": "Notifications", // (da approvare)
+  "nav.notifications": "Phone notifications", // (da approvare)
   "nav.fixedCosts": "Fixed costs", // (da approvare)
   "webPush.title": "Notifications", // (da approvare)
   "webPush.intro": "Get an alert on this device when a new reservation arrives.", // (da approvare)

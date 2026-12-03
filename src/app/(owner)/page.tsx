@@ -30,7 +30,6 @@ import { passwordLinkKey } from "@/lib/auth/password-view";
 import { t } from "@/lib/i18n";
 import { landingFor } from "@/lib/nav/nav-model";
 import {
-  ALERTS_BADGE_ACTION,
   allStepsDone,
   badgeFor,
   requestsBadge,
@@ -115,6 +114,15 @@ export default function HomePage() {
   return (
     <Wrapper>
       <Heading>{t("home.greeting", { name: me.user.displayName })}</Heading>
+      {(role === "owner" || role === "chef") && (
+        <HomeAlertsView
+          status={alerts.status}
+          alerts={alerts.alerts}
+          busyId={alerts.busyId}
+          error={alerts.error}
+          onAcknowledge={(id) => void alerts.acknowledge(id)}
+        />
+      )}
       {(manager ? dashboard : today).status === "error" && (
         <div className="flex flex-col gap-2">
           <ErrorAlert message={t(manager ? "dashboard.error" : "today.error")} />
@@ -124,16 +132,6 @@ export default function HomePage() {
             </Button>
           </div>
         </div>
-      )}
-      {(role === "owner" || role === "chef") && (
-        <HomeAlertsView
-          status={alerts.status}
-          alerts={alerts.alerts}
-          badge={badgeFor(ALERTS_BADGE_ACTION, cards)}
-          busyId={alerts.busyId}
-          error={alerts.error}
-          onAcknowledge={(id) => void alerts.acknowledge(id)}
-        />
       )}
       <section className="flex flex-col gap-3">
         {primary && (

@@ -7,6 +7,7 @@ import {
   isFocusRoute,
   landingFor,
   navFor,
+  drawerGroups,
   overflowGroups,
   phoneTabs,
   tabsForGroups,
@@ -27,10 +28,13 @@ const OWNER_GROUPS: Record<string, string[]> = {
   sala: ["/tavoli", "/prenotazioni", "/menu"],
   // Home-menu cleanup (founder 2026-11-29): the seventh group, owner and admin only, shown inside Altro and never as a tab.
   // Re-pinned on purpose by web push PR B: «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02), owner and admin.
+  // Re-pinned on purpose (menu drawer, founder 2026-12-03): «Personale» left Anagrafica for Impostazioni and «Dispositivi» is its own item.
   impostazioni: [
     "/impostazioni/claude",
     "/tavoli/impostazioni",
     "/impostazioni/notifiche",
+    "/personale",
+    "/dispositivi",
     "/costi/impostazioni",
   ],
   anagrafica: [
@@ -38,7 +42,6 @@ const OWNER_GROUPS: Record<string, string[]> = {
     "/ricette",
     "/anagrafiche/fornitori",
     "/anagrafiche/ingredienti",
-    "/personale",
     "/anagrafiche/importa",
   ],
   registro: ["/sicurezza", "/doppia-verifica", "/costi", "/chiusura", "/report", "/registro"],
@@ -145,6 +148,7 @@ describe("navFor", () => {
               "/tavoli/impostazioni",
               "/impostazioni/notifiche",
               "/costi/impostazioni",
+              "/dispositivi",
             ]
           : []),
         ...(role === "waiter" ? [] : ["/tracciabilita"]),
@@ -154,9 +158,9 @@ describe("navFor", () => {
     },
   );
 
-  it("gives the owner 29 links in seven groups", () => {
-    // Re-pinned on purpose by web push PR B (was 27): «Notifiche» and «Costi fissi» in Impostazioni.
-    expect(Object.values(asTable("owner")).flat()).toHaveLength(29);
+  it("gives the owner 30 links in seven groups", () => {
+    // Re-pinned on purpose by web push PR B (was 27): «Notifiche» and «Costi fissi» in Impostazioni; again (was 29) by the menu drawer's «Dispositivi».
+    expect(Object.values(asTable("owner")).flat()).toHaveLength(30);
     expect(Object.keys(asTable("owner"))).toHaveLength(7);
   });
 
@@ -195,6 +199,8 @@ describe("navFor", () => {
     expect(t("nav.audit", {}, "en")).toBe("Activity");
     expect(t("nav.more")).toBe("Altro");
     expect(t("nav.more", {}, "en")).toBe("More");
+    expect(t("nav.notifications")).toBe("Notifiche sul telefono");
+    expect(t("menu.open")).toBe("Apri il menu");
     expect(t("nav.safety")).toBe("Sicurezza");
   });
 
@@ -295,9 +301,11 @@ describe("navFor", () => {
 });
 
 describe("currentGroup and currentSection", () => {
-  it("marks /dispositivi as Anagrafica > Personale", () => {
-    expect(currentGroup("owner", "/dispositivi")).toBe("anagrafica");
-    expect(currentSection("owner", "/dispositivi")?.href).toBe("/personale");
+  it("marks /dispositivi as Impostazioni > Dispositivi and /personale as Impostazioni > Personale", () => {
+    // Re-pinned on purpose (menu drawer, founder 2026-12-03): both left Anagrafica and Home and live in Impostazioni.
+    expect(currentGroup("owner", "/dispositivi")).toBe("impostazioni");
+    expect(currentSection("owner", "/dispositivi")?.href).toBe("/dispositivi");
+    expect(currentSection("owner", "/personale")?.href).toBe("/personale");
   });
 
   it("marks /costi/ricette/x as Registro > Costi and /costi/impostazioni as Impostazioni > Costi fissi", () => {
@@ -454,23 +462,30 @@ describe("Da spingere (M23)", () => {
 describe("phoneTabs (plan §3.1.4)", () => {
   const pairs = (role: (typeof ROLES)[number]) => phoneTabs(role).map((tab) => [tab.key, tab.href]);
 
-  it.each(["owner", "admin"] as const)("gives the %s five tabs, the last one Altro", (role) => {
-    expect(pairs(role)).toEqual([
-      ["home", "/"],
-      ["gestione", "/fatture"],
-      ["cucina", "/cucina"],
-      ["sala", "/tavoli"],
-      ["altro", "/altro"],
-    ]);
-    expect(phoneTabs(role)[4]!.groups).toEqual(["impostazioni", "anagrafica", "registro"]);
-    expect(overflowGroups(role).map((g) => g.key)).toEqual([
-      "impostazioni",
-      "anagrafica",
-      "registro",
-    ]);
-  });
+  it.each(["owner", "admin"] as const)(
+    "gives the %s four tabs and no Altro (menu drawer, founder 2026-12-03)",
+    (role) => {
+      // Re-pinned on purpose: the fifth tab, «Altro», became the ☰ drawer; its groups are `drawerGroups`.
+      expect(pairs(role)).toEqual([
+        ["home", "/"],
+        ["gestione", "/fatture"],
+        ["cucina", "/cucina"],
+        ["sala", "/tavoli"],
+      ]);
+      expect(drawerGroups(role).map((g) => g.key)).toEqual([
+        "impostazioni",
+        "anagrafica",
+        "registro",
+      ]);
+      expect(overflowGroups(role).map((g) => g.key)).toEqual([
+        "impostazioni",
+        "anagrafica",
+        "registro",
+      ]);
+    },
+  );
 
-  it("gives the chef three tabs and no Altro", () => {
+  it("gives the chef three tabs and an empty drawer", () => {
     expect(pairs("chef")).toEqual([
       ["home", "/"],
       ["cucina", "/cucina"],
@@ -484,7 +499,7 @@ describe("phoneTabs (plan §3.1.4)", () => {
     expect(overflowGroups("waiter")).toEqual([]);
   });
 
-  it("flattens the owner's Altro links to the 16 of Impostazioni, Anagrafica and Registro, in model order", () => {
+  it("flattens the owner's drawer links to the 17 of Impostazioni, Anagrafica and Registro, in model order", () => {
     expect(overflowGroups("owner").flatMap((g) => g.sections.map((s) => s.href))).toEqual([
       ...OWNER_GROUPS.impostazioni!,
       ...OWNER_GROUPS.anagrafica!,
@@ -492,7 +507,7 @@ describe("phoneTabs (plan §3.1.4)", () => {
     ]);
   });
 
-  it("makes Altro only above five groups (two candidates for the threshold)", () => {
+  it("leaves a group out of the bar (into the drawer) only above five groups", () => {
     const groups = (n: number): NavGroup[] =>
       navFor("owner")
         .filter((g) => g.key !== "impostazioni")
@@ -515,7 +530,11 @@ describe("phoneTabs (plan §3.1.4)", () => {
       "gestione",
       "cucina",
       "sala",
-      "altro",
+    ]);
+    expect(drawerGroups("owner").map((g) => g.key)).toEqual([
+      "impostazioni",
+      "anagrafica",
+      "registro",
     ]);
   });
 
@@ -523,7 +542,7 @@ describe("phoneTabs (plan §3.1.4)", () => {
     for (const role of ROLES) {
       expect(phoneTabs(role).map((tab) => tab.key)).not.toContain("impostazioni");
     }
-    expect(currentTab("owner", "/impostazioni/claude")).toBe("altro");
+    expect(currentTab("owner", "/impostazioni/claude")).toBeNull();
     expect(currentSection("owner", "/impostazioni/claude")?.labelKey).toBe("nav.claude");
     expect(t("nav.claude")).toBe("Collegamento a Claude");
   });
@@ -559,13 +578,13 @@ describe("Verifica in due passaggi (P2-1 B5)", () => {
     }
   });
 
-  it("sits in the Altro tab on the phone, like /sicurezza", () => {
-    expect(currentTab("owner", "/doppia-verifica")).toBe("altro");
+  it("sits in the drawer on the phone (no tab), like /sicurezza", () => {
+    expect(currentTab("owner", "/doppia-verifica")).toBeNull();
   });
 });
 
 describe("currentTab", () => {
-  it("is Altro for pages in the overflow groups and for /altro", () => {
+  it("is no tab for pages in the drawer groups and for /altro (the drawer is not a tab)", () => {
     for (const path of [
       "/chiusura",
       "/anagrafiche/fornitori/x/estratto-conto",
@@ -573,7 +592,7 @@ describe("currentTab", () => {
       "/altro",
       "/sicurezza",
     ]) {
-      expect(currentTab("owner", path), path).toBe("altro");
+      expect(currentTab("owner", path), path).toBeNull();
     }
   });
 
@@ -583,7 +602,7 @@ describe("currentTab", () => {
     expect(currentTab("owner", "/tavoli/impostazioni")).toBe("sala");
   });
 
-  it("is null outside the nav, and for /altro when the role has no Altro", () => {
+  it("is null outside the nav and for /altro", () => {
     expect(currentTab("owner", "/impostazioni/dati-di-prova")).toBeNull();
     expect(currentTab("chef", "/altro")).toBeNull();
     expect(currentTab("waiter", "/altro")).toBeNull();

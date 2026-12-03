@@ -77,9 +77,9 @@ describe("parseListAlertsQuery", () => {
 });
 
 describe("alert constants (M25b)", () => {
-  it("Home shows the three newest open alerts, within the page size", async () => {
+  it("Home shows the five newest open alerts (was three; founder 2026-12-03), within the page size", async () => {
     const { HOME_ALERT_LIMIT, ALERT_LIST_PAGE_SIZE } = await import("@/server/alerts/constants");
-    expect(HOME_ALERT_LIMIT).toBe(3);
+    expect(HOME_ALERT_LIMIT).toBe(5);
     expect(ALERT_LIST_PAGE_SIZE).toBe(50);
   });
 });

@@ -45,15 +45,11 @@ describe("todayActions", () => {
     ]);
   });
 
-  it("starts the admin with the staff and devices, and gives no alerts", () => {
+  it("starts the admin with the bookings, and gives no staff card and no alerts", () => {
+    // Re-pinned on purpose (menu drawer, founder 2026-12-03): «Personale e dispositivi» left Home; the bookings are the admin's primary.
     const actions = todayActions("admin");
-    expect(t(actions[0]!.labelKey)).toBe("Personale e dispositivi");
-    expect(actions.map((a) => a.href)).toEqual([
-      "/personale",
-      "/prenotazioni",
-      "/chiusura",
-      "/cucina",
-    ]);
+    expect(t(actions[0]!.labelKey)).toBe("Prenotazioni");
+    expect(actions.map((a) => a.href)).toEqual(["/prenotazioni", "/chiusura", "/cucina"]);
   });
 
   it("starts the chef with a new production and keeps the kitchen jobs", () => {
@@ -75,18 +71,19 @@ describe("todayActions", () => {
   });
 
   // Home-menu cleanup (founder 2026-11-29): one primary and the three daily rows for owner and admin (was eight rows; re-pinned on purpose).
-  it("gives the owner and the admin four actions: the primary, bookings, day close and kitchen tickets", () => {
+  it("gives the owner four actions (the primary, bookings, day close and kitchen tickets) and the admin three (bookings as the primary)", () => {
     expect(todayActions("owner")).toHaveLength(4);
-    expect(todayActions("admin")).toHaveLength(4);
+    expect(todayActions("admin")).toHaveLength(3);
   });
 
   // QW3: the booking requests are for the roles that answer them (owner, admin); the chef and the waiter never get the row.
   it("has /prenotazioni for the owner and the admin, right after the primary, and not for the chef or the waiter", () => {
     for (const role of ["owner", "admin"] as const) {
-      const actions = todayActions(role);
-      expect(actions[1]!.href).toBe("/prenotazioni");
-      expect(t(actions[1]!.labelKey)).toBe("Prenotazioni");
-      expect(t(actions[1]!.labelKey, {}, "en")).toBe("Reservations");
+      // The admin's primary IS the bookings (index 0); the owner's row follows the primary.
+      const row = todayActions(role)[role === "owner" ? 1 : 0]!;
+      expect(row.href).toBe("/prenotazioni");
+      expect(t(row.labelKey)).toBe("Prenotazioni");
+      expect(t(row.labelKey, {}, "en")).toBe("Reservations");
     }
     for (const role of ["chef", "waiter"] as const) {
       expect(todayActions(role).map((a) => a.href)).not.toContain("/prenotazioni");
@@ -100,11 +97,11 @@ describe("todayActions", () => {
       expect(hrefs.includes("/chiusura"), role).toBe(canCloseDay(role));
     }
     for (const role of ["owner", "admin"] as const) {
-      const actions = todayActions(role);
-      expect(actions[2]!.href).toBe("/chiusura");
-      expect(t(actions[2]!.labelKey)).toBe("Chiusura del giorno");
-      expect(t(actions[2]!.labelKey, {}, "en")).toBe("Day close");
-      expect(actions[2]!.primary).toBe(false);
+      const day = todayActions(role)[role === "owner" ? 2 : 1]!;
+      expect(day.href).toBe("/chiusura");
+      expect(t(day.labelKey)).toBe("Chiusura del giorno");
+      expect(t(day.labelKey, {}, "en")).toBe("Day close");
+      expect(day.primary).toBe(false);
     }
   });
 

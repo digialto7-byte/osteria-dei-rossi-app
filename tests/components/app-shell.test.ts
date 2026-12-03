@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShellView } from "@/app/(owner)/app-shell";
 import type { MeState } from "@/components/use-me";
+import { overflowGroups } from "@/lib/nav/nav-model";
 import { ME_SETTINGS } from "../helpers/me-data";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
@@ -62,7 +63,8 @@ describe("AppShellView, the header band", () => {
   });
 });
 
-// QW6 (docs/plans/2026-11-13-ux-quick-wins.md): the signed-in person's name and "Esci" live in the band, on every screen.
+// QW6 (docs/plans/2026-11-13-ux-quick-wins.md): the signed-in person's name lives in the band, on every screen. Re-pinned on purpose (menu
+// drawer, founder 2026-12-03): «Esci» left the band for the bottom of the ☰ drawer, which the band opens (the band's one button).
 describe("AppShellView, the account control in the band", () => {
   const where = [
     ["/cucina", "a phone screen of a section"],
@@ -70,21 +72,20 @@ describe("AppShellView, the account control in the band", () => {
   ] as const;
   for (const [path, what] of where) {
     it.each(["owner", "admin", "chef", "waiter"] as const)(
-      `has one Esci in the banner for the %s on ${what}, hidden on a laptop`,
+      `has the name and one menu button, and no Esci, in the banner for the %s on ${what}`,
       (role) => {
-        const { getByRole } = shell(ok(role), path);
+        const { getByRole, slot } = shell(ok(role), path);
         const banner = getByRole("banner");
         const buttons = [...banner.querySelectorAll("button")];
-        expect(buttons.map((b) => b.textContent)).toEqual(["Esci"]);
+        expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Apri il menu"]);
+        expect(buttons[0]!.closest('[data-slot="menu-drawer"]')?.className).toContain("lg:hidden");
         expect(banner.textContent).toContain("Utente Demo");
-        expect(buttons[0]!.closest('[data-slot="account-control"]')?.className).toContain(
-          "lg:hidden",
-        );
+        expect(slot("account-control")?.querySelector("button")).toBeNull();
       },
     );
   }
 
-  it("shows no name and no Esci before the role is known, nor when signed out", () => {
+  it("shows no name and no menu button before the role is known, nor when signed out", () => {
     for (const state of [LOADING, { status: "signedOut", me: null } as MeState]) {
       const { getByRole } = shell(state, "/fatture");
       expect(getByRole("banner").querySelectorAll("button")).toHaveLength(0);
@@ -94,17 +95,123 @@ describe("AppShellView, the account control in the band", () => {
   });
 });
 
+// The ☰ drawer (founder 2026-12-03): the groups with no tab, per role, and Esci at the bottom.
+describe("AppShellView, the menu drawer", () => {
+  const open = (role: "owner" | "admin" | "chef" | "waiter", path = "/") => {
+    const view = shell(ok(role), path);
+    const button = view.getByRole("button", { name: "Apri il menu" });
+    fireEvent.click(button);
+    return { ...view, button };
+  };
+  const hrefs = (root: HTMLElement) =>
+    [...root.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+
+  it("is closed to begin with: aria-expanded false, the panel hidden, no links in it", () => {
+    const { getByRole, slot } = shell(ok("owner"), "/");
+    const button = getByRole("button", { name: "Apri il menu" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById(button.getAttribute("aria-controls")!)?.hidden).toBe(true);
+    expect(slot("menu-drawer")!.querySelectorAll("a")).toHaveLength(0);
+  });
+
+  it("opens a dialog with every Impostazioni, Anagrafica and Registro link of the owner, in model order", () => {
+    const { getByRole, button } = open("owner");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const dialog = getByRole("dialog", { name: "Menu" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(hrefs(dialog)).toEqual(
+      overflowGroups("owner").flatMap((g) => g.sections.map((s) => s.href)),
+    );
+    expect(hrefs(dialog)).toContain("/personale");
+    expect(hrefs(dialog)).toContain("/dispositivi");
+    expect(hrefs(dialog)).toContain("/impostazioni/notifiche");
+  });
+
+  it("names the push item «Notifiche sul telefono»", () => {
+    const { getByRole } = open("owner");
+    const link = within(getByRole("dialog", { name: "Menu" })).getByRole("link", {
+      name: "Notifiche sul telefono",
+    });
+    expect(link.getAttribute("href")).toBe("/impostazioni/notifiche");
+  });
+
+  it("puts Esci last in the panel, and gives every target a 44 px height", () => {
+    const { getByRole } = open("admin");
+    const dialog = getByRole("dialog", { name: "Menu" });
+    const buttons = [...dialog.querySelectorAll("button")];
+    expect(buttons.at(-1)!.textContent).toBe("Esci");
+    for (const target of dialog.querySelectorAll("a, button")) {
+      expect(target.className, target.textContent ?? "").toContain("min-h-tap");
+    }
+  });
+
+  it("holds only Esci for the chef and the waiter (every group has a tab or none is theirs)", () => {
+    for (const role of ["chef", "waiter"] as const) {
+      const { getByRole } = open(role);
+      const dialog = getByRole("dialog", { name: "Menu" });
+      expect(hrefs(dialog)).toEqual([]);
+      expect(dialog.textContent).toContain("Esci");
+      cleanup();
+    }
+  });
+
+  it("closes on Esc, returning focus to the menu button", () => {
+    const { queryByRole, getByRole, button } = open("owner");
+    fireEvent.keyDown(getByRole("dialog", { name: "Menu" }), { key: "Escape" });
+    expect(queryByRole("dialog")).toBeNull();
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("closes from the close button and the backdrop", () => {
+    const first = open("owner");
+    fireEvent.click(first.getByRole("button", { name: "Chiudi il menu" }));
+    expect(first.queryByRole("dialog")).toBeNull();
+    fireEvent.click(first.button);
+    fireEvent.click(first.slot("menu-drawer")!.querySelector('[data-slot="menu-backdrop"]')!);
+    expect(first.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps Tab inside: from the last control it wraps to the first, and Shift+Tab from the first to the last", () => {
+    const { getByRole } = open("owner");
+    const dialog = getByRole("dialog", { name: "Menu" });
+    const items = [...dialog.querySelectorAll<HTMLElement>("a[href], button")];
+    items.at(-1)!.focus();
+    fireEvent.keyDown(items.at(-1)!, { key: "Tab" });
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0]!, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(items.at(-1));
+  });
+
+  it("moves focus into the panel when it opens", () => {
+    const { getByRole } = open("owner");
+    expect(getByRole("dialog", { name: "Menu" }).contains(document.activeElement)).toBe(true);
+  });
+
+  it("marks the current page and closes when the pathname changes", () => {
+    const { getByRole, rerender, queryByRole } = open("owner", "/personale");
+    expect(
+      getByRole("dialog", { name: "Menu" })
+        .querySelector('a[aria-current="page"]')
+        ?.getAttribute("href"),
+    ).toBe("/personale");
+    rerender(
+      createElement(AppShellView, { state: ok("owner"), pathname: "/costi" }, createElement("h1")),
+    );
+    expect(queryByRole("dialog")).toBeNull();
+  });
+});
+
 // M25b (plan §3.1.4, ADR-030): the tab names below spell out the navigation and were rewritten on purpose: Home, Gestione, Cucina,
-// Sala and Altro for the owner and the admin; Home, Cucina and Anagrafica for the chef.
+// Sala for the owner and the admin (the fifth tab, Altro, became the ☰ drawer); Home, Cucina and Anagrafica for the chef.
 describe("AppShellView, the bottom tab bar (phone)", () => {
-  it("shows the owner five tabs, the last one Altro, each to its landing page", () => {
+  it("shows the owner four tabs and no Altro, each to its landing page", () => {
     const { links } = shell(ok("owner"), "/fatture");
     expect(links("bottom-tabs").map((l) => [l.text, l.href])).toEqual([
       ["Home", "/"],
       ["Gestione", "/fatture"],
       ["Cucina", "/cucina"],
       ["Sala", "/tavoli"],
-      ["Altro", "/altro"],
     ]);
   });
 
@@ -118,13 +225,9 @@ describe("AppShellView, the bottom tab bar (phone)", () => {
     ).toEqual(["Gestione"]);
   });
 
-  it("marks Altro and the row Registro on /chiusura, with Chiusura current", () => {
+  it("marks no tab and the row Registro on /chiusura, with Chiusura current", () => {
     const { links } = shell(ok("owner"), "/chiusura");
-    expect(
-      links("bottom-tabs")
-        .filter((l) => l.current)
-        .map((l) => l.text),
-    ).toEqual(["Altro"]);
+    expect(links("bottom-tabs").filter((l) => l.current)).toEqual([]);
     expect(links("section-nav").map((l) => l.text)).toEqual([
       "Sicurezza",
       "Verifica in due passaggi",
@@ -140,28 +243,20 @@ describe("AppShellView, the bottom tab bar (phone)", () => {
     ).toEqual(["Chiusura"]);
   });
 
-  it("marks Altro with no section row on /altro", () => {
+  it("marks no tab and has no section row on /altro", () => {
     const { links, slot } = shell(ok("owner"), "/altro");
-    expect(
-      links("bottom-tabs")
-        .filter((l) => l.current)
-        .map((l) => l.text),
-    ).toEqual(["Altro"]);
+    expect(links("bottom-tabs").filter((l) => l.current)).toEqual([]);
     expect(slot("section-nav")).toBeNull();
   });
 
-  it("marks Altro and the pill Personale on /dispositivi", () => {
+  it("marks no tab and the pill Dispositivi on /dispositivi", () => {
     const { links } = shell(ok("owner"), "/dispositivi");
-    expect(
-      links("bottom-tabs")
-        .filter((l) => l.current)
-        .map((l) => l.text),
-    ).toEqual(["Altro"]);
+    expect(links("bottom-tabs").filter((l) => l.current)).toEqual([]);
     expect(
       links("section-nav")
         .filter((l) => l.current)
         .map((l) => l.text),
-    ).toEqual(["Personale"]);
+    ).toEqual(["Dispositivi"]);
   });
 
   it("gives every tab a 44 px target", () => {
@@ -171,7 +266,7 @@ describe("AppShellView, the bottom tab bar (phone)", () => {
     }
   });
 
-  it("gives the chef three tabs and the admin five", () => {
+  it("gives the chef three tabs and the admin four", () => {
     expect(
       shell(ok("chef"), "/")
         .links("bottom-tabs")
@@ -182,7 +277,7 @@ describe("AppShellView, the bottom tab bar (phone)", () => {
       shell(ok("admin"), "/")
         .links("bottom-tabs")
         .map((l) => l.text),
-    ).toEqual(["Home", "Gestione", "Cucina", "Sala", "Altro"]);
+    ).toEqual(["Home", "Gestione", "Cucina", "Sala"]);
   });
 
   it("marks at most one tab, for every role and path", () => {
@@ -231,9 +326,9 @@ describe("AppShellView, the section row (phone)", () => {
     ]);
   });
 
-  it("gives the owner a row of 6 pills in Anagrafica, each 44 px tall", () => {
+  it("gives the owner a row of 5 pills in Anagrafica (Personale moved to Impostazioni), each 44 px tall", () => {
     const { slot, links } = shell(ok("owner"), "/anagrafiche/ingredienti");
-    expect(links("section-nav")).toHaveLength(6);
+    expect(links("section-nav")).toHaveLength(5);
     for (const a of slot("section-nav")!.querySelectorAll("a")) {
       expect(a.className).toContain("min-h-tap");
     }
@@ -256,13 +351,13 @@ describe("AppShellView, the section row (phone)", () => {
     ).toEqual(["Pagamenti"]);
   });
 
-  it("marks Personale on /dispositivi", () => {
+  it("marks Dispositivi on /dispositivi (Impostazioni)", () => {
     const { links } = shell(ok("owner"), "/dispositivi");
     expect(
       links("section-nav")
         .filter((l) => l.current)
         .map((l) => l.text),
-    ).toEqual(["Personale"]);
+    ).toEqual(["Dispositivi"]);
   });
 
   it("holds at most 6 pills, each 44 px tall", () => {
@@ -306,11 +401,11 @@ describe("AppShellView, the sidebar (laptop)", () => {
       "Anagrafica",
       "Registro",
     ]);
-    // M25b: Home 3 (Home, Avvisi, Da spingere) + Gestione 2 + Cucina 5 (with P2-2 Tracciabilità) + Sala 3 (Tavoli, Prenotazioni, Menu) + Impostazioni 4 (home-menu cleanup; «Notifiche» and «Costi fissi», Re-pinned on purpose by web push PR B) + Anagrafica 6 + Registro 6 (with Sicurezza and P2-1 Verifica in due passaggi).
-    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 4 + 6 + 6);
+    // M25b: Home 3 (Home, Avvisi, Da spingere) + Gestione 2 + Cucina 5 (with P2-2 Tracciabilità) + Sala 3 (Tavoli, Prenotazioni, Menu) + Impostazioni 6 (home-menu cleanup; «Notifiche» and «Costi fissi» re-pinned by web push PR B; «Personale» and «Dispositivi» by the menu drawer) + Anagrafica 5 + Registro 6 (with Sicurezza and P2-1 Verifica in due passaggi).
+    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 6 + 5 + 6);
   });
 
-  it("lists the owner's 29 links in the order of the model", () => {
+  it("lists the owner's 30 links in the order of the model", () => {
     const { links } = shell(ok("owner"), "/");
     expect(links("sidebar-nav").map((l) => l.href)).toEqual([
       "/",
@@ -329,12 +424,13 @@ describe("AppShellView, the sidebar (laptop)", () => {
       "/impostazioni/claude",
       "/tavoli/impostazioni",
       "/impostazioni/notifiche",
+      "/personale",
+      "/dispositivi",
       "/costi/impostazioni",
       "/anagrafiche/ubicazioni",
       "/ricette",
       "/anagrafiche/fornitori",
       "/anagrafiche/ingredienti",
-      "/personale",
       "/anagrafiche/importa",
       "/sicurezza",
       "/doppia-verifica",

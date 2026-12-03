@@ -7,7 +7,7 @@ let role = "owner";
 type Reply =
   { ok: true; status: 200; data: unknown } | { ok: false; status: number; error: unknown };
 let todayReply: () => Promise<Reply>;
-// M25b: Home also reads the three newest open alerts (owner and chef) and acknowledges them.
+// M25b: Home also reads the newest open alerts, five at most (owner and chef) and acknowledges them.
 const EMPTY_ALERTS = { alerts: [], nextCursor: null, canRaiseTest: false };
 let alertsReply: () => Promise<Reply> = () =>
   Promise.resolve({ ok: true, status: 200, data: EMPTY_ALERTS });
@@ -128,7 +128,7 @@ describe("Oggi with counts (owner)", () => {
       "/api/me",
       "/api/dashboard",
       "/api/reservations/pending-count",
-      "/api/alerts?filter=open&limit=3",
+      "/api/alerts?filter=open&limit=5",
     ]);
     expect(apiJson.mock.calls.map(([p]) => p)).not.toContain("/api/today");
   });
@@ -138,12 +138,8 @@ describe("Oggi with counts (owner)", () => {
     expect(
       within(link("Carica una fattura").parentElement!).getByText("Fatture da rivedere · 2"),
     ).toBeTruthy();
-    // M25b: the alerts badge moved from the former "Avvisi" action to the strip's heading.
-    expect(
-      within(screen.getByRole("heading", { level: 2, name: "Avvisi" }).parentElement!).getByText(
-        "Avvisi da vedere · 3",
-      ),
-    ).toBeTruthy();
+    // Home «Notifiche» (founder 2026-12-03): the box carries no count badge any more; it lists the alerts themselves.
+    expect(screen.queryByText(/Avvisi da vedere/)).toBeNull();
   });
 
   it("shows Niente da fare for a count of 0", async () => {
@@ -153,7 +149,7 @@ describe("Oggi with counts (owner)", () => {
     });
     await open("owner");
     await waitFor(() =>
-      expect(screen.getAllByText("Niente da fare").length).toBeGreaterThanOrEqual(2),
+      expect(screen.getAllByText("Niente da fare").length).toBeGreaterThanOrEqual(1),
     );
     expect(screen.queryByText(/Fatture da rivedere/)).toBeNull();
   });
@@ -164,12 +160,6 @@ describe("Oggi with counts (owner)", () => {
     await screen.findByTestId("dashboard-tiles");
     container.querySelector("[data-dashboard]")?.remove();
     expect(container.textContent).not.toContain("€");
-  });
-
-  it("shows 'o più' when the alert count stopped at the cap", async () => {
-    todayReply = reply({ ...OWNER_TODAY, cards: [card("alerts", 50, true)] });
-    await open("owner");
-    expect(await screen.findByText("Avvisi da vedere · 50 o più")).toBeTruthy();
   });
 
   it("the badges add no links: the page has the same links before and after the counts arrive", async () => {
@@ -263,12 +253,8 @@ describe("Oggi: roles", () => {
     });
     const { container } = await open("chef");
     expect(await screen.findByText("Lotti in scadenza · 1")).toBeTruthy();
-    // M25b: "Cosa preparare" (a second link to /avvisi) is gone; the strip carries the badge.
-    expect(
-      within(screen.getByRole("heading", { level: 2, name: "Avvisi" }).parentElement!).getByText(
-        "Avvisi da vedere · 2",
-      ),
-    ).toBeTruthy();
+    // M25b: "Cosa preparare" (a second link to /avvisi) is gone; the «Notifiche» box (founder 2026-12-03) has no count badge.
+    expect(screen.queryByText(/Avvisi da vedere/)).toBeNull();
     expect(screen.queryByRole("link", { name: /^Cosa preparare/ })).toBeNull();
     expect(within(link("Conteggio giornaliero")).getByText("Conteggio in corso")).toBeTruthy();
     expect(screen.queryByText(/^Primi passi · /)).toBeNull();
@@ -307,10 +293,8 @@ describe("Oggi: when the read fails", () => {
     await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
     expect(screen.getByRole("alert").textContent).toContain("Il cruscotto non è disponibile.");
     expect(link("Carica una fattura").getAttribute("href")).toBe("/fatture");
-    expect(screen.getByRole("link", { name: "Tutti gli avvisi" }).getAttribute("href")).toBe(
-      "/avvisi",
-    );
-    // M25b: the strip's own "Nessun avviso da vedere." is not a badge, so the pattern names the badge words only.
+    // «Notifiche» renders nothing without an open alert, so no link to /avvisi here.
+    expect(screen.queryByRole("link", { name: "Vedi tutte" })).toBeNull();
     expect(screen.queryByText(/da rivedere|Avvisi da vedere|Niente da fare/)).toBeNull();
     expect(screen.getByText(/^Primi passi · /).parentElement!.querySelectorAll("a")).toHaveLength(
       7,
@@ -372,14 +356,14 @@ describe("Home order (M25b)", () => {
     Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
   // QW4 (ADR-041): the actions come before the dashboard for owner and admin; the alert strip stays first.
-  it("owner: h1, Avvisi, Carica una fattura, the last action, the dashboard, Primi passi, the account card", async () => {
+  it("owner: h1, Notifiche, Carica una fattura, the last action, the dashboard, Primi passi, the account card", async () => {
     alertsReply = reply(alertList(3));
     const { container } = await open("owner");
     await screen.findByTestId("dashboard-tiles");
     await screen.findByText("Avviso 1");
     const main = container;
     const h1 = main.querySelector("h1")!;
-    const strip = screen.getByRole("heading", { level: 2, name: "Avvisi" }).closest("section")!;
+    const strip = screen.getByRole("heading", { level: 2, name: "Notifiche" }).closest("section")!;
     const dashboard = main.querySelector("[data-dashboard]")!;
     const firstAction = screen.getByRole("link", { name: /^Carica una fattura/ });
     const lastAction = screen.getByRole("link", { name: /^Comande/ });
@@ -393,11 +377,13 @@ describe("Home order (M25b)", () => {
     expect(screen.queryByRole("button", { name: "Esci" })).toBeNull();
   });
 
-  it("admin: h1, Personale e dispositivi, the last action, the dashboard, Primi passi, the account card", async () => {
+  // Re-pinned on purpose (menu drawer, founder 2026-12-03): «Personale e dispositivi» left Home; the admin's first action is Prenotazioni.
+  it("admin: h1, Prenotazioni, the last action, the dashboard, Primi passi, the account card, and no Personale card", async () => {
     const { container } = await open("admin");
     await screen.findByTestId("dashboard-tiles");
     const dashboard = container.querySelector("[data-dashboard]")!;
-    const firstAction = screen.getByRole("link", { name: /^Personale e dispositivi/ });
+    const firstAction = screen.getByRole("link", { name: /^Prenotazioni/ });
+    expect(screen.queryByRole("link", { name: /^Personale e dispositivi/ })).toBeNull();
     const lastAction = screen.getByRole("link", { name: /^Comande/ });
     const steps = screen.getByText(/^Primi passi · /);
     const chain = [
@@ -418,26 +404,26 @@ describe("Home order (M25b)", () => {
     const { container } = await open("chef");
     await screen.findByText("Avviso 1");
     expect(container.querySelector("[data-dashboard]")).toBeNull();
-    const strip = screen.getByRole("heading", { level: 2, name: "Avvisi" }).closest("section")!;
+    const strip = screen.getByRole("heading", { level: 2, name: "Notifiche" }).closest("section")!;
     expect(before(strip, screen.getByRole("link", { name: /^Nuova produzione/ }))).toBe(true);
   });
 
-  it("owner: one /api/dashboard and one /api/alerts?filter=open&limit=3, none to /api/today", async () => {
+  it("owner: one /api/dashboard and one /api/alerts?filter=open&limit=5, none to /api/today", async () => {
     await open("owner");
     await screen.findByText("Fatture da rivedere · 2");
     const paths = apiJson.mock.calls.map(([p]) => p);
     expect(paths.filter((p) => p === "/api/dashboard")).toHaveLength(1);
-    expect(paths.filter((p) => p === "/api/alerts?filter=open&limit=3")).toHaveLength(1);
+    expect(paths.filter((p) => p === "/api/alerts?filter=open&limit=5")).toHaveLength(1);
     expect(paths).not.toContain("/api/today");
   });
 
-  it("admin: one /api/dashboard, zero /api/alerts, no Avvisi section", async () => {
+  it("admin: one /api/dashboard, zero /api/alerts, no Notifiche box", async () => {
     await open("admin");
     await screen.findByTestId("dashboard-tiles");
     const paths = apiJson.mock.calls.map(([p]) => p);
     expect(paths.filter((p) => p === "/api/dashboard")).toHaveLength(1);
     expect(paths.some((p) => p.startsWith("/api/alerts"))).toBe(false);
-    expect(screen.queryByRole("heading", { level: 2, name: "Avvisi" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: "Notifiche" })).toBeNull();
   });
 
   it("chef: one /api/today and one alerts read, no tiles, no euro sign", async () => {
@@ -447,7 +433,7 @@ describe("Home order (M25b)", () => {
     await screen.findByText("Avviso 2");
     const paths = apiJson.mock.calls.map(([p]) => p);
     expect(paths.filter((p) => p === "/api/today")).toHaveLength(1);
-    expect(paths.filter((p) => p === "/api/alerts?filter=open&limit=3")).toHaveLength(1);
+    expect(paths.filter((p) => p === "/api/alerts?filter=open&limit=5")).toHaveLength(1);
     expect(paths).not.toContain("/api/dashboard");
     expect(screen.queryByTestId("dashboard-tiles")).toBeNull();
     expect(container.textContent).not.toContain("€");
@@ -460,20 +446,26 @@ describe("Home order (M25b)", () => {
     expect(apiJson.mock.calls.map(([p]) => p)).toEqual(["/api/me"]);
   });
 
-  it("strip: three alerts give three rows and the link to all of them", async () => {
+  it("strip: three alerts give three rows and Vedi tutte to /avvisi", async () => {
     alertsReply = reply(alertList(3));
     await open("owner");
     await screen.findByText("Avviso 3");
-    const strip = screen.getByRole("heading", { level: 2, name: "Avvisi" }).closest("section")!;
+    const strip = screen.getByRole("heading", { level: 2, name: "Notifiche" }).closest("section")!;
     expect(strip.querySelectorAll("li")).toHaveLength(3);
-    expect(within(strip).getByRole("link", { name: "Tutti gli avvisi" }).getAttribute("href")).toBe(
+    expect(within(strip).getByRole("link", { name: "Vedi tutte" }).getAttribute("href")).toBe(
       "/avvisi",
     );
   });
 
-  it("strip: no open alert says Nessun avviso da vedere", async () => {
+  it("strip: no open alert renders no Notifiche box at all (no empty state)", async () => {
     await open("owner");
-    expect(await screen.findByText("Nessun avviso da vedere.")).toBeTruthy();
+    await screen.findByTestId("dashboard-tiles");
+    await waitFor(() =>
+      expect(apiJson.mock.calls.map(([p]) => p)).toContain("/api/alerts?filter=open&limit=5"),
+    );
+    expect(screen.queryByRole("heading", { level: 2, name: "Notifiche" })).toBeNull();
+    expect(screen.queryByText("Nessun avviso da vedere.")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Vedi tutte" })).toBeNull();
   });
 
   it("strip: Ho visto posts the acknowledgement, then reads the alerts and the counts again", async () => {
@@ -484,7 +476,7 @@ describe("Home order (M25b)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Ho visto" })[0]!);
     await waitFor(() =>
       expect(
-        apiJson.mock.calls.filter(([p]) => p === "/api/alerts?filter=open&limit=3"),
+        apiJson.mock.calls.filter(([p]) => p === "/api/alerts?filter=open&limit=5"),
       ).toHaveLength(2),
     );
     const acks = apiJson.mock.calls.filter(([p]) => p.endsWith("/ack"));
@@ -503,7 +495,7 @@ describe("Home order (M25b)", () => {
     await open("owner");
     await screen.findByTestId("dashboard-tiles");
     await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
-    const strip = screen.getByRole("heading", { level: 2, name: "Avvisi" }).closest("section")!;
+    const strip = screen.getByRole("heading", { level: 2, name: "Notifiche" }).closest("section")!;
     expect(within(strip).getByRole("alert").textContent).toBe("Gli avvisi non sono disponibili.");
   });
 
@@ -560,7 +552,9 @@ describe("Home: booking requests (QW3)", () => {
       await open(who);
       const row = link("Prenotazioni");
       expect(row.getAttribute("href")).toBe("/prenotazioni");
-      expect(await within(row).findByText("Prenotazioni da confermare · 2")).toBeTruthy();
+      // The admin's primary action is the bookings (menu drawer, founder 2026-12-03): its badge sits next to the link, not inside it.
+      const holder = who === "admin" ? row.parentElement! : row;
+      expect(await within(holder).findByText("Prenotazioni da confermare · 2")).toBeTruthy();
       expect(paths().filter((p) => p === "/api/reservations/pending-count")).toHaveLength(1);
     },
   );

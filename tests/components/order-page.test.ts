@@ -1784,11 +1784,18 @@ describe("Comanda page: leaving with dishes not sent (QW12)", () => {
       await waitFor(() => expect(item(SOUP_ITEM.id)).not.toBeNull());
     };
     const band = () => within(screen.getByRole("banner"));
+    // «Esci» is at the bottom of the ☰ drawer since the menu drawer (founder 2026-12-03), which the band opens first.
+    const esciButton = () => {
+      fireEvent.click(band().getByRole("button", { name: "Apri il menu" }));
+      return within(screen.getByRole("dialog", { name: "Menu" })).getByRole("button", {
+        name: "Esci",
+      });
+    };
     const logoutCalls = () => writes().filter((c) => c.path === "/api/auth/logout");
 
     it("'Esci' opens the sheet and signs nobody out; 'Esci comunque' then signs out", async () => {
       await openInShell();
-      fireEvent.click(band().getByRole("button", { name: "Esci" }));
+      fireEvent.click(esciButton());
       expect(screen.getByRole("dialog", { name: "1 piatto non inviato" })).toBeTruthy();
       expect(logoutCalls()).toHaveLength(0);
       fireEvent.click(screen.getByRole("button", { name: "Esci comunque" }));
@@ -1810,7 +1817,7 @@ describe("Comanda page: leaving with dishes not sent (QW12)", () => {
 
     it("'Resta al tavolo' after 'Esci' returns the focus to the 'Esci' button", async () => {
       await openInShell();
-      const esci = band().getByRole("button", { name: "Esci" });
+      const esci = esciButton();
       esci.focus();
       fireEvent.click(esci);
       fireEvent.click(screen.getByRole("button", { name: "Resta al tavolo" }));

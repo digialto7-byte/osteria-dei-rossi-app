@@ -64,6 +64,9 @@ export const ALERTS_BADGE_ACTION: TodayAction = action(
   ["alerts"],
 );
 
+// Founder 2026-12-03: «Personale e dispositivi» left Home (it is in the ☰ drawer, Impostazioni), so the admin's one primary is the bookings.
+const ADMIN_PRIMARY: TodayAction = { ...RESERVATIONS, primary: true };
+
 const ACTIONS: Record<string, TodayAction[]> = {
   owner: [
     action("today.uploadInvoice", "today.hint.uploadInvoice", "/fatture", true, [
@@ -74,8 +77,7 @@ const ACTIONS: Record<string, TodayAction[]> = {
     TICKETS,
   ],
   admin: [
-    action("today.staff", "today.hint.staff", "/personale", true),
-    RESERVATIONS,
+    ADMIN_PRIMARY,
     DAY_CLOSE,
     TICKETS,
   ],

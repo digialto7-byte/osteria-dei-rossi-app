@@ -79,7 +79,7 @@ describe("Riprova after /api/me failed", () => {
       within(bar)
         .getAllByRole("link")
         .map((a) => a.textContent),
-    ).toEqual(["Home", "Gestione", "Cucina", "Sala", "Altro"]);
+    ).toEqual(["Home", "Gestione", "Cucina", "Sala"]);
     expect(screen.getByText(BANNER)).toBeTruthy();
     expect(screen.getAllByRole("navigation", { name: "Menu principale" }).length).toBeGreaterThan(
       0,
