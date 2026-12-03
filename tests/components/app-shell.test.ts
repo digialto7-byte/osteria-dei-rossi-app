@@ -307,10 +307,11 @@ describe("AppShellView, the sidebar (laptop)", () => {
       "Registro",
     ]);
     // M25b: Home 3 (Home, Avvisi, Da spingere) + Gestione 2 + Cucina 5 (with P2-2 Tracciabilità) + Sala 3 (Tavoli, Prenotazioni, Menu) + Impostazioni 4 (home-menu cleanup; «Notifiche» and «Costi fissi», Re-pinned on purpose by web push PR B) + Anagrafica 6 + Registro 6 (with Sicurezza and P2-1 Verifica in due passaggi).
-    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 4 + 6 + 6);
+    // Re-pinned on purpose by approval-location and cost centres (Impostazioni was 4): «Centri di costo».
+    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 5 + 6 + 6);
   });
 
-  it("lists the owner's 29 links in the order of the model", () => {
+  it("lists the owner's 30 links in the order of the model", () => {
     const { links } = shell(ok("owner"), "/");
     expect(links("sidebar-nav").map((l) => l.href)).toEqual([
       "/",
@@ -330,6 +331,7 @@ describe("AppShellView, the sidebar (laptop)", () => {
       "/tavoli/impostazioni",
       "/impostazioni/notifiche",
       "/costi/impostazioni",
+      "/impostazioni/centri-di-costo",
       "/anagrafiche/ubicazioni",
       "/ricette",
       "/anagrafiche/fornitori",

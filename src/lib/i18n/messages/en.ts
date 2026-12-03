@@ -3383,6 +3383,7 @@ export const en: Record<MessageKey, string> = {
   "connector.consent.error.generic": "I cannot complete the connection.", // (da approvare)
   "nav.notifications": "Notifications", // (da approvare)
   "nav.fixedCosts": "Fixed costs", // (da approvare)
+  "nav.costCentres": "Cost centres", // (da approvare)
   "webPush.title": "Notifications", // (da approvare)
   "webPush.intro": "Get an alert on this device when a new reservation arrives.", // (da approvare)
   "webPush.enable": "Turn on notifications", // (da approvare)
@@ -3400,4 +3401,14 @@ export const en: Record<MessageKey, string> = {
   "webPush.error.invalid": "This browser gave an invalid notification address.", // (da approvare)
   "webPush.error.tooMany": "You already have 10 devices with notifications: turn one off.", // (da approvare)
   "webPush.error.rateLimited": "Too many tests: try again in a few minutes.", // (da approvare)
+  "costCentres.title": "Cost centres", // (da approvare)
+  "costCentres.intro":
+    "Where the invoices' «Not stock» lines are booked, for example Cleaning or Gas.", // (da approvare)
+  "costCentres.new": "New cost centre", // (da approvare)
+  "costCentres.addButton": "Add a cost centre", // (da approvare)
+  "costCentres.added": "Cost centre added.", // (da approvare)
+  "costCentres.rename": "Rename", // (da approvare)
+  "costCentres.renameButtonLabel": "Rename {name}", // (da approvare)
+  "costCentres.renameLabel": "New name for {name}", // (da approvare)
+  "costCentres.renamed": "Name updated.", // (da approvare)
 };

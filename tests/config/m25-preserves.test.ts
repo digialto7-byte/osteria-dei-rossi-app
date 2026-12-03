@@ -64,11 +64,13 @@ const ROOT = new URL("../../", import.meta.url);
 // Reservations board (20261208102400), re-pinned on purpose by the reservations board (was 20261208102300_connector_catalogue_write.sql): the board view's table list.
 // Web push (20261209100000), re-pinned on purpose by web push (was 20261208102400_reservation_board.sql).
 // Invoice fixed costs (20261209100100), re-pinned on purpose by invoice fixed costs (was 20261209100000_web_push.sql).
-const LAST_MIGRATION = "20261209100100_invoice_fixed_cost.sql";
+// Re-pinned on purpose by approval-location and cost centres (was 20261209100100_invoice_fixed_cost.sql): approval asks the location only for stock lines.
+const LAST_MIGRATION = "20261209100200_approval_location_stock_only.sql";
 // md5 of src/lib/nav/nav-model.ts: main after M25b's navigation by job (ADR-030) plus the one Prenotazioni link of the reservations (A13), then P2-1 B5's /doppia-verifica entry (on purpose), then P2-2's /tracciabilita in Cucina (on purpose); M25 itself changes no navigation.
 // Re-pinned on purpose by home-menu cleanup (was 2c9f55e8cd55ef3f1cc5a2a46c1795ff): the seventh nav group "impostazioni" (Claude connection, table settings), inside Altro.
 // Re-pinned on purpose by web push PR B (was 37c832241491ce83ecdf2b164a0b6117): Impostazioni gains «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02).
-const NAV_MODEL_MD5 = "f4776b6f28dd0a3f5effc03ced3a263d";
+// Re-pinned on purpose by approval-location and cost centres (was f4776b6f28dd0a3f5effc03ced3a263d): Impostazioni gains «Centri di costo» (founder 2026-12-03).
+const NAV_MODEL_MD5 = "407546cd478549c72e1845c82b35dd8c";
 
 /** Sorted migration file names of a directory. */
 function listMigrations(dir: string | URL): string[] {

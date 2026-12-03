@@ -105,6 +105,8 @@ const ALLOWED_NEW_OWNER_PAGES = [
   "tracciabilita/lotto/[id]/page.tsx",
   "tracciabilita/produzione/[id]/page.tsx",
   "tracciabilita/piatto/[lineId]/page.tsx",
+  // Re-pinned on purpose by approval-location and cost centres: Impostazioni › Centri di costo (founder 2026-12-03).
+  "impostazioni/centri-di-costo/page.tsx",
 ];
 
 const LAST_BASE_MIGRATION = "20261116100000_push_menu_price_missing.sql";
@@ -287,6 +289,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261209100000_web_push.sql",
   // Invoice fixed costs, re-pinned on purpose by invoice fixed costs (was the list ending at 20261209100000_web_push.sql).
   "20261209100100_invoice_fixed_cost.sql",
+  // Approval location, re-pinned on purpose by approval-location and cost centres (was the list ending at 20261209100100_invoice_fixed_cost.sql).
+  "20261209100200_approval_location_stock_only.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

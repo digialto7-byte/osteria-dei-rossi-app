@@ -32,6 +32,8 @@ const OWNER_GROUPS: Record<string, string[]> = {
     "/tavoli/impostazioni",
     "/impostazioni/notifiche",
     "/costi/impostazioni",
+    // Re-pinned on purpose by approval-location and cost centres: «Centri di costo» (founder 2026-12-03), owner and admin.
+    "/impostazioni/centri-di-costo",
   ],
   anagrafica: [
     "/anagrafiche/ubicazioni",
@@ -131,7 +133,7 @@ describe("navFor", () => {
   });
 
   it.each(ROLES)(
-    "never widens what the %s sees (plan §2.3 plus /sicurezza, /doppia-verifica, the four Impostazioni links and, in Sala, /prenotazioni)",
+    "never widens what the %s sees (plan §2.3 plus /sicurezza, /doppia-verifica, the five Impostazioni links and, in Sala, /prenotazioni)",
     (role) => {
       const hrefs = Object.values(asTable(role)).flat().sort();
       // /prenotazioni (reservations A13) is Sala for owner, admin and waiter, the roles of the day view; the chef never gets it.
@@ -145,6 +147,7 @@ describe("navFor", () => {
               "/tavoli/impostazioni",
               "/impostazioni/notifiche",
               "/costi/impostazioni",
+              "/impostazioni/centri-di-costo",
             ]
           : []),
         ...(role === "waiter" ? [] : ["/tracciabilita"]),
@@ -154,9 +157,10 @@ describe("navFor", () => {
     },
   );
 
-  it("gives the owner 29 links in seven groups", () => {
+  it("gives the owner 30 links in seven groups", () => {
     // Re-pinned on purpose by web push PR B (was 27): «Notifiche» and «Costi fissi» in Impostazioni.
-    expect(Object.values(asTable("owner")).flat()).toHaveLength(29);
+    // Re-pinned on purpose by approval-location and cost centres (was 29): «Centri di costo» in Impostazioni.
+    expect(Object.values(asTable("owner")).flat()).toHaveLength(30);
     expect(Object.keys(asTable("owner"))).toHaveLength(7);
   });
 
@@ -484,7 +488,7 @@ describe("phoneTabs (plan §3.1.4)", () => {
     expect(overflowGroups("waiter")).toEqual([]);
   });
 
-  it("flattens the owner's Altro links to the 16 of Impostazioni, Anagrafica and Registro, in model order", () => {
+  it("flattens the owner's Altro links to the 17 of Impostazioni, Anagrafica and Registro, in model order", () => {
     expect(overflowGroups("owner").flatMap((g) => g.sections.map((s) => s.href))).toEqual([
       ...OWNER_GROUPS.impostazioni!,
       ...OWNER_GROUPS.anagrafica!,

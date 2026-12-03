@@ -10,7 +10,7 @@ create temp table opening_unchanged (sig text primary key, md5 text not null);
 insert into opening_unchanged values
   ('app.post_stock_outflow(uuid, uuid, uuid, uuid, numeric, stock_movement_type, text, uuid, text, uuid, timestamp with time zone, timestamp with time zone, text)', '3b15bf31f358da78bbf78a692ce3a81d'),
   ('public.reverse_movement(uuid)', '86315a44ad8596241d21beab13ec00ab'),
-  ('public.approve_invoice(uuid, uuid)', '6b4682a200fa7d7ad6cf848f37556812'),
+  ('public.approve_invoice(uuid, uuid)', 'e3550b15314a20a78426ac7dd4d4bd2a' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 6b4682a200fa7d7ad6cf848f37556812 */),
   ('app.kpi_purchases(uuid, date, date)', '98eb535a2f78272a08d17649f4a8ba48'),
   ('app.avt_rows(uuid, uuid, uuid)', '82c15b817a001a545c871ad05e4af5b0'),
   ('public.avt_report(uuid)', 'c6cc8ea3c18bf8dc2fd6d2f9465e7f5e'),

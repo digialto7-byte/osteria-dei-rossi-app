@@ -189,6 +189,9 @@ insert into p27_objs values
   ('table', 'invoice_fixed_cost_link'),
   ('public_fn', 'invoice_fixed_cost'), ('public_fn', 'set_invoice_fixed_cost'), ('public_fn', 'fixed_cost_months'),
   ('app_fn', 'invoice_fixed_cost_current'), ('app_fn', 'fixed_cost_invoices'), ('app_fn', 'invoice_fixed_cost_block');
+-- Approval location (20261209100200_approval_location_stock_only.sql), left out on purpose: the app helper that says whether an
+-- invoice has a live stock line (approve_invoice, approval_blockers and invoice_approval_preview ask the location only then).
+insert into p27_objs values ('app_fn', 'invoice_has_live_stock');
 select is((select count(*)::int from p27_objs o where case o.kind
               when 'app_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = o.name)
               when 'public_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = o.name)
@@ -209,7 +212,7 @@ select is((select count(*)::int from p27_objs o where case o.kind
 -- 1. The unchanged procedures and helpers (21 of them) ------------------------------------------------------------------------------------------------
 create temp table unchanged (sig text primary key, md5 text not null);
 insert into unchanged values
-  ('public.approve_invoice(uuid, uuid)', '6b4682a200fa7d7ad6cf848f37556812'),
+  ('public.approve_invoice(uuid, uuid)', 'e3550b15314a20a78426ac7dd4d4bd2a' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 6b4682a200fa7d7ad6cf848f37556812 */),
   ('public.produce_batch(uuid, numeric, jsonb, integer, integer, uuid)', 'beb3cb1d11d08cf5093bf79fe1d4d02e'),
   ('public.split_batch(uuid, integer, integer, uuid)', '2b6b097d7e6089bf47f871e08af7e120'),
   ('public.discard_batch(uuid, numeric, text)', 'ca7a329aa1cc3e74f04d2afebe740c21'),

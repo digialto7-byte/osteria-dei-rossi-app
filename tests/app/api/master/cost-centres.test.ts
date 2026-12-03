@@ -117,7 +117,7 @@ describe("POST /api/cost-centres", () => {
     expect(response.status).toBe(415);
   });
 
-  it("exports no PUT, PATCH or DELETE (centres are only created in M4)", () => {
+  it("exports no PUT, PATCH or DELETE on the collection (PATCH is on /api/cost-centres/[id])", () => {
     for (const method of ["PUT", "PATCH", "DELETE"]) expect(route).not.toHaveProperty(method);
   });
 });

@@ -156,7 +156,7 @@ select is((select effective_on from public.stock_movement where type::text = 're
 select is((select created_at::date from public.stock_movement where type::text = 'receipt'), (now())::date, 'while created_at is the posting moment (so a created_at reader would date it wrongly: receipts are not read that way)');
 select is((select count(*)::int from public.stock_movement where type::text = 'receipt' and effective_on = '1998-09-29'), 1, 'one receipt on the invoice date');
 select is(pg_temp.raw('1998-09-29', '1998-09-29'), 0::numeric, 'and a receipt is no waste, whatever day is read');
-select is((select md5(prosrc) from pg_proc where proname = 'approve_invoice' and pronamespace = 'public'::regnamespace), 'ee093461349c9ee3574d560b5b4b7859', 'public.approve_invoice: unchanged (md5)');
+select is((select md5(prosrc) from pg_proc where proname = 'approve_invoice' and pronamespace = 'public'::regnamespace), '531a08289065893b6a0dea9e964f20d4' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was ee093461349c9ee3574d560b5b4b7859 */, 'public.approve_invoice: unchanged (md5)');
 
 -- Roles, grants, shape of the replaced function ---------------------------------------------------------------------------------------------------------------------
 select is((select array_agg(r order by r) from unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, 'public.raw_waste_costs(date,date)', 'execute')), array['authenticated'],

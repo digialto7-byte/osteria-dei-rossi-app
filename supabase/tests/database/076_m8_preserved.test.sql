@@ -100,7 +100,7 @@ select 'try_raise_alert', md5(pg_get_functiondef(pg_temp.fn('app', 'try_raise_al
 set local search_path = "$user", public, extensions;
 
 select is((select h from pin_md5 where k = 'approve_invoice'),
-  '6b4682a200fa7d7ad6cf848f37556812', 'public.approve_invoice is the M8 definition of 20261023110600 (md5)');
+  'e3550b15314a20a78426ac7dd4d4bd2a' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 6b4682a200fa7d7ad6cf848f37556812 */, 'public.approve_invoice is the M8 definition of 20261023110600 (md5)');
 select is((select h from pin_md5 where k = 'price_variance_check'),
   'c36722524ef469ea1b89219dd75af8c4', 'app.price_variance_check is the M8 definition of 20261023110800 (md5)');
 select is((select h from pin_md5 where k = 'try_raise_alert'),

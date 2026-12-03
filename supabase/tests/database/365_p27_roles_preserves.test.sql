@@ -95,7 +95,7 @@ select is((select count(*)::int from pg_proc p where p.pronamespace = 'app'::reg
 create temp table unchanged (sch text, name text, want text);
 insert into unchanged values
   ('app', 'app_user_id', '1,0aae94add862502e88ecf39532115524' /* re-pinned on purpose by the MCP connector (PR 3a; was 1,f7f9fddbe4d935d472343fd32b7179ff): the per-call context of connector_read as a second source (ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 1,937b81ab6692f2bb603e820e5fddb3b3): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
-  ('app', 'approval_blockers', '1,069570cfc5624f114305fafe68aa3af2'),
+  ('app', 'approval_blockers', '1,16662d8b6bcdf4d46f86cfd651eaf51c' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,069570c... */),
   ('app', 'approval_lines', '1,124ea91c42da301fbc82f5243187f912'),
   ('app', 'automap_invoice', '1,f501fb644475a8f42c207a2e7a45e5a8'),
   -- Re-pinned on purpose (lead decision 2026-11-14, ADR-044 "Statistics-independent automap"): 20261204100500 replaces only its
@@ -107,11 +107,11 @@ insert into unchanged values
   ('app', 'propagate_mapping', '1,dd5d3c1a8d8c0af7f8b3e2b6cb6ec5e7'),
   ('app', 'role', '1,f65339244c30fde0c48e2a816d189c07' /* re-pinned on purpose by the MCP connector (PR 3a; was 1,6f3ed42056733d8eb07f30c5fe3a4011): the per-call context of connector_read as a second source (ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 1,cefd8c2cb6a62ff30395b893221cbb17): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
   ('app', 'tenant_id', '1,b2899e5c2948c90ceed13285fa4b821a' /* re-pinned on purpose by the MCP connector (PR 3a; was 1,119864b97fa052a5a1c504c9843c6a11): the per-call context of connector_read as a second source (ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 1,bd42ec4cf9b574fea9e60e0da8ce6c7a): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
-  ('public', 'approve_invoice', '1,ee093461349c9ee3574d560b5b4b7859'),
+  ('public', 'approve_invoice', '1,531a08289065893b6a0dea9e964f20d4' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,ee09346... */),
   ('public', 'extraction_claim', '1,6927592eb042a4b63c24e0a29ca7ac21'),
   ('public', 'extraction_complete', '1,6cb0b3efb41fd011b12e753f58c44a1a'),
   ('public', 'extraction_quality', '1,75bab4fc59f879e820043c8f9811f77a'),
-  ('public', 'invoice_approval_preview', '1,c499a3031a63689a50865ad03b108f97'),
+  ('public', 'invoice_approval_preview', '1,ec583597622af2e022552ebc5bcae84e' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,c499a30... */),
   ('public', 'reject_invoice', '1,b833a742f191eb4b9d846de85155f3e5'),
   ('public', 'review_clear_duplicate', '1,11bdd6c4053b8b16696f3b4557604643'),
   ('public', 'review_set_supplier', '1,4186419dc5be5067fbc21dd702d1ebf9'),

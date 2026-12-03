@@ -133,6 +133,13 @@ const SECTIONS: readonly Section[] = [
     group: "impostazioni",
     can: canReadCosts,
   },
+  // Cost centres (founder 2026-12-03): add, rename, (de)activate the centres of non-stock invoice lines. Mirrors /api/cost-centres (owner and admin).
+  {
+    href: "/impostazioni/centri-di-costo",
+    labelKey: "nav.costCentres",
+    group: "impostazioni",
+    can: canEditMasterData,
+  },
   {
     href: "/anagrafiche/ubicazioni",
     labelKey: "nav.locations",
