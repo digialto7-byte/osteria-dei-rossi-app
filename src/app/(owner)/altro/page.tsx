@@ -11,8 +11,9 @@ const ROW_LINK =
   "flex min-h-tap items-center justify-between gap-3 py-2.5 transition-colors hover:bg-sunk";
 
 /**
- * "Altro" (M25b, ADR-030): the phone's fifth tab. One plain page with the groups that do not fit in the bar (Anagrafica and Registro for
- * the owner and the admin), each screen a 44 px link. It reads /api/me and the pure nav model only; it is not a drawer.
+ * "Altro" (M25b, ADR-030) is no longer a tab: the ☰ drawer (MenuDrawer, founder 2026-12-03) holds these groups now. The page stays so old links
+ * and bookmarks keep working: one plain page with the same groups (`drawerGroups`), each screen a 44 px link. It reads /api/me and the pure
+ * nav model only.
  */
 export default function AltroPage() {
   const { status, me, retry } = useMe();
