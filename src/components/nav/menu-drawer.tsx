@@ -48,7 +48,13 @@ export function MenuDrawer({
     if (!open) return;
     const opener = trigger.current;
     closeButton.current?.focus();
-    return () => opener?.focus();
+    // The page behind must not scroll under the backdrop.
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+      opener?.focus();
+    };
   }, [open]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {

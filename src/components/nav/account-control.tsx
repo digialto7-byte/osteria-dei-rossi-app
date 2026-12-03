@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
  * The signed-in person's own name in the header band, on every signed-in screen of a phone (QW6, ADR-041): a shared
  * kitchen phone shows who is signed in. "Esci" moved to the bottom of the ☰ drawer (founder 2026-12-03; MenuDrawer). The laptop sidebar keeps its
  * own (`lg:hidden` here). The name is passed in by the shell once /api/me has answered, so the server-rendered shell holds none.
- * A login with several venues also gets the venue switcher here (SP2 S10; it renders nothing for one venue). The tap asks the page's leave guard first (the comanda, with dishes not sent). The logout is the one `LogoutButton` uses; the pending-operations line is in the band ink.
+ * A login with several venues also gets the venue switcher here (SP2 S10; it renders nothing for one venue).
  */
 export function AccountControl({
   name,

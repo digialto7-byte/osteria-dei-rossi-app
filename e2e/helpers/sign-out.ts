@@ -1,4 +1,4 @@
-import { type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /**
  * «Esci» as a person taps it. On a phone it is at the bottom of the ☰ drawer (menu drawer, founder 2026-12-03): open the menu first.
@@ -6,6 +6,9 @@ import { type Page } from "@playwright/test";
  */
 export async function tapEsci(page: Page): Promise<void> {
   const menu = page.getByRole("button", { name: "Apri il menu", exact: true });
+  const sidebarEsci = page.getByRole("button", { name: "Esci", exact: true });
+  // The shell renders both only once /api/me has answered: wait for one of them before choosing a branch.
+  await expect(menu.or(sidebarEsci).first()).toBeVisible();
   if (await menu.isVisible()) {
     await menu.click();
     await page
@@ -14,5 +17,5 @@ export async function tapEsci(page: Page): Promise<void> {
       .click();
     return;
   }
-  await page.getByRole("button", { name: "Esci", exact: true }).click();
+  await sidebarEsci.click();
 }
