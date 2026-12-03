@@ -161,15 +161,16 @@ test.describe("alerts on a phone (360 px)", () => {
     await expect(page.getByRole("listitem").filter({ hasText: TEST_TITLE })).toHaveCount(0);
   });
 
-  test("Avvisi is a pill of the main menu and Home's strip links to all of them", async ({
+  test("Avvisi is a pill of the main menu, and a fresh Home has no Notifiche box", async ({
     page,
   }) => {
     await signInWithMagicLink(page, createOwner());
-    // M25b: Home opens with the Avvisi strip; "Tutti gli avvisi" leads to the full list. The section row (a nav in main) has an Avvisi pill too.
-    await page
-      .getByRole("main")
-      .getByRole("link", { name: "Tutti gli avvisi", exact: true })
-      .click();
+    // Home «Notifiche» (founder 2026-12-03): with no open alert the box is not rendered at all, so there is no «Vedi tutte» on a fresh Home.
+    await expect(page.getByRole("heading", { name: /^Ciao, / })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Notifiche", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Vedi tutte", exact: true })).toHaveCount(0);
+    // The section row (a nav in main) has the Avvisi pill.
+    await page.getByRole("main").getByRole("link", { name: "Avvisi", exact: true }).click();
     await expect(page).toHaveURL(/\/avvisi$/);
     await expect(
       page

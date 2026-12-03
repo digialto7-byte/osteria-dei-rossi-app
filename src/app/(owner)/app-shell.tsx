@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { VENUE_LAYER_DEFAULT } from "@/lib/design/venue-layer";
 import { HeaderBand } from "@/components/header-band";
+import { MenuDrawer } from "@/components/nav/menu-drawer";
 import { LeaveGuardProvider } from "@/components/nav/leave-guard";
 import { ShellBrandLink } from "@/components/nav/shell-brand-link";
 import { AccountControl } from "@/components/nav/account-control";
@@ -16,7 +17,14 @@ import { useTenantSwitchListener } from "@/components/use-tenant-switch-listener
 import { SyncStatus } from "@/components/sync/sync-status";
 import { t } from "@/lib/i18n";
 import { useSyncBoot } from "@/pwa/use-outbox";
-import { currentSection, currentTab, isFocusRoute, navFor, phoneTabs } from "@/lib/nav/nav-model";
+import {
+  currentSection,
+  currentTab,
+  drawerGroups,
+  isFocusRoute,
+  navFor,
+  phoneTabs,
+} from "@/lib/nav/nav-model";
 import { DemoBanner } from "./demo-banner";
 
 /**
@@ -68,7 +76,7 @@ export function AppShellView({
   const section = me ? currentSection(me.user.role, pathname) : null;
   const group = groups.find((g) => g.key === section?.group) ?? null;
 
-  // A single tab (the waiter) needs no bar; a group of one section needs no row; /altro has no current section, so no row.
+  // A single tab (the waiter) needs no bar; a group of one section needs no row; /altro has no current section, so no row. «Altro» is no longer a tab: the groups without a tab are in the ☰ drawer.
   const bar = me !== null && !focus && tabs.length > 1;
   const row = me !== null && !focus && group !== null && group.sections.length > 1;
   const waitingForRole = state.status === "loading" && !focus;
@@ -77,7 +85,18 @@ export function AppShellView({
     <>
       <HeaderBand
         venue={VENUE_LAYER_DEFAULT}
-        brand={<ShellBrandLink venue={VENUE_LAYER_DEFAULT} />}
+        brand={
+          <>
+            {me && (
+              <MenuDrawer
+                groups={drawerGroups(me.user.role)}
+                pathname={pathname}
+                currentHref={section?.href ?? null}
+              />
+            )}
+            <ShellBrandLink venue={VENUE_LAYER_DEFAULT} />
+          </>
+        }
         account={
           me ? (
             <>

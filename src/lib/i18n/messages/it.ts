@@ -156,6 +156,11 @@ export const it = {
   "nav.today": "Home",
   "nav.audit": "Attività",
   "nav.sections": "Sezioni",
+  "nav.devices": "Dispositivi", // (da approvare)
+  "menu.open": "Apri il menu", // (da approvare)
+  "menu.close": "Chiudi il menu", // (da approvare)
+  "home.notifications": "Notifiche", // (da approvare)
+  "home.notifications.all": "Vedi tutte", // (da approvare)
   "nav.more": "Altro",
   "nav.safety": "Sicurezza",
   "nav.mfa": "Verifica in due passaggi",
@@ -3421,7 +3426,7 @@ export const it = {
   "connector.consent.error.rateLimited": "Troppi collegamenti nell'ultima ora: riprova più tardi.", // (da approvare)
   "connector.consent.error.client": "Client non riconosciuto.", // (da approvare)
   "connector.consent.error.generic": "Non riesco a completare il collegamento.", // (da approvare)
-  "nav.notifications": "Notifiche", // (da approvare)
+  "nav.notifications": "Notifiche sul telefono", // (da approvare)
   "nav.fixedCosts": "Costi fissi", // (da approvare)
   "nav.costCentres": "Centri di costo", // (da approvare)
   "webPush.title": "Notifiche", // (da approvare)

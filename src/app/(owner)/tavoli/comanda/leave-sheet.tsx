@@ -75,7 +75,7 @@ export function LeaveSheet({
       <div
         aria-hidden="true"
         data-slot="leave-scrim"
-        className="fixed inset-0 z-20 bg-ink/40"
+        className="fixed inset-0 z-[60] bg-ink/40"
         onClick={onStay}
       />
       <div
@@ -83,7 +83,7 @@ export function LeaveSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="leave-title"
-        className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-3 rounded-t-2xl border-t border-rule-strong bg-surface p-4 shadow-lg"
+        className="fixed inset-x-0 bottom-0 z-[70] flex flex-col gap-3 rounded-t-2xl border-t border-rule-strong bg-surface p-4 shadow-lg"
       >
         <h2 id="leave-title" ref={title} tabIndex={-1} className="text-lg font-bold outline-none">
           {heading}

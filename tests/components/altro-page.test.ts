@@ -67,7 +67,7 @@ describe("AltroPage", () => {
       ]);
       expect(container.querySelectorAll("section")).toHaveLength(3);
       expect(hrefs(container)).toEqual(flatOverflow(r));
-      expect(hrefs(container)).toHaveLength(17); // Re-pinned on purpose by approval-location and cost centres (was 16): «Centri di costo». Re-pinned on purpose by web push PR B (was 14): «Notifiche» and «Costi fissi»
+      expect(hrefs(container)).toHaveLength(18); // Re-pinned on purpose by approval-location and cost centres (was 17): «Centri di costo».  Re-pinned on purpose by web push PR B (was 14) and by the menu drawer (was 16): «Personale» and «Dispositivi» in Impostazioni
       // The Claude connection is the first link of Altro, one tap from the bar.
       expect(hrefs(container)[0]).toBe("/impostazioni/claude");
     },

@@ -18,9 +18,9 @@ afterEach(cleanup);
 describe("the phone's bottom tab bar", () => {
   const tabs = phoneTabs("owner");
 
-  it("has five tabs for the owner", () => {
+  it("has four tabs for the owner (no Altro: the groups without a tab are in the ☰ drawer)", () => {
     render(createElement(BottomTabsView, { tabs, current: tabs[0]!.key }));
-    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getAllByRole("link")).toHaveLength(4);
   });
 
   it("sets every tab label at 15 px (text-[0.9375rem]) and none at text-sm", () => {

@@ -28,8 +28,8 @@ import { isCurrent } from "./is-current";
 // fetch. Hiding a link is not authorisation: every API role list and RLS policy stays as it is. No URL moved in M25b: only the
 // grouping, the labels "Home" and "Attività" and the new /sicurezza placeholder changed.
 
-// "impostazioni" (home-menu cleanup, founder 2026-11-29) is the seventh group: owner and admin only, so it always lands inside Altro,
-// before Anagrafica and Registro, and is never a tab of its own.
+// "impostazioni" (home-menu cleanup, founder 2026-11-29) is the seventh group: owner and admin only, so it always lands in the menu
+// drawer, before Anagrafica and Registro, and is never a tab of its own.
 export type GroupKey =
   "home" | "gestione" | "cucina" | "sala" | "impostazioni" | "anagrafica" | "registro";
 
@@ -51,12 +51,12 @@ export interface NavGroup {
   sections: Section[];
 }
 
-/** A tab of the phone's bar: one group, or "altro" holding the groups that do not fit. */
+/** A tab of the phone's bar: one group. The groups that do not fit live in the menu drawer (☰), not in a tab. */
 export interface PhoneTab {
-  key: GroupKey | "altro";
+  key: GroupKey;
   labelKey: MessageKey;
   href: string;
-  /** The groups this tab stands for (one, or the overflow groups for "altro"). */
+  /** The group this tab stands for. */
   groups: GroupKey[];
 }
 
@@ -126,6 +126,19 @@ const SECTIONS: readonly Section[] = [
     group: "impostazioni",
     can: (role) => role === "owner" || role === "admin",
   },
+  // Founder 2026-12-03: Personale and Dispositivi left Home and live here (they were Home cards and Anagrafica's Personale).
+  {
+    href: "/personale",
+    labelKey: "nav.staff",
+    group: "impostazioni",
+    can: canManageStaff,
+  },
+  {
+    href: "/dispositivi",
+    labelKey: "nav.devices",
+    group: "impostazioni",
+    can: canManageStaff,
+  },
   // Fixed costs (founder 2026-12-02): reachable before only from Registro › Costi. The page's own gate (canReadCosts), so it follows when that widens.
   {
     href: "/costi/impostazioni",
@@ -133,16 +146,17 @@ const SECTIONS: readonly Section[] = [
     group: "impostazioni",
     can: canReadCosts,
   },
-  // Cost centres (founder 2026-12-03): add, rename, (de)activate the centres of non-stock invoice lines. Mirrors /api/cost-centres (owner and admin).
-  {
-    href: "/impostazioni/centri-di-costo",
-    labelKey: "nav.costCentres",
-    group: "impostazioni",
-    can: canEditMasterData,
-  },
   {
     href: "/anagrafiche/ubicazioni",
     labelKey: "nav.locations",
+    group: "anagrafica",
+    can: canEditMasterData,
+  },
+  // Cost centres (founder 2026-12-03): add, rename, (de)activate the centres of non-stock invoice lines, next to the locations (same kind of
+  // master list; Impostazioni already holds the six sections a group allows). Mirrors /api/cost-centres (owner and admin).
+  {
+    href: "/impostazioni/centri-di-costo",
+    labelKey: "nav.costCentres",
     group: "anagrafica",
     can: canEditMasterData,
   },
@@ -160,13 +174,6 @@ const SECTIONS: readonly Section[] = [
     group: "anagrafica",
     // Read-only for the chef (allergens).
     can: canReadMasterData,
-  },
-  {
-    href: "/personale",
-    labelKey: "nav.staff",
-    group: "anagrafica",
-    can: canManageStaff,
-    match: ["/dispositivi"],
   },
   {
     href: "/anagrafiche/importa",
@@ -196,7 +203,10 @@ export function navFor(role: AppRole): NavGroup[] {
   return groups;
 }
 
-/** The phone's tabs for a list of groups: one per group up to MAX_TABS, else the first four and "Altro" with the rest. */
+/**
+ * The phone's tabs for a list of groups: one per group up to MAX_TABS, else the first four. The rest go to the menu drawer
+ * (`drawerGroups`); there is no "Altro" tab any more (founder 2026-12-03).
+ */
 export function tabsForGroups(groups: NavGroup[]): PhoneTab[] {
   const tab = (g: NavGroup): PhoneTab => ({
     key: g.key,
@@ -204,23 +214,24 @@ export function tabsForGroups(groups: NavGroup[]): PhoneTab[] {
     href: g.landing,
     groups: [g.key],
   });
-  if (groups.length <= MAX_TABS) return groups.map(tab);
-  const direct = groups.slice(0, MAX_TABS - 1);
-  const rest = groups.slice(MAX_TABS - 1);
-  return [
-    ...direct.map(tab),
-    { key: "altro", labelKey: "nav.more", href: "/altro", groups: rest.map((g) => g.key) },
-  ];
+  return (groups.length <= MAX_TABS ? groups : groups.slice(0, MAX_TABS - 1)).map(tab);
+}
+
+/** The groups of `groups` that have no tab (the ones the drawer holds). */
+function overflowOf(groups: NavGroup[]): NavGroup[] {
+  return groups.length <= MAX_TABS ? [] : groups.slice(MAX_TABS - 1);
 }
 
 /** The tabs of the phone's bar for a role. */
 export const phoneTabs = (role: AppRole): PhoneTab[] => tabsForGroups(navFor(role));
 
-/** The groups inside the Altro tab for the role (empty when every group has its own tab). */
-export function overflowGroups(role: AppRole): NavGroup[] {
-  const altro = phoneTabs(role).find((tab) => tab.key === "altro");
-  return altro ? navFor(role).filter((g) => altro.groups.includes(g.key)) : [];
+/** The groups in the menu drawer (and on /altro) for the role: those with no tab; empty when every group has its own tab. */
+export function drawerGroups(role: AppRole): NavGroup[] {
+  return overflowOf(navFor(role));
 }
+
+/** Same as `drawerGroups`; the name /altro's page and its tests use. */
+export const overflowGroups = drawerGroups;
 
 const isSectionCurrent = (section: Section, pathname: string): boolean =>
   [section.href, ...(section.match ?? [])].some((href) => isCurrent(pathname, href));
@@ -239,13 +250,11 @@ export function currentGroup(role: AppRole, pathname: string): GroupKey | null {
   return currentSection(role, pathname)?.group ?? null;
 }
 
-/** The tab that holds the current page: its group's tab, "altro" for an overflow group or for /altro, or null. */
+/** The tab that holds the current page: its group's tab, or null (a drawer group, /altro or a page outside the nav). */
 export function currentTab(role: AppRole, pathname: string): PhoneTab["key"] | null {
-  const tabs = phoneTabs(role);
   const group = currentGroup(role, pathname);
-  if (group) return tabs.find((tab) => tab.groups.includes(group))?.key ?? null;
-  const altro = tabs.find((tab) => tab.key === "altro");
-  return altro && isCurrent(pathname, "/altro") ? "altro" : null;
+  if (!group) return null;
+  return phoneTabs(role).find((tab) => tab.groups.includes(group))?.key ?? null;
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
