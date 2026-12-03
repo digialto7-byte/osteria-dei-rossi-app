@@ -126,6 +126,7 @@ export default function CostCentresPage() {
             >
               {renaming === centre.id ? (
                 <form
+                  method="post"
                   onSubmit={(event) => void rename(event, centre)}
                   className="flex w-full flex-wrap items-center gap-2"
                 >
