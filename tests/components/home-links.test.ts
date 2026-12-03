@@ -95,9 +95,11 @@ describe("Oggi, the home page", () => {
     },
   );
 
-  it("gives the admin the staff and devices first, and no alerts", async () => {
+  it("gives the admin the bookings first, no staff card (it is in the drawer) and no alerts", async () => {
+    // Re-pinned on purpose (menu drawer, founder 2026-12-03): «Personale e dispositivi» left Home.
     await open("admin");
-    expect(link("Personale e dispositivi")?.getAttribute("href")).toBe("/personale");
+    expect(link("Prenotazioni")?.getAttribute("href")).toBe("/prenotazioni");
+    expect(link("Personale e dispositivi")).toBeNull();
     expect(link("Avvisi")).toBeNull();
   });
 

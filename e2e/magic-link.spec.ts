@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { tapEsci } from "./helpers/sign-out";
 import {
   createOwner,
   fakeEmail,
@@ -32,7 +33,7 @@ test("owner signs in with a magic link and /api/me says owner (acceptance tests 
   expect(me.status()).toBe(200);
   expect((await me.json()).user.role).toBe("owner");
 
-  await page.getByRole("button", { name: "Esci" }).click();
+  await tapEsci(page);
   await page.waitForURL((url) => url.pathname === "/login");
   expect((await page.request.get("/api/me")).status()).toBe(401);
 });

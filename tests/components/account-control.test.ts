@@ -31,6 +31,7 @@ vi.mock("@/components/nav/tenant-switcher", () => ({
 }));
 
 const { AccountControl } = await import("@/components/nav/account-control");
+const { MenuDrawer } = await import("@/components/nav/menu-drawer");
 const { LeaveGuardProvider, useLeaveGuard } = await import("@/components/nav/leave-guard");
 const { ShellBrandLink } = await import("@/components/nav/shell-brand-link");
 const { VENUE_LAYER_DEFAULT } = await import("@/lib/design/venue-layer");
@@ -53,14 +54,21 @@ const withMine = (mine: number): SyncView => ({
   visible: true,
 });
 
+// Re-pinned on purpose (menu drawer, founder 2026-12-03): «Esci» moved from the band's AccountControl to the bottom of the ☰ drawer
+// (MenuDrawer), which opens on a tap. The logout and the leave-guard tests below now drive that button; AccountControl keeps the name.
+const drawer = () => {
+  const view = render(createElement(MenuDrawer, { groups: [], pathname: "/", currentHref: null }));
+  fireEvent.click(view.getByRole("button", { name: "Apri il menu" }));
+  return view;
+};
+
 describe("AccountControl", () => {
-  it("shows the signed-in name and exactly one Esci button", () => {
-    const { getByRole, getAllByRole, container } = render(
+  it("shows the signed-in name and no button (Esci is in the drawer)", () => {
+    const { queryAllByRole, container } = render(
       createElement(AccountControl, { name: "Cameriere Demo" }),
     );
     expect(container.textContent).toContain("Cameriere Demo");
-    expect(getAllByRole("button")).toHaveLength(1);
-    expect(getByRole("button", { name: "Esci" })).toBeTruthy();
+    expect(queryAllByRole("button")).toHaveLength(0);
   });
 
   it("holds the venue switcher in the band tone, after the name", () => {
@@ -75,15 +83,16 @@ describe("AccountControl", () => {
     expect(wrapper.className).toContain("lg:hidden");
   });
 
-  it("keeps a visible focus ring on the band (band-ink) and a 44 px target", () => {
-    const { getByRole } = render(createElement(AccountControl, { name: "Utente Demo" }));
-    const button = getByRole("button", { name: "Esci" });
-    expect(button.className).toContain("focus-visible:outline-band-ink");
-    expect(button.className).toContain("min-h-tap");
+  it("gives the drawer's Esci and the menu button a 44 px target", () => {
+    const { getByRole } = drawer();
+    expect(getByRole("button", { name: "Esci" }).className).toContain("min-h-tap");
+    expect(getByRole("button", { name: "Apri il menu" }).className).toContain(
+      "focus-visible:outline-band-ink",
+    );
   });
 
   it("logs out: the logout call first, then forgetUser, then a full load of /", async () => {
-    const { getByRole } = render(createElement(AccountControl, { name: "Utente Demo" }));
+    const { getByRole } = drawer();
     fireEvent.click(getByRole("button", { name: "Esci" }));
     expect(apiJson).toHaveBeenCalledWith("/api/auth/logout", { method: "POST", body: {} });
     expect(forgetUser).not.toHaveBeenCalled();
@@ -93,22 +102,22 @@ describe("AccountControl", () => {
   });
 
   it("a second tap while it is logging out does nothing", () => {
-    const { getByRole } = render(createElement(AccountControl, { name: "Utente Demo" }));
+    const { getByRole } = drawer();
     fireEvent.click(getByRole("button", { name: "Esci" }));
     fireEvent.click(getByRole("button", { name: "Esci" }));
     expect(apiJson).toHaveBeenCalledTimes(1);
   });
 
-  it("says the unsent operations stay on the phone, in the band ink, and still logs out", async () => {
+  it("says the unsent operations stay on the phone and still logs out", async () => {
     view = withMine(3);
-    const { getByRole } = render(createElement(AccountControl, { name: "Utente Demo" }));
+    const { getByRole } = drawer();
     expect(() => getByRole("status")).toThrow();
     fireEvent.click(getByRole("button", { name: "Esci" }));
     const status = getByRole("status");
     expect(status.textContent).toBe(
       "Hai 3 operazioni non inviate. Restano su questo telefono e partono quando rientri.",
     );
-    expect(status.className).toContain("text-band-ink");
+    expect(status.className).toContain("text-ink-muted");
     await act(async () => finishLogout());
     expect(replace).toHaveBeenCalledWith("/");
   });
@@ -118,7 +127,7 @@ describe("AccountControl", () => {
 // admin and CONSOLE_HOST set). It is a link, not a button: the Esci count above stays one.
 describe("AccountControl, «Torna alla console»", () => {
   it("shows a link to the console when the shell passes its URL", () => {
-    const { getByRole, getAllByRole } = render(
+    const { getByRole, queryAllByRole } = render(
       createElement(AccountControl, {
         name: "DigiAlto",
         consoleUrl: "https://console.example.test/",
@@ -127,7 +136,7 @@ describe("AccountControl, «Torna alla console»", () => {
     const link = getByRole("link", { name: "Torna alla console" });
     expect(link.getAttribute("href")).toBe("https://console.example.test/");
     expect(link.className).toContain("min-h-tap");
-    expect(getAllByRole("button")).toHaveLength(1);
+    expect(queryAllByRole("button")).toHaveLength(0);
   });
 
   it("shows nothing without a URL", () => {
@@ -150,11 +159,16 @@ describe("the exits in the band ask the page's leave guard", () => {
       "div",
       null,
       createElement(ShellBrandLink, { venue: VENUE_LAYER_DEFAULT }),
-      createElement(AccountControl, { name: "Utente Demo" }),
+      createElement(MenuDrawer, { groups: [], pathname: "/", currentHref: null }),
     );
   }
-  const show = (answer: boolean) =>
-    render(createElement(LeaveGuardProvider, null, createElement(Guarded, { answer })));
+  const show = (answer: boolean) => {
+    const view = render(
+      createElement(LeaveGuardProvider, null, createElement(Guarded, { answer })),
+    );
+    fireEvent.click(view.getByRole("button", { name: "Apri il menu" }));
+    return view;
+  };
 
   beforeEach(() => {
     held = null;

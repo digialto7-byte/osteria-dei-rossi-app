@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { tapEsci } from "./helpers/sign-out";
 import {
   expectQueued,
   COMANDA_URL,
@@ -209,7 +210,7 @@ test.describe("the offline queue on a phone (360 px)", () => {
     await expect(leave.getByRole("button", { name: "Invia bevande · 1" })).toBeVisible();
     await leave.getByRole("button", { name: "Esci comunque" }).click();
     await phone.page.waitForURL((url) => url.pathname === "/tavoli");
-    await phone.page.getByRole("button", { name: "Esci", exact: true }).click();
+    await tapEsci(phone.page);
     await phone.page.waitForURL(/\/login/);
     currentUser = WAITER_B;
     await signInWithMagicLink(phone.page, emailB, "/tavoli");
@@ -220,7 +221,7 @@ test.describe("the offline queue on a phone (360 px)", () => {
     // Nothing of the first waiter was put in a request under the second login.
     expect(seen.filter((s) => s.user === WAITER_B && aOps.has(s.opId))).toEqual([]);
 
-    await phone.page.getByRole("button", { name: "Esci", exact: true }).click();
+    await tapEsci(phone.page);
     await phone.page.waitForURL(/\/login/);
     await phone.context.unroute("**/api/sync");
     currentUser = WAITER_A;

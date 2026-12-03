@@ -1,4 +1,5 @@
 import { devices, expect, test, type Browser, type Page } from "@playwright/test";
+import { tapEsci } from "./helpers/sign-out";
 import { collectCspViolations } from "./helpers/csp";
 import { latestLinkFor } from "./helpers/mailbox";
 import {
@@ -120,9 +121,9 @@ async function expectQrLoaded(page: Page): Promise<void> {
 }
 
 async function signOut(page: Page): Promise<void> {
-  // On a phone "Esci" is in the header band on every signed-in screen (QW6; it used to be at the end of Home, in main).
+  // On a phone "Esci" is at the bottom of the ☰ drawer, opened from the header band (menu drawer, founder 2026-12-03).
   await page.goto("/");
-  await page.getByRole("banner").getByRole("button", { name: "Esci", exact: true }).click();
+  await tapEsci(page);
   await page.waitForURL(/\/login/);
 }
 
@@ -256,7 +257,7 @@ test.describe("TOTP for the owner and the admin (360 px)", () => {
     await signInAndEnrol(page, createOwner());
 
     // signInAndEnrol ends on a document that already allows data: images, which would hide a client navigation. Start from a fresh
-    // document (Oggi at "/", no data:) and go Altro, then the row. The row must be a real document load: a marker set on the old
+    // document (Oggi at "/", no data:) and open the ☰ menu, then the row. The row must be a real document load: a marker set on the old
     // document is gone afterwards.
     await page.goto("/");
     const tabs = page.locator('nav[data-slot="bottom-tabs"]');
@@ -264,14 +265,15 @@ test.describe("TOTP for the owner and the admin (360 px)", () => {
     await page.evaluate(() => {
       (window as unknown as { __marker?: number }).__marker = 1;
     });
-    await tabs.getByRole("link", { name: "Altro", exact: true }).click();
-    await page.waitForURL((url) => url.pathname === "/altro");
-    // The Altro tab is a client navigation, so the marker survives: this proves the page was hydrated, so the next click would be a
-    // client navigation if the row were a <Link>.
+    // Menu drawer (founder 2026-12-03): the ☰ drawer replaces the Altro tab. Opening it is client-side, so the marker survives: this proves
+    // the page was hydrated, so the next click would be a client navigation if the row were a <Link>.
+    await page.getByRole("banner").getByRole("button", { name: "Apri il menu" }).click();
+    const drawer = page.getByRole("dialog", { name: "Menu", exact: true });
+    await expect(drawer).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __marker?: number }).__marker)).toBe(
       1,
     );
-    await main(page).getByRole("link", { name: "Verifica in due passaggi", exact: true }).click();
+    await drawer.getByRole("link", { name: "Verifica in due passaggi", exact: true }).click();
     await page.waitForURL((url) => url.pathname === "/doppia-verifica");
     await expect(
       main(page).getByRole("heading", { name: "Verifica in due passaggi", exact: true }),

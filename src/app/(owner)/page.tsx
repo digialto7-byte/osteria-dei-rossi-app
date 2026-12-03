@@ -30,7 +30,6 @@ import { passwordLinkKey } from "@/lib/auth/password-view";
 import { t } from "@/lib/i18n";
 import { landingFor } from "@/lib/nav/nav-model";
 import {
-  ALERTS_BADGE_ACTION,
   allStepsDone,
   badgeFor,
   requestsBadge,
@@ -63,9 +62,9 @@ function ActionBadge({
 /**
  * "Home": the first page of every role but the waiter, who goes straight to the tables. Order (ADR-041, which replaced ADR-030 decision 4 for
  * owner and admin): the open alerts (owner and chef), a short list of what to do (one primary action), the dashboard tiles (owner and
- * admin), the first-steps list (owner and admin) and the account card. "Esci" is in the header band. The user and the venue come from the one cached /api/me read; the choice and order of the links is
+ * admin), the first-steps list (owner and admin) and the account card. "Esci" is at the bottom of the ☰ drawer. The user and the venue come from the one cached /api/me read; the choice and order of the links is
  * src/lib/nav/today-actions.ts. The owner and the admin read ONE request, GET /api/dashboard (counts, first steps and tiles from one
- * snapshot); the chef reads GET /api/today; the owner and the chef also read the three newest open alerts. If a read fails the actions stay
+ * snapshot); the chef reads GET /api/today; the owner and the chef also read the five newest open alerts. If a read fails the actions stay
  * and one notice says so. The waiter's redirect renders nothing.
  */
 export default function HomePage() {
@@ -115,6 +114,15 @@ export default function HomePage() {
   return (
     <Wrapper>
       <Heading>{t("home.greeting", { name: me.user.displayName })}</Heading>
+      {(role === "owner" || role === "chef") && (
+        <HomeAlertsView
+          status={alerts.status}
+          alerts={alerts.alerts}
+          busyId={alerts.busyId}
+          error={alerts.error}
+          onAcknowledge={(id) => void alerts.acknowledge(id)}
+        />
+      )}
       {(manager ? dashboard : today).status === "error" && (
         <div className="flex flex-col gap-2">
           <ErrorAlert message={t(manager ? "dashboard.error" : "today.error")} />
@@ -124,16 +132,6 @@ export default function HomePage() {
             </Button>
           </div>
         </div>
-      )}
-      {(role === "owner" || role === "chef") && (
-        <HomeAlertsView
-          status={alerts.status}
-          alerts={alerts.alerts}
-          badge={badgeFor(ALERTS_BADGE_ACTION, cards)}
-          busyId={alerts.busyId}
-          error={alerts.error}
-          onAcknowledge={(id) => void alerts.acknowledge(id)}
-        />
       )}
       <section className="flex flex-col gap-3">
         {primary && (

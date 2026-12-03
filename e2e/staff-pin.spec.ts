@@ -6,6 +6,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import { tapEsci } from "./helpers/sign-out";
 import { closeContexts } from "./helpers/order-ui";
 import {
   createOwner,
@@ -177,8 +178,8 @@ test.describe("staff PIN login on a phone (360 px)", () => {
     expect(me.status()).toBe(200);
     expect((await me.json()).user.role).toBe("waiter");
 
-    // The header band carries the "Esci" (QW6): it ends the session and lands on the staff screen.
-    await device.getByRole("button", { name: "Esci", exact: true }).click();
+    // The ☰ drawer carries the "Esci" (QW6, moved by the menu drawer): it ends the session and lands on the staff screen.
+    await tapEsci(device);
     await device.waitForURL((url) => url.pathname === "/login");
     expect((await device.request.get("/api/me")).status()).toBe(401);
 

@@ -20,7 +20,7 @@ const isList = (value: unknown): value is AlertList =>
   typeof value === "object" && value !== null && Array.isArray((value as AlertList).alerts);
 
 /**
- * The Home strip of the newest open alerts (M25b): `GET /api/alerts?filter=open&limit=3`, for the owner and the chef (`enabled`). "Ho visto"
+ * The Home «Notifiche» box of the newest open alerts (M25b, five since 2026-12-03): `GET /api/alerts?filter=open&limit=5`, for the owner and the chef (`enabled`). "Ho visto"
  * posts the acknowledgement, reads the strip again and calls `onAcknowledged` so the page reads its counts again. A failure is a state, not an
  * exception: the rest of Home stays.
  */

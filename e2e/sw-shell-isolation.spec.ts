@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { tapEsci } from "./helpers/sign-out";
 import { openTableOffline, serviceWorkerReady } from "./helpers/offline";
 import { seedFiringCatalogue } from "./helpers/seed-firing";
 import { seedTables, WAITER_A } from "./helpers/seed-menu-tables";
@@ -94,7 +95,7 @@ test.describe("the service worker shell across a change of user on a phone (360 
 
     // --- The owner logs out; the same phone is enabled for staff and a waiter signs in by PIN ---------------------------------
     await page.goto("/tavoli");
-    await page.getByRole("button", { name: "Esci", exact: true }).click();
+    await tapEsci(page);
     await page.waitForURL(/\/login/);
     await page.goto("/dispositivo");
     await waitForHydration(page);

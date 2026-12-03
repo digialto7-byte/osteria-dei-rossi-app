@@ -22,15 +22,12 @@ const alert = (n: number, over: Partial<AlertItem> = {}): AlertItem => ({
   acknowledged: null,
   ...over,
 });
-const BADGE = { labelKey: "today.badge.alerts", count: 4, tone: "warning" } as const;
-
 function show(props: Partial<Parameters<typeof HomeAlertsView>[0]> = {}) {
   const onAcknowledge = vi.fn();
   const view = render(
     createElement(HomeAlertsView, {
       status: "ok",
       alerts: [alert(1), alert(2), alert(3)],
-      badge: BADGE,
       busyId: null,
       error: null,
       onAcknowledge,
@@ -40,28 +37,46 @@ function show(props: Partial<Parameters<typeof HomeAlertsView>[0]> = {}) {
   return { ...view, onAcknowledge };
 }
 
+// Re-pinned on purpose (Home «Notifiche», founder 2026-12-03): the strip became the «Notifiche» box: no badge, no empty state (nothing renders
+// without an open alert), at most five rows, «Vedi tutte» to /avvisi.
 describe("HomeAlertsView", () => {
-  it("is a section headed Avvisi, with the badge and three alert rows", () => {
+  it("is a section headed Notifiche, with one /avvisi row per alert", () => {
     const { container } = show();
     const section = container.querySelector("section")!;
-    expect(within(section).getByRole("heading", { level: 2, name: "Avvisi" })).toBeTruthy();
-    expect(within(section).getByText("Avvisi da vedere · 4")).toBeTruthy();
+    expect(within(section).getByRole("heading", { level: 2, name: "Notifiche" })).toBeTruthy();
     expect(section.querySelectorAll("li")).toHaveLength(3);
     expect(within(section).getAllByRole("button", { name: "Ho visto" })).toHaveLength(3);
   });
 
-  it("links to the full list with Tutti gli avvisi", () => {
-    show();
-    expect(screen.getByRole("link", { name: "Tutti gli avvisi" }).getAttribute("href")).toBe(
-      "/avvisi",
-    );
+  it("gives each alert with a target its «Apri» link, and the link to all with Vedi tutte", () => {
+    show({ alerts: [alert(1, { href: "/magazzino" }), alert(2)] });
+    expect(screen.getAllByRole("link", { name: "Apri" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Apri" }).getAttribute("href")).toBe("/magazzino");
+    expect(screen.getByRole("link", { name: "Vedi tutte" }).getAttribute("href")).toBe("/avvisi");
   });
 
-  it("says Nessun avviso da vedere when empty, and still links to the list", () => {
-    show({ alerts: [] });
-    expect(screen.getByText("Nessun avviso da vedere.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Ho visto" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Tutti gli avvisi" })).toBeTruthy();
+  it("renders the five rows it is given, and no sixth", () => {
+    const { container } = show({ alerts: [1, 2, 3, 4, 5].map((n) => alert(n)) });
+    expect(container.querySelectorAll("li")).toHaveLength(5);
+  });
+
+  it.each(["ok", "loading", "idle"] as const)(
+    "renders nothing at all with no open alert (status %s): no heading, no empty state, no link",
+    (status) => {
+      const { container } = show({ status, alerts: [] });
+      expect(container.innerHTML).toBe("");
+    },
+  );
+
+  it("renders nothing while loading even if stale rows are passed", () => {
+    const { container } = show({ status: "loading", alerts: [alert(1)] });
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("says so when the read failed (not the same as no alerts), and still links to /avvisi", () => {
+    show({ status: "error", alerts: [], error: "Gli avvisi non sono disponibili." });
+    expect(screen.getByRole("alert").textContent).toBe("Gli avvisi non sono disponibili.");
+    expect(screen.getByRole("link", { name: "Vedi tutte" }).getAttribute("href")).toBe("/avvisi");
   });
 
   it("reports the id of the alert whose Ho visto was pressed", () => {
@@ -76,23 +91,9 @@ describe("HomeAlertsView", () => {
     expect(buttons.map((b) => b.disabled)).toEqual([true, false, false]);
   });
 
-  it("shows one alert with the message in the strip on an error, and the link stays", () => {
-    show({ status: "error", alerts: [], error: "Gli avvisi non sono disponibili." });
-    expect(screen.getAllByRole("alert")).toHaveLength(1);
-    expect(screen.getByRole("alert").textContent).toBe("Gli avvisi non sono disponibili.");
-    expect(screen.queryByText("Nessun avviso da vedere.")).toBeNull();
-    expect(screen.getByRole("link", { name: "Tutti gli avvisi" })).toBeTruthy();
-  });
-
-  it("shows a loading note and no empty text while loading", () => {
-    show({ status: "loading", alerts: [], badge: null });
-    expect(screen.getByText("Caricamento…")).toBeTruthy();
-    expect(screen.queryByText("Nessun avviso da vedere.")).toBeNull();
-  });
-
-  it("works without a badge", () => {
-    show({ badge: null });
-    expect(screen.queryByText(/Avvisi da vedere/)).toBeNull();
+  it("shows the acknowledgement error above the rows", () => {
+    show({ error: "Non riuscito." });
+    expect(screen.getByRole("alert").textContent).toBe("Non riuscito.");
   });
 
   it("shows no euro sign", () => {

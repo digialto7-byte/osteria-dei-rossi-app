@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { tapEsci } from "./helpers/sign-out";
 import {
   COMANDA_URL,
   goOffline,
@@ -207,9 +208,9 @@ test.describe("the service worker on a phone (360 px)", () => {
     // --- Logout empties the read cache -------------------------------------------------------------------------------
     await goOnline(a.context);
     await a.page.goto("/tavoli");
-    await expect(a.page.getByRole("button", { name: "Esci", exact: true })).toBeVisible();
+    await expect(a.page.getByRole("button", { name: "Apri il menu", exact: true })).toBeVisible();
     expect(await a.page.evaluate(() => caches.has("api-user"))).toBe(true);
-    await a.page.getByRole("button", { name: "Esci", exact: true }).click();
+    await tapEsci(a.page);
     await a.page.waitForURL(/\/login/);
     await expect.poll(() => a.page.evaluate(() => caches.has("api-user"))).toBe(false);
     await a.context.close();

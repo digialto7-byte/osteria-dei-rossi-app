@@ -143,41 +143,79 @@ const PAGES: Record<"owner" | "admin" | "chef", string[]> = {
   admin: ["/", "/fatture", "/magazzino"],
   chef: ["/", "/produzione", "/magazzino"],
 };
-// M25b: five tabs for the owner and the admin (the last one, Altro, holds Anagrafica and Registro), three for the chef.
+// Menu drawer (founder 2026-12-03): four tabs for the owner and the admin (Altro is gone; Impostazioni, Anagrafica and Registro are in the ☰ drawer), three for the chef.
 const TABS: Record<"owner" | "admin" | "chef", string[]> = {
-  owner: ["Home", "Gestione", "Cucina", "Sala", "Altro"],
-  admin: ["Home", "Gestione", "Cucina", "Sala", "Altro"],
+  owner: ["Home", "Gestione", "Cucina", "Sala"],
+  admin: ["Home", "Gestione", "Cucina", "Sala"],
   chef: ["Home", "Cucina", "Anagrafica"],
 };
 
 test.describe("the shell on a phone (360 px)", () => {
   test.setTimeout(120_000);
 
-  // QW6: "Esci" and the signed-in name sit in the header band on every signed-in screen, one tap from anywhere (also /cucina).
+  // QW6, moved by the menu drawer (founder 2026-12-03): the ☰ button is in the header band on every signed-in screen (also /cucina); «Esci» is at the
+  // bottom of the drawer it opens.
   for (const [role, path] of [
     ["chef", "/cucina"],
     ["waiter", "/tavoli"],
   ] as const) {
-    test(`the ${role} on ${path} signs out with one tap on Esci in the header band (QW6)`, async ({
+    test(`the ${role} on ${path} signs out from the bottom of the ☰ drawer (QW6)`, async ({
       page,
     }) => {
       await signInAs(page, role);
       await page.goto(path);
-      const band = page.getByRole("banner");
-      const esci = band.getByRole("button", { name: "Esci", exact: true });
-      await expect(esci).toBeVisible();
-      // In the first viewport, with no scrolling, inside 360 x 740, and the page does not scroll sideways.
-      const box = (await esci.boundingBox())!;
+      const menu = page.getByRole("banner").getByRole("button", { name: "Apri il menu" });
+      await expect(menu).toBeVisible();
+      // In the first viewport, with no scrolling, inside 360 x 740, a 44 px target, and the page does not scroll sideways.
+      const box = (await menu.boundingBox())!;
       const viewport = page.viewportSize()!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await expectPhoneFriendly(page);
+      await menu.click();
+      const drawer = page.getByRole("dialog", { name: "Menu", exact: true });
+      await expect(menu).toHaveAttribute("aria-expanded", "true");
+      const esci = drawer.getByRole("button", { name: "Esci", exact: true });
+      await expect(esci).toBeVisible();
+      const esciBox = (await esci.boundingBox())!;
+      expect(esciBox.y + esciBox.height).toBeLessThanOrEqual(viewport.height);
       await expectPhoneFriendly(page);
       await esci.click();
       await page.waitForURL((url) => url.pathname === "/login");
       expect((await page.request.get("/api/me")).status()).toBe(401);
     });
   }
+
+  test("the owner's ☰ drawer holds the 17 links of Impostazioni, Anagrafica and Registro, closes on Esc and on a followed link", async ({
+    page,
+  }) => {
+    await signInAs(page, "owner");
+    await page.goto("/");
+    const menu = page.getByRole("banner").getByRole("button", { name: "Apri il menu" });
+    await menu.click();
+    const drawer = page.getByRole("dialog", { name: "Menu", exact: true });
+    await expect(drawer.getByRole("link")).toHaveCount(ALTRO_HREFS.length);
+    const links = await drawer
+      .getByRole("link")
+      .evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href") ?? ""));
+    expect(links).toEqual(ALTRO_HREFS);
+    await expectPhoneFriendly(page);
+    // Esc closes it and gives the focus back to the button.
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toBeFocused();
+    // A followed link closes it and lands on the page, with no tab current (the drawer's pages have no tab).
+    await menu.click();
+    await drawer.getByRole("link", { name: "Chiusura", exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/chiusura");
+    await expect(drawer).toHaveCount(0);
+    await expect(bottomBar(page).locator('[aria-current="page"]')).toHaveCount(0);
+    await expect(sectionRow(page).locator('[aria-current="page"]')).toHaveText("Chiusura");
+  });
 
   for (const role of ["owner", "admin", "chef"] as const) {
     test(`the ${role} has the bottom tab bar, 44 px targets and no sideways scroll (A4)`, async ({
@@ -268,19 +306,18 @@ test.describe("the shell on a phone (360 px)", () => {
     await expect(page.getByRole("heading", { name: "Chiusura di cassa" })).toBeVisible();
   });
 
-  test("Altro leads to Chiusura, and the row, the back link and the title keep their order (M25b)", async ({
+  test("/altro still works (old links) and leads to Chiusura, and the row, the back link and the title keep their order (M25b)", async ({
     page,
   }) => {
     await signInAs(page, "owner");
-    await page.goto("/");
-    await bottomBar(page).getByRole("link", { name: "Altro", exact: true }).click();
+    await page.goto("/altro");
     await expect(page).toHaveURL((url) => url.pathname === "/altro");
     await expect(main(page).getByRole("heading", { name: "Registro", exact: true })).toBeVisible();
     await expectPhoneFriendly(page);
 
     await main(page).getByRole("link", { name: "Chiusura", exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/chiusura");
-    await expect(bottomBar(page).locator('[aria-current="page"]')).toHaveText("Altro");
+    await expect(bottomBar(page).locator('[aria-current="page"]')).toHaveCount(0);
     await expect(sectionRow(page).locator('[aria-current="page"]')).toHaveText("Chiusura");
 
     // On the cost settings the row's current pill is «Costi fissi» (Impostazioni, re-pinned on purpose by web push PR B; it was
@@ -493,14 +530,15 @@ test.describe("the shell on a laptop (1280 px)", () => {
         "Menu",
         "Collegamento a Claude",
         "Tavoli e coperto",
-        // Re-pinned on purpose by web push PR B.
-        "Notifiche",
+        // Re-pinned on purpose by web push PR B, and by the menu drawer: «Notifiche sul telefono», «Personale» and «Dispositivi» in Impostazioni.
+        "Notifiche sul telefono",
+        "Personale",
+        "Dispositivi",
         "Costi fissi",
         "Ubicazioni",
         "Ricette",
         "Fornitori",
         "Ingredienti",
-        "Personale",
         "Importa dati",
         "Sicurezza",
         "Verifica in due passaggi",
@@ -613,17 +651,18 @@ const OWNER_HREFS = [
   "/tavoli",
   "/prenotazioni",
   "/menu",
-  // Home-menu cleanup: the Impostazioni group, first in Altro.
+  // Home-menu cleanup: the Impostazioni group, first in the drawer.
   "/impostazioni/claude",
   "/tavoli/impostazioni",
-  // Re-pinned on purpose by web push PR B: «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02).
+  // Re-pinned on purpose by web push PR B: «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02); by the menu drawer: «Personale» and «Dispositivi».
   "/impostazioni/notifiche",
+  "/personale",
+  "/dispositivi",
   "/costi/impostazioni",
   "/anagrafiche/ubicazioni",
   "/ricette",
   "/anagrafiche/fornitori",
   "/anagrafiche/ingredienti",
-  "/personale",
   "/anagrafiche/importa",
   "/sicurezza",
   "/doppia-verifica",
@@ -632,7 +671,7 @@ const OWNER_HREFS = [
   "/report",
   "/registro",
 ];
-// The 16 links of the owner's Altro page (Impostazioni, Anagrafica, then Registro), in page order. They start after the 13 of Home, Gestione, Cucina and Sala
+// The 17 links of the owner's drawer and Altro page (Impostazioni, Anagrafica, then Registro), in page order. They start after the 13 of Home, Gestione, Cucina and Sala
 // (Sala has Tavoli, Prenotazioni and Menu since the reservations; Cucina has Tracciabilità since P2-2).
 const ALTRO_HREFS = OWNER_HREFS.slice(13);
 const SIDEBAR_HREFS: Record<Role, string[]> = {
@@ -655,14 +694,13 @@ const SIDEBAR_HREFS: Record<Role, string[]> = {
   waiter: ["/tavoli", "/prenotazioni"],
 };
 // Per tab of the bottom bar (same order as TABS): the pills of its section row; [] when the group has one section.
-// M25b: the owner's last tab (Altro) has no row; its links are the ALTRO_HREFS on the page itself.
+// Menu drawer: no Altro tab any more; the drawer's links are the ALTRO_HREFS.
 const ROW_HREFS: Record<"owner" | "chef", string[][]> = {
   owner: [
     ["/", "/avvisi", "/spingere"],
     ["/fatture", "/pagamenti"],
     ["/cucina", "/produzione", "/magazzino", "/riordino", "/tracciabilita"],
     ["/tavoli", "/prenotazioni", "/menu"],
-    [],
   ],
   chef: [
     ["/", "/avvisi", "/spingere"],
@@ -695,7 +733,7 @@ test.describe("every visible link opens (A9)", () => {
     }
   });
 
-  test.describe("on a phone (360 px): every tab, then its section row", () => {
+  test.describe("on a phone (360 px): every tab, then its section row, then the ☰ drawer", () => {
     for (const role of ["owner", "chef"] as const) {
       test(`the ${role}'s tabs and pills all open without a role error`, async ({ page }) => {
         await signInAs(page, role);
@@ -710,22 +748,6 @@ test.describe("every visible link opens (A9)", () => {
           await bottomBar(page).getByRole("link").nth(index).click();
           await expectNoRoleRefusal(page, `${role} tab ${index}`);
           const expected = ROW_HREFS[role][index]!;
-          if (expected.length === 0) {
-            await expect(sectionRow(page)).toHaveCount(0);
-            if (role === "owner") {
-              // The Altro tab: no row, but the page holds the 14 links of Impostazioni, Anagrafica and Registro, in order.
-              await expect(main(page).locator("section a")).toHaveCount(ALTRO_HREFS.length);
-              const links = await main(page)
-                .locator("section a")
-                .evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href") ?? ""));
-              expect(links).toEqual(ALTRO_HREFS);
-              for (const href of links) {
-                await page.goto(href);
-                await expectNoRoleRefusal(page, `${role} ${href}`);
-              }
-            }
-            continue;
-          }
           await expect(sectionRow(page).getByRole("link")).toHaveCount(expected.length);
           const pills = await sectionRow(page)
             .getByRole("link")
@@ -734,6 +756,18 @@ test.describe("every visible link opens (A9)", () => {
           for (const href of pills) {
             await page.goto(href);
             await expectNoRoleRefusal(page, `${role} ${href}`);
+          }
+        }
+        if (role === "owner") {
+          // The drawer: the 17 links of Impostazioni, Anagrafica and Registro, in order, each opening without a role error.
+          for (const href of ALTRO_HREFS) {
+            await page.goto("/");
+            await page.getByRole("banner").getByRole("button", { name: "Apri il menu" }).click();
+            await page
+              .getByRole("dialog", { name: "Menu", exact: true })
+              .locator(`a[href="${href}"]`)
+              .click();
+            await expectNoRoleRefusal(page, `${role} drawer ${href}`);
           }
         }
       });

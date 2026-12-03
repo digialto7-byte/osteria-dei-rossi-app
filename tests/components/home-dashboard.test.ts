@@ -93,7 +93,7 @@ describe("Oggi is the dashboard for the owner", () => {
       "/api/me",
       "/api/dashboard",
       "/api/reservations/pending-count",
-      "/api/alerts?filter=open&limit=3",
+      "/api/alerts?filter=open&limit=5",
       "/api/dashboard/opens",
     ]);
   });
@@ -178,7 +178,7 @@ describe("Oggi for the chef and the waiter", () => {
     expect(apiJson.mock.calls.map(([p]) => p)).toEqual([
       "/api/me",
       "/api/today",
-      "/api/alerts?filter=open&limit=3",
+      "/api/alerts?filter=open&limit=5",
     ]);
     expect(screen.queryByTestId("dashboard-tiles")).toBeNull();
     expect(container.querySelector('[data-layout="wide"]')).toBeNull();
