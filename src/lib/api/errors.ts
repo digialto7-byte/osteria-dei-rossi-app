@@ -22,6 +22,8 @@ export type ErrorCode =
   | "connector_grant_expired"
   | "connector_token"
   | "forbidden"
+  /** SP5: the tenant's plan or an override switches this module off (enforce mode). */
+  | "feature_disabled"
   | "not_found"
   | "rate_limited"
   | "upstream_error"

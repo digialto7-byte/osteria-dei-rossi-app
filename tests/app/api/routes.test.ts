@@ -6,7 +6,7 @@ import {
   OWNER_CLAIMS,
   type FakeSupabase,
 } from "../../helpers/fake-supabase";
-import { ME_SETTINGS } from "../../helpers/me-data";
+import { ME_FEATURES, ME_SETTINGS } from "../../helpers/me-data";
 
 let client: FakeSupabase;
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => client }));
@@ -69,6 +69,7 @@ describe("GET /api/me", () => {
       user: { id: ME_ROW.id, displayName: "Titolare Demo", role: "owner" },
       tenant: { id: OWNER_CLAIMS.tenant_id, name: "Osteria Demo", isDemo: false },
       settings: ME_SETTINGS, // re-pinned on purpose by SP1 (step 9): /api/me gains `settings`
+      features: ME_FEATURES, // re-pinned on purpose by SP5 (PR 1): /api/me gains `features`
     });
     expect(client.query.eq).toHaveBeenCalledWith("auth_id", OWNER_CLAIMS.sub);
   });

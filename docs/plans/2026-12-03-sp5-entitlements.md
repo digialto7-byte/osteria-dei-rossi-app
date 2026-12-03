@@ -2,7 +2,7 @@
 
 - **Source:** `docs/plans/2026-11-13-platform-saas.md` §4, §6.5 (the `release` kind), §8 step 3, §10a SP5 (tests 1–8); ADR-039;
   MCP connector plan `docs/plans/2026-11-29-mcp-connector.md` §6 ("SP5 mapping").
-- **Status:** draft for the lead's OK (2026-12-03). Founder "go" given in the lead's chat on 2026-12-03.
+- **Status:** approved by the lead 2026-12-03 (§9 choices 1–4 approved; notes L1–L3 folded in §10). Founder "go" given in the lead's chat on 2026-12-03.
 - **Fixed by others:** tier names, contents and prices stay placeholders (FD3); tenant #1 starts in `observe` with `legacy-full`
   and is flipped to `enforce` by SP13, not here.
 
@@ -28,7 +28,7 @@
 | `reports` | module | — | `reports`, `dashboard` | none (reads only) |
 | `push_forecast` | module | — | push-list / forecast routes under `reports` | `push_menu_item`, `push_claim` |
 | `exports` | module | — | none gated (data portability, §6.2) | none |
-| `reservations` | module | — | `reservations`, `public/reservations` (public 403 → generic «non disponibile») ; cron `reservation-mail` skips | `set_reservation_settings`, `accept_reservation`, `create_staff_reservation`, `split_reservation_tables`, public booking procedure |
+| `reservations` | module | — | `reservations`; `public/reservations` via the SQL procedures only (L2); cron `reservation-mail` skips | `set_reservation_settings`, `accept_reservation`, `create_staff_reservation`, `split_reservation_tables`, public booking procedure |
 | `weight_sales` | module | `orders` | weight settings route | weight settings write |
 | `connector` | module | — | `connector/*`, `mcp` | see §4 (absorbs the venue switch) |
 | `demo_data` | module | — | `demo` | `begin_demo_data` (only; `purge_demo_data` stays callable so a tenant can always clean up) |
@@ -56,7 +56,7 @@ The exact procedure list is fixed in PR 2 from `pg_proc` (a pgTAP catalogue test
 | `app.feature_limit(tenant, key)` | override → plan → null |
 | `app.features(tenant)` | `text[]` of enabled keys (for `/api/me`) |
 | `public.feature_check(key, entry)` | the RPC `withApi({feature})` calls; returns `allowed` / `observed`, or raises; `authenticated` only |
-| `app.gate_feature()` trigger | BEFORE INSERT/UPDATE on the four tables the API writes directly (`cost_centre`, `location`, `invoice`; master tables stay `core`), arg = feature key |
+| `app.gate_feature()` trigger (PR 2) | BEFORE INSERT/UPDATE on the tables the API writes directly (`cost_centre`, `location`, `invoice`; master tables stay `core`), arg = feature key; skip rules in L1 (§10) |
 
 Seeding: every existing tenant gets one `tenant_subscription_event` (`legacy-full`, kind `migrated`); `create_tenant_with_owner` does the
 same for new tenants until SP7 replaces it with the trial plan. All SECURITY DEFINER with `search_path = ''`, role check first, nothing
@@ -68,7 +68,8 @@ for anon.
    current body + one line), and the trigger for direct writes. Reads are not gated in SQL (owner/admin keep their data, §4.1); STABLE
    functions cannot log observations, so read gating lives in the API.
 2. **API:** `withApi({ roles, feature: '<key>' })` calls `feature_check` after the session and before any work → 403 `feature_disabled`
-   (Italian message). Public reservation routes: same check with the slug's tenant, answering the existing generic "not available".
+   (Italian message). Public reservation routes: no `feature_check` (L2); the public booking procedures call
+   `app.require_feature_for(<tenant from slug>, 'reservations', …)` and the route maps P0001 `feature_disabled` to the existing generic «non disponibile».
 3. **Cron:** `alert-rules` and the `reservation-mail`, `extract`, `push` routes skip tenants where the feature is off **only in
    enforce**; `ledger-invariants`, `kpi-rollup`, retention and purge jobs run for every tenant (test 7).
 4. **UI:** `/api/me` adds `features: string[]` (keys only, no money; waiter fixture extended, test 6); the drawer menu and Home hide
@@ -95,8 +96,8 @@ with a confirm, observation table. Routes under `/api/platform/tenants/[id]/enti
 
 | PR | Branch | Content | Tests |
 |---|---|---|---|
-| 1 | `feat/sp5-entitlements-core` | §2 migrations, seeding, connector redefinition, `feature_check` RPC, `withApi({feature})` option (no route uses it yet), `/api/me.features` | SP5 tests 2, 3, 5 (SQL), 6, 8; connector pgTAP unchanged; unit tests for `withApi` |
-| 2 | `feat/sp5-entitlements-enforce` | §3: procedures, trigger, route options, cron skips, nav hiding, procedure catalogue test | SP5 tests 1, 4, 5 (API), 7; golden tests unchanged |
+| 1 | `feat/sp5-entitlements-core` | §2 migrations (trigger excluded), seeding, connector redefinition, `feature_check` and `my_features` RPCs, `withApi({feature})` option (no route uses it yet), `/api/me.features` | SP5 tests 2, 3, 5 (SQL), 6, 8; connector pgTAP unchanged; unit tests for `withApi` |
+| 2 | `feat/sp5-entitlements-enforce` | §3: procedures, `app.gate_feature()` trigger (L1), public booking (L2), route options, cron skips, nav hiding, procedure catalogue test | SP5 tests 1, 4, 5 (API), 7; golden tests unchanged |
 | 3 | `feat/sp5-entitlements-console` | §5 functions, routes, console UI | console pgTAP (require_console, audit rows, refusals), Vitest routes, one Playwright console flow |
 
 Migrations from `20261209100300` (renamed if `main` moves). Nothing is enforced for any tenant before SP13 flips a mode, so PRs 1–2 can
@@ -128,3 +129,25 @@ mapping bug found without disruption. SP13 later writes `enforce` from the conso
 4. **Observation as daily counter rows** rather than one row per call (test 5 still sees exactly one row).
 
 No architect run: none of these changes ADR-039.
+
+## 10. Lead notes (2026-12-03) and how PR 1 meets them
+
+- **L1 — the direct-write trigger (PR 2).** It gates only a tenant JWT (`role = authenticated`, not a connector token): service-role, cron and
+  script writes (extraction, demo, scripts) pass. Writes made inside an already-gated procedure pass because `app.require_feature_for` sets a
+  transaction-local mark per key (`app.feature_checked(key)`, a GUC `sp5feature.<key>`; PR 1 ships and tests it), so `approve_invoice` and the
+  invoice link flows never check twice. pgTAP for both in PR 2.
+- **L2 — public reservations.** No `feature_check` and no secret key on the public routes: `app.require_feature_for(t, 'reservations', entry)`
+  (PR 1) is called inside the public booking procedures with the tenant read from the slug (PR 2); the route maps `feature_disabled` to «non
+  disponibile».
+- **L3 — `feature_check`.** `authenticated` only; the tenant comes from the JWT (`app.tenant_id()`), never a parameter; a connector token (or any
+  token without a tenant role) is refused 42501 before anything is read, so it gets no feature answer except through `app.connector_enabled`.
+  The observation write is `insert … on conflict (tenant_id, feature_key, entry, day) do update set hits = hits + 1`, idempotent under
+  concurrency.
+
+PR 1 details settled while building:
+- `effective_at` defaults to `now()` (transaction start), so a tenant created and checked in one transaction already has its plan.
+- `app.connector_enabled` is STABLE and cannot log: in observe it counts the feature half as on; the connector routes log through
+  `withApi({ feature: 'connector' })` in PR 2.
+- `my_features()` lists, in observe, every module and metered key (nothing is refused, so nothing is hidden); release keys only when enabled.
+- legacy-full holds every module and metered key; a release key is never in a plan (set per tenant by override); a later module adds itself to
+  legacy-full in its own migration.
