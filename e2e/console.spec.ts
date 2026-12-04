@@ -130,7 +130,8 @@ test("the platform admin: first sign-in, enrolment, Locali with both venues, «E
       has: page.getByRole("heading", { level: 2, name: "Funzionalità" }),
     });
     await expect(section.getByText(/^Osservazione: nulla viene bloccato/)).toBeVisible();
-    await section.getByLabel("Funzionalità", { exact: true }).selectOption("stock");
+    // A <select> wrapped by its <label> takes the chosen option into its accessible name in a browser, so the name is matched as a prefix.
+    await section.getByRole("combobox", { name: /^Funzionalità/ }).selectOption("stock");
     await section.getByLabel(/^Motivo \(codice\)/).fill("prova_e2e");
     await section.getByRole("button", { name: "Salva eccezione", exact: true }).click();
     await expect(
