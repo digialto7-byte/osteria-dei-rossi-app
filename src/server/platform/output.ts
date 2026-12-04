@@ -4,7 +4,11 @@ import {
   meResponseSchema,
   noticeNotifiedResponseSchema,
   noticeSchema,
+  setModeResponseSchema,
+  setOverrideResponseSchema,
+  setPlanResponseSchema,
   tenantDetailResponseSchema,
+  tenantEntitlementsResponseSchema,
   tenantSummarySchema,
 } from "@/lib/platform/api";
 
@@ -15,6 +19,10 @@ export const dbAudit = auditResponseSchema;
 export const dbNotices = z.array(noticeSchema);
 export const dbNoticeMark = noticeNotifiedResponseSchema;
 export const dbMe = meResponseSchema;
+export const dbEntitlements = tenantEntitlementsResponseSchema;
+export const dbSetPlan = setPlanResponseSchema;
+export const dbSetOverride = setOverrideResponseSchema;
+export const dbSetMode = setModeResponseSchema;
 export const dbOpenTenant = z.strictObject({ tenantId: z.uuid(), attached: z.boolean() });
 
 /** A console path id: a lowercase uuid. Anything else is the same 404 as a missing row (withApi's params rule). */

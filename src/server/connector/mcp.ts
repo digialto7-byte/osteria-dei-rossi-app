@@ -112,6 +112,8 @@ function rpcErrorCode(error: { code?: string; message?: string }): ToolCode {
   if (error.code === "42501") {
     return error.message === "connector_not_granted" ? "connector_not_granted" : "forbidden";
   }
+  // SP5 (PR 3, lead §11 a): the venue's plan lacks the module (in enforce), e.g. the booking tool without reservations. Expected, so not reported.
+  if (error.code === "P0001" && error.message === "feature_disabled") return "forbidden";
   return "internal";
 }
 

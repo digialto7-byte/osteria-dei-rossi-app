@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import { BackLink } from "@/components/back-link";
 import { FactList, FactRow } from "@/components/fact-list";
 import { EnterVenue } from "@/components/console/enter-venue";
+import { VenueEntitlements } from "@/components/console/venue-entitlements";
 import { RawCode } from "@/components/console/raw-code";
 import { ReadError } from "@/components/read-error";
 import { useConsoleRead } from "@/components/console/use-console-read";
@@ -148,6 +149,10 @@ export function VenueDetail({ id }: { id: string }) {
               {tenant.bookingSlug ?? EM_DASH}
             </FactRow>
           </FactList>
+        </Section>
+        {/* SP5 PR 3 (plan §5): plan, mode, exceptions and observations; its own read, so a failure there leaves the rest of the page. */}
+        <Section title={t("console.ent.title")} className="lg:col-start-1">
+          <VenueEntitlements tenantId={tenant.id} />
         </Section>
       </div>
     </>

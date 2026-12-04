@@ -14,6 +14,10 @@ export const PLATFORM_AUDIT_ACTIONS = [
   "script.set_mfa_enforcement",
   // SP3 PR 1 (lead, 2026-11-27): scripts/add-owner.ts.
   "script.add_owner",
+  // SP5 PR 3: the console's entitlement writes (20261209101700_entitlements_console.sql).
+  "tenant.plan_changed",
+  "tenant.feature_override_set",
+  "tenant.entitlement_mode_changed",
 ] as const;
 export type AuditAction = (typeof PLATFORM_AUDIT_ACTIONS)[number];
 

@@ -425,7 +425,7 @@ describe("SP3 migrations", () => {
 /** The quoted strings of the first `array[...]` in the body of `create function <name>` (comments already stripped). */
 function sqlArray(sql: string, name: string): string[] {
   const body = new RegExp(
-    `create\\s+function\\s+${name.replace(".", "\\.")}\\s*\\(\\)[\\s\\S]*?array\\[([^\\]]*)\\]`,
+    `create\\s+(?:or\\s+replace\\s+)?function\\s+${name.replace(".", "\\.")}\\s*\\(\\)[\\s\\S]*?array\\[([^\\]]*)\\]`,
     "i",
   ).exec(sql)?.[1];
   if (body === undefined) throw new Error(`no array found in ${name}`);
@@ -435,8 +435,13 @@ function sqlArray(sql: string, name: string): string[] {
 describe("sp3-preserves: the SQL registries equal the code lists (plan 3.1.3)", () => {
   const sql = readSql("20261208100100_platform_staff_audit.sql");
 
+  // Re-pinned on purpose by SP5 (PR 3; was the step 2 file): the newest definition, which adds the three tenant.* entitlement actions.
+  const newestAuditActions = readSql("20261209101700_entitlements_console.sql");
+
   it("platform.audit_actions() equals PLATFORM_AUDIT_ACTIONS, in order", () => {
-    expect(sqlArray(sql, "platform.audit_actions")).toEqual([...PLATFORM_AUDIT_ACTIONS]);
+    expect(sqlArray(newestAuditActions, "platform.audit_actions")).toEqual([
+      ...PLATFORM_AUDIT_ACTIONS,
+    ]);
   });
 
   it("platform.notice_kinds() equals PLATFORM_NOTICE_KINDS, in order", () => {
