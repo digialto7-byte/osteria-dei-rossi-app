@@ -485,11 +485,22 @@ describe.skipIf(!env)("staff PIN login on the real stack", () => {
       const locked = alerts.body.alerts.filter((alert) => alert.kind === "device_locked");
       expect(locked).toHaveLength(1);
       expect(locked[0]!.title).toContain("Telefono sala (demo)");
-      for (const user of [a.admin, a.chef]) {
-        const seen = await send<AlertList>(user.client, alertsRoute.GET as Handler, "/api/alerts");
-        const kinds = seen.status === 200 ? seen.body.alerts.map((alert) => alert.kind) : [];
-        expect(kinds).not.toContain("device_locked");
-      }
+      // Re-pinned on purpose by the Home redesign (founder, December 2026): the admin reads alerts like the owner (was: 403); the chef is unchanged: the admin sees the device alert; the chef still does not.
+      const adminSeen = await send<AlertList>(
+        a.admin.client,
+        alertsRoute.GET as Handler,
+        "/api/alerts",
+      );
+      expect(adminSeen.status).toBe(200);
+      expect(adminSeen.body.alerts.map((alert) => alert.kind)).toContain("device_locked");
+      const chefSeen = await send<AlertList>(
+        a.chef.client,
+        alertsRoute.GET as Handler,
+        "/api/alerts",
+      );
+      const chefKinds =
+        chefSeen.status === 200 ? chefSeen.body.alerts.map((alert) => alert.kind) : [];
+      expect(chefKinds).not.toContain("device_locked");
     });
 
     it("the owner unlocks the device", async () => {
