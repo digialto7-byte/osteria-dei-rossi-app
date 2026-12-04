@@ -291,6 +291,9 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261209100100_invoice_fixed_cost.sql",
   // Approval location, re-pinned on purpose by approval-location and cost centres (was the list ending at 20261209100100_invoice_fixed_cost.sql).
   "20261209100200_approval_location_stock_only.sql",
+  // SP5 PR 1, re-pinned on purpose by SP5 (was the list ending at 20261209100200_approval_location_stock_only.sql).
+  "20261209100300_entitlements_catalogue.sql",
+  "20261209100400_entitlements_functions.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

@@ -192,6 +192,15 @@ insert into p27_objs values
 -- Approval location (20261209100200_approval_location_stock_only.sql), left out on purpose: the app helper that says whether an
 -- invoice has a live stock line (approve_invoice, approval_blockers and invoice_approval_preview ask the location only then).
 insert into p27_objs values ('app_fn', 'invoice_has_live_stock');
+-- SP5 PR 1 (20261209100300_entitlements_catalogue.sql, 20261209100400_entitlements_functions.sql), left out on purpose: the three append-only entitlement tables
+-- and the observation log (app_table), the tenant insert trigger, the resolution and check helpers, and the two public RPCs (connector_enabled keeps its line above).
+insert into p27_objs values
+  ('table', 'tenant_subscription_event'), ('table', 'tenant_feature_override'), ('table', 'tenant_entitlement_mode_event'), ('app_table', 'entitlement_observation'),
+  ('trigger', 'tenant.tenant_provision_plan'), ('app_fn', 'tenant_provision_plan'), ('app_fn', 'feature_override_guard'),
+  ('app_fn', 'tenant_plan'), ('app_fn', 'entitlement_mode'), ('app_fn', 'feature_direct'), ('app_fn', 'feature_enabled'), ('app_fn', 'feature_limit'),
+  ('app_fn', 'features'), ('app_fn', 'feature_checked_name'), ('app_fn', 'feature_checked'), ('app_fn', 'require_feature_for'), ('app_fn', 'require_feature'),
+  ('app_fn', 'connector_switch'),
+  ('public_fn', 'feature_check'), ('public_fn', 'my_features');
 select is((select count(*)::int from p27_objs o where case o.kind
               when 'app_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = o.name)
               when 'public_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = o.name)

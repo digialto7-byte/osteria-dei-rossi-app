@@ -46,6 +46,10 @@ insert into public.opening_draft_line (id, tenant_id, location_id, ingredient_id
   select gen_random_uuid(), '11111111-1111-4111-8111-111111111111', (select id from public.location where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1),
          '1a000000-0000-4000-8000-00000000001a', 1, 12.5, u.id, u.id
     from (select id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;
+-- SP5 PR 1: one override and one mode event (the subscription event comes from the tenant insert trigger); the fixture needs a row in every public table.
+insert into public.tenant_feature_override (tenant_id, feature_key, enabled, reason_code)
+  values ('11111111-1111-4111-8111-111111111111', 'reservations', true, 'fixture');
+insert into public.tenant_entitlement_mode_event (tenant_id, mode) values ('11111111-1111-4111-8111-111111111111', 'observe');
 -- MCP connector PR 1 (steps 3 and 4): one switch event and one grant (the fixture needs a row in every public table).
 insert into public.tenant_connector_event (tenant_id, enabled, created_by)
   select '11111111-1111-4111-8111-111111111111', true, u.id from (select id from public.app_user where tenant_id = '11111111-1111-4111-8111-111111111111' limit 1) u;

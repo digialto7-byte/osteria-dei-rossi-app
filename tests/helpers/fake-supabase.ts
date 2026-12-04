@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { ME_SETTINGS } from "./me-data";
+import { ME_FEATURES, ME_SETTINGS } from "./me-data";
 
 export interface FakeClaims {
   sub?: string;
@@ -108,6 +108,9 @@ export function fakeSupabase(options: FakeOptions = {}) {
     rpcs.set("tenant_settings", [{ data: ME_SETTINGS, error: null }]);
   // SP2: a token without a tenant asks for the login's memberships; by default the login has none (today's 403 no_tenant).
   if (!rpcs.has("my_memberships")) rpcs.set("my_memberships", [{ data: [], error: null }]);
+  // SP5: the fake tenant has every feature (legacy-full); a test that switches one off supplies its own result.
+  if (!rpcs.has("my_features")) rpcs.set("my_features", [{ data: ME_FEATURES, error: null }]);
+  if (!rpcs.has("feature_check")) rpcs.set("feature_check", [{ data: "allowed", error: null }]);
   let currentTable = "";
   const uploads = [...(options.storage?.upload ?? [])];
   const signedUrls = [...(options.storage?.createSignedUrl ?? [])];
