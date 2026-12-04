@@ -5,8 +5,9 @@ import { createOwner, requireSupabaseStack, signInWithMagicLink } from "./helper
 requireSupabaseStack();
 
 // P2d-1 (ADR-045): Home wears Costì, and so do Spingere, Altro and Avvisi. One page per root (/, /spingere, /altro, /avvisi), light and dark,
-// read from the computed styles: the body is Off-white / Charcoal, the band is the venue Forest, the h1 is Montserrat, and the primary
-// (Home's "Carica una fattura") is readable. Every computed read is polled, and only after the heading is visible. Fake data only; the pages are
+// read from the computed styles: the body is Off-white / Charcoal, the band is the venue Forest, the h1 is Montserrat, and Home's first
+// action (the «Carica una fattura» row of «Da fare»; re-pinned on purpose by the Home redesign, founder December 2026: there is no
+// primary button any more) is readable on its card. Every computed read is polled, and only after the heading is visible. Fake data only; the pages are
 // read empty.
 
 const BODY = { light: "rgb(247, 248, 246)", dark: "rgb(31, 41, 51)" };
@@ -52,14 +53,19 @@ test.describe("Home wears the Costì look", () => {
       await page.emulateMedia({ colorScheme: "light" });
     }
 
-    // The primary on Home: label on fill is at least 4.5:1 in both schemes, read once the colours have settled.
+    // Home's first action: the row title on its «Da fare» card is at least 4.5:1 in both schemes, read once the colours have settled.
+    // Re-pinned on purpose by the Home redesign (founder, December 2026): was the primary button's label on its fill.
     await page.goto("/");
-    const primary = page.getByRole("link", { name: "Carica una fattura", exact: true });
-    await expect(primary).toBeVisible();
+    const row = page.locator("main").getByRole("link", { name: /^Carica una fattura/ });
+    await expect(row).toBeVisible();
+    const title = row.locator("span.font-bold").first();
+    const card = page.locator("main section", {
+      has: page.getByRole("heading", { name: "Da fare" }),
+    });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       // Settle first: the scheme switch transitions colour, so a mid-transition read could pass the check for the other scheme.
-      await expect(page.locator("body"), `primary ${scheme}`).toHaveCSS(
+      await expect(page.locator("body"), `action ${scheme}`).toHaveCSS(
         "background-color",
         BODY[scheme],
       );
@@ -67,10 +73,10 @@ test.describe("Home wears the Costì look", () => {
         .poll(
           async () =>
             computedContrast(
-              await primary.evaluate((el) => getComputedStyle(el).color),
-              await primary.evaluate((el) => getComputedStyle(el).backgroundColor),
+              await title.evaluate((el) => getComputedStyle(el).color),
+              await card.evaluate((el) => getComputedStyle(el).backgroundColor),
             ),
-          { message: `primary ${scheme}` },
+          { message: `action ${scheme}` },
         )
         .toBeGreaterThanOrEqual(4.5);
     }

@@ -20,6 +20,12 @@ requireSupabaseStack();
 
 const main = (page: Page) => page.locator("main");
 
+/** Opens the ☰ drawer and returns it (the password link lives there since the Home redesign). */
+async function openDrawer(page: Page) {
+  await page.getByRole("banner").getByRole("button", { name: "Apri il menu" }).click();
+  return page.getByRole("dialog", { name: "Menu", exact: true });
+}
+
 async function expectPhoneFriendlyBothThemes(page: Page) {
   await expectPhoneFriendly(page);
   await page.emulateMedia({ colorScheme: "dark" });
@@ -33,12 +39,11 @@ test.describe("owner password sign-in on a phone (360 px)", () => {
     const password = await setFixturePassword(email);
     await signInWithPassword(page, email, password);
     await expect(page.getByTestId("role")).toHaveText("Ruolo: Titolare");
-    // A password session: the account card offers to change it, not to set it.
+    // A password session: the link offers to change it, not to set it. Re-pinned on purpose by the Home redesign (founder, December 2026): the account card is gone; the password link sits by «Esci» in the ☰ drawer.
+    const drawer = await openDrawer(page);
+    await expect(drawer.getByRole("link", { name: "Cambia password", exact: true })).toBeVisible();
     await expect(
-      main(page).getByRole("link", { name: "Cambia password", exact: true }),
-    ).toBeVisible();
-    await expect(
-      main(page).getByRole("link", { name: "Imposta una password", exact: true }),
+      drawer.getByRole("link", { name: "Imposta una password", exact: true }),
     ).toHaveCount(0);
   });
 
@@ -90,9 +95,9 @@ test.describe("owner password sign-in on a phone (360 px)", () => {
     await page.waitForURL((url) => url.pathname === "/");
     // Costì plan R1: after the client navigation from the sign-in to Home, Home wears Costì too (P2d), so the body is Off-white.
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 248, 246)");
-    // The prompt is gone: this device is now a password session.
+    // The prompt is gone: this device is now a password session. Re-pinned on purpose by the Home redesign (founder, December 2026): the account card is gone; the password link sits by «Esci» in the ☰ drawer.
     await expect(
-      main(page).getByRole("link", { name: "Cambia password", exact: true }),
+      (await openDrawer(page)).getByRole("link", { name: "Cambia password", exact: true }),
     ).toBeVisible();
   });
 
@@ -122,11 +127,12 @@ test.describe("owner password sign-in on a phone (360 px)", () => {
     await expect(main(page).getByLabel("Password attuale", { exact: true })).toHaveCount(0);
     await expectPhoneFriendlyBothThemes(page);
 
-    // "Non ora" goes on to where the owner was going, and Oggi still offers to set the password.
+    // "Non ora" goes on to where the owner was going, and the app still offers to set the password. Re-pinned on purpose by the Home redesign (founder, December 2026): the account card is gone; the password link sits by «Esci» in the ☰ drawer.
     await main(page).getByRole("link", { name: "Non ora", exact: true }).click();
     await page.waitForURL((url) => url.pathname === "/");
+    await expect(page.getByRole("heading", { level: 1, name: /^Ciao, / })).toBeVisible();
     await expect(
-      main(page).getByRole("link", { name: "Imposta una password", exact: true }),
+      (await openDrawer(page)).getByRole("link", { name: "Imposta una password", exact: true }),
     ).toBeVisible();
   });
 });

@@ -150,7 +150,10 @@ export function MenuDrawer({
               ))}
               <div className="mt-auto flex flex-col gap-2 border-t border-rule pt-3">
                 {role !== null && showsPasswordLink(role) && (
-                  <PasswordLink className="inline-flex min-h-tap w-full items-center justify-center gap-2 rounded-lg px-3 text-base font-bold text-accent-ink underline underline-offset-4" />
+                  <PasswordLink
+                    live
+                    className="inline-flex min-h-tap w-full items-center justify-center gap-2 rounded-lg px-3 text-base font-bold text-accent-ink underline underline-offset-4"
+                  />
                 )}
                 <button
                   type="button"
