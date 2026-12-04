@@ -18,7 +18,8 @@ function disallowedImports(text: string): string[] {
 
 describe("platform codes", () => {
   // re-pinned on purpose by SP3 (PR 1 add-owner, lead 2026-11-27; was ten codes): script.add_owner.
-  it("PLATFORM_AUDIT_ACTIONS is exactly the eleven codes of the plan", () => {
+  // re-pinned on purpose by SP5 (PR 3; was eleven codes): the three tenant.* entitlement actions.
+  it("PLATFORM_AUDIT_ACTIONS is exactly the fourteen codes of the plans", () => {
     expect([...PLATFORM_AUDIT_ACTIONS]).toEqual([
       "platform_admin.bootstrapped",
       "platform_admin.factor_enrolled",
@@ -31,6 +32,9 @@ describe("platform codes", () => {
       "script.mfa_reset",
       "script.set_mfa_enforcement",
       "script.add_owner",
+      "tenant.plan_changed",
+      "tenant.feature_override_set",
+      "tenant.entitlement_mode_changed",
     ]);
   });
 

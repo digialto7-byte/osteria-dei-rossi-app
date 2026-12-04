@@ -189,6 +189,16 @@ describe("/api/mcp with the SDK client", () => {
     const forbidden = text(await client.callTool({ name: "lista_spinta", arguments: {} }));
     expect(JSON.parse(forbidden).error).toBe("forbidden");
     expect(forbidden).not.toContain("secret detail");
+    // SP5 PR 3 (lead §11 a): a module switched off in enforce (the booking tool without reservations) is forbidden, not internal, and is not reported.
+    reportError.mockClear();
+    rpcImpl = () => ({
+      data: null,
+      error: { code: "P0001", message: "feature_disabled", details: "reservations" },
+    });
+    const disabled = text(await client.callTool({ name: "lista_spinta", arguments: {} }));
+    expect(JSON.parse(disabled).error).toBe("forbidden");
+    expect(disabled).not.toContain("reservations");
+    expect(reportError).not.toHaveBeenCalled();
     rpcImpl = () => ({ data: "garbage", error: null });
     expect(
       JSON.parse(text(await client.callTool({ name: "lista_spinta", arguments: {} }))).error,

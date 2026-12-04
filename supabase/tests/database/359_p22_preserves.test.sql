@@ -204,7 +204,10 @@ insert into p27_objs values
 -- SP5 PR 2 (20261209101300_entitlements_gate_trigger.sql, 20261209101500_entitlements_cron_skip.sql), left out on purpose: the direct-write trigger function and its three triggers,
 -- and the enforce-only skip test the cron jobs share (app and its service_role wrapper).
   ('app_fn', 'gate_feature'), ('app_fn', 'feature_skipped'), ('public_fn', 'feature_skipped'),
-  ('trigger', 'cost_centre.cost_centre_gate_feature'), ('trigger', 'location.location_gate_feature'), ('trigger', 'invoice.invoice_gate_feature');
+  ('trigger', 'cost_centre.cost_centre_gate_feature'), ('trigger', 'location.location_gate_feature'), ('trigger', 'invoice.invoice_gate_feature'),
+-- SP5 PR 3 (20261209101700_entitlements_console.sql), left out on purpose: the console's entitlement read and three writes.
+  ('public_fn', 'platform_tenant_entitlements'), ('public_fn', 'platform_set_plan'), ('public_fn', 'platform_set_feature_override'),
+  ('public_fn', 'platform_set_entitlement_mode');
 select is((select count(*)::int from p27_objs o where case o.kind
               when 'app_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = o.name)
               when 'public_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = o.name)

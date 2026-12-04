@@ -48,7 +48,7 @@ test("a venue owner on the console is signed out with «Questo account non ha ac
   expect(new URL(page.url()).pathname).toBe("/login");
 });
 
-test("the platform admin: first sign-in, enrolment, Locali with both venues, «Entra nel locale» to the app's chooser (AT1, AT12)", async ({
+test("the platform admin: first sign-in, enrolment, Locali with both venues, «Entra nel locale» to the app's chooser (AT1, AT12), «Funzionalità» (SP5)", async ({
   page,
   context,
 }) => {
@@ -124,6 +124,35 @@ test("the platform admin: first sign-in, enrolment, Locali with both venues, «E
     await tab.waitForLoadState("domcontentloaded");
     expect(tab.url()).toBe(`${APP}/login/scegli-locale?locale=${venues.tenantA}`);
     await tab.close();
+
+    // SP5 PR 3 (docs/plans/2026-12-03-sp5-entitlements.md §5): the venue's «Funzionalità». An exception, then enforce after the question, then back to observe.
+    const section = main(page).locator("section", {
+      has: page.getByRole("heading", { level: 2, name: "Funzionalità" }),
+    });
+    await expect(section.getByText(/^Osservazione: nulla viene bloccato/)).toBeVisible();
+    await section.getByLabel("Funzionalità", { exact: true }).selectOption("stock");
+    await section.getByLabel(/^Motivo \(codice\)/).fill("prova_e2e");
+    await section.getByRole("button", { name: "Salva eccezione", exact: true }).click();
+    await expect(
+      section.getByText("spenta · nel piano · eccezione: spenta, motivo prova_e2e"),
+    ).toBeVisible();
+    await section.getByRole("button", { name: "Passa ad applicazione", exact: true }).click();
+    await section.getByRole("button", { name: "Sì, applica", exact: true }).click();
+    await expect(
+      section.getByText("Applicazione: le funzionalità spente sono bloccate."),
+    ).toBeVisible();
+    await section.getByRole("button", { name: "Torna a osservazione", exact: true }).click();
+    await expect(
+      section.getByRole("button", { name: "Passa ad applicazione", exact: true }),
+    ).toBeVisible();
+    // The audit holds the three writes, codes only.
+    expect(
+      runSql(
+        `select string_agg(action, ',' order by id) from platform.audit_event where tenant_id = ${quoteUuid(venues.tenantA)} and action like 'tenant.%'`,
+      ).trim(),
+    ).toBe(
+      "tenant.feature_override_set,tenant.entitlement_mode_changed,tenant.entitlement_mode_changed",
+    );
   } finally {
     runSql(`update platform.staff set is_active = false where auth_id = ${quoteUuid(authId)}`);
   }

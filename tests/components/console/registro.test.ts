@@ -168,7 +168,7 @@ describe("Registro: the first read", () => {
   });
 
   // re-pinned on purpose by SP3 (PR 1 add-owner, lead 2026-11-27; was ten codes): script.add_owner.
-  it("the Azione options are «Tutte» and the eleven sentences, in the order of the code list", async () => {
+  it("the Azione options are «Tutte» and the fourteen sentences, in the order of the code list", async () => {
     setup();
     mount();
     await table();
@@ -185,6 +185,10 @@ describe("Registro: the first read", () => {
       "Reset del secondo fattore (disconnessione da tutti i locali)",
       "Obbligo della verifica cambiato con lo script",
       "Titolare aggiunto con lo script",
+      // re-pinned on purpose by SP5 (PR 3; was without them): the console's entitlement writes.
+      "Piano cambiato",
+      "Eccezione su una funzionalità",
+      "Modalità delle funzionalità cambiata",
     ]);
   });
 

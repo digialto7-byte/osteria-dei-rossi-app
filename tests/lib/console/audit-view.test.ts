@@ -27,6 +27,10 @@ const TEN = [
   "script.mfa_reset",
   "script.set_mfa_enforcement",
   "script.add_owner",
+  // re-pinned on purpose by SP5 (PR 3; was without them): the console's entitlement writes.
+  "tenant.plan_changed",
+  "tenant.feature_override_set",
+  "tenant.entitlement_mode_changed",
 ];
 const TODAY = "2026-11-15";
 const DEFAULTS = { dal: "2026-10-17", al: "2026-11-15" };
@@ -36,7 +40,7 @@ describe("auditSentence", () => {
   it("«console.entered» is «Accesso alla console»", () => {
     expect(auditSentence("console.entered")).toBe("Accesso alla console");
   });
-  it("has a sentence for each of the eleven codes, in the order of the code list", () => {
+  it("has a sentence for each of the fourteen codes, in the order of the code list", () => {
     expect(Object.keys(AUDIT_SENTENCE_KEYS)).toEqual(TEN);
     for (const code of TEN) expect(auditSentence(code), code).toBeTruthy();
   });

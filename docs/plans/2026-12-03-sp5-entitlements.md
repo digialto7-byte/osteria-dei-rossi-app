@@ -191,3 +191,24 @@ PR 1 details settled while building:
   with `{ platform: true }`; a «Funzionalità» section on `/console/locali/[id]`; pgTAP, Vitest and one Playwright console flow.
 - **Local DB:** Supabase images cannot be pulled here; `scripts/test-db-native.sh`-style native Postgres 16 + pgTAP (setup script in the
   builder's scratchpad; 080 #47 fails natively on `main` too, collation).
+
+## 13. PR 3 (console) as built (SP5 PR 3 builder, 2026-12-04)
+
+- **Migrations** `20261209101700_entitlements_console.sql` (the four console functions; `platform.audit_actions()` + 3 actions,
+  `platform.audit_detail_keys()` + `planKey`, `featureKey`, `enabled`, `reasonCode`, `hasExpiry`) and
+  `20261209101800_entitlements_connector_booking_extraction.sql` (lead §11 a and b). Rename both if `main` gains a later migration first
+  (and the newest-migration pins in tests/config m25, m25a, m25b, ux-quick-wins).
+- **Read** `platform_tenant_entitlements(t)`: plan `{key,label}`, active plans, mode, one row per catalogue feature (`inPlan`, live
+  `override {enabled, reasonCode, expiresAt}`, effective `enabled`), observations of the last 30 Rome days (at most 200).
+- **Writes:** `platform_set_plan` and `platform_set_entitlement_mode` write nothing and answer `changed: false` when the value is already
+  current; `platform_set_feature_override` always appends (no monthly limit: that is SP11). All three hold a per-tenant advisory lock.
+  Refusals are 22023 codes (`plan_unknown`, `feature_unknown`, `feature_not_switchable` — also for enabling core/exports, `enabled_required`,
+  `reason_code_invalid`, `expires_at_past`, `mode_invalid`) → 400 `invalid_request`; an unknown tenant is P0002 → 404.
+- **Audit detail** never carries the expiry date (the detail regex refuses upper-case `T`/`Z` anyway): `hasExpiry` boolean instead.
+- **Enforce confirm:** the UI asks first, and the route also refuses `{mode: "enforce"}` without `confirm: true` (400).
+- **§11 a:** `connector_booking_prepare`/`_commit` call `app.require_feature_for(g.tenant_id, 'reservations', '<proname>')` after the grant
+  lookup (prepare before its read-only dry run, so observe can log). The MCP route maps P0001 `feature_disabled` to `forbidden` (not
+  `internal`, not reported). pgTAP 464 lists them as `none` + this one require_feature_for (re-pinned on purpose).
+- **§11 b:** `app.extraction_due()` skips `app.feature_skipped(tenant, 'invoices.extraction')` (enforce only); 465's list re-pinned.
+- **Open:** no "remove override" action — an override ends only by expiry or a newer override (append-only); the founder may want a
+  "back to the plan" button later (it would need a nullable `enabled` or a `cleared` row kind).

@@ -138,6 +138,71 @@ export const noticeNotifiedResponseSchema = z.strictObject({
   changed: z.boolean(),
 });
 
+// SP5 PR 3 (docs/plans/2026-12-03-sp5-entitlements.md §5): a venue's entitlements in the console. Keys and codes only: no cost, no person.
+export const ENTITLEMENT_MODES = ["observe", "enforce"] as const;
+export type EntitlementMode = (typeof ENTITLEMENT_MODES)[number];
+export const FEATURE_KINDS = ["module", "metered", "release"] as const;
+const featureKey = z
+  .string()
+  .regex(/^(?:[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?|release:[a-z0-9][a-z0-9_-]{0,62})$/);
+const planKey = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/);
+/** The reason of an override: a code (lowercase, digits, underscores), never free text, so the audit can carry it. */
+export const REASON_CODE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+const reasonCode = z.string().regex(REASON_CODE_PATTERN);
+const planRef = z.strictObject({ key: planKey, label: z.string() });
+
+export const entitlementFeatureSchema = z.strictObject({
+  key: featureKey,
+  kind: z.enum(FEATURE_KINDS),
+  switchable: z.boolean(),
+  inPlan: z.boolean(),
+  override: z
+    .strictObject({ enabled: z.boolean(), reasonCode, expiresAt: instant.nullable() })
+    .nullable(),
+  enabled: z.boolean(),
+});
+export type EntitlementFeature = z.infer<typeof entitlementFeatureSchema>;
+export const entitlementObservationSchema = z.strictObject({
+  day,
+  featureKey,
+  entry: z.string().max(120),
+  hits: z.number().int().min(1),
+  lastAt: instant,
+});
+export type EntitlementObservation = z.infer<typeof entitlementObservationSchema>;
+export const tenantEntitlementsResponseSchema = z.strictObject({
+  tenantId: uuid,
+  plan: planRef.nullable(),
+  plans: z.array(planRef),
+  mode: z.enum(ENTITLEMENT_MODES),
+  features: z.array(entitlementFeatureSchema),
+  observations: z.array(entitlementObservationSchema).max(200),
+});
+export type TenantEntitlements = z.infer<typeof tenantEntitlementsResponseSchema>;
+export const setPlanRequestSchema = z.strictObject({ planKey });
+export const setPlanResponseSchema = z.strictObject({ changed: z.boolean(), planKey });
+export const setOverrideRequestSchema = z.strictObject({
+  featureKey,
+  enabled: z.boolean(),
+  reasonCode,
+  expiresAt: instant.nullable(),
+});
+export const setOverrideResponseSchema = z.strictObject({
+  featureKey,
+  enabled: z.boolean(),
+  expiresAt: instant.nullable(),
+});
+/** Enforce refuses switched-off features at once, so it is never sent without `confirm: true` (the screen asks first). */
+export const setModeRequestSchema = z
+  .strictObject({ mode: z.enum(ENTITLEMENT_MODES), confirm: z.literal(true).optional() })
+  .refine((body) => body.mode !== "enforce" || body.confirm === true, {
+    message: "enforce needs confirm",
+  });
+export const setModeResponseSchema = z.strictObject({
+  changed: z.boolean(),
+  mode: z.enum(ENTITLEMENT_MODES),
+});
+
 export const PLATFORM_SIGN_IN_REDIRECTS = ["/login/codice", "/login/attiva-codice"] as const;
 export const passwordSignInRequestSchema = z.strictObject({
   email: z.email().max(254),
@@ -262,6 +327,57 @@ export const PLATFORM_API_SCHEMAS = {
     schema: noticeNotifiedResponseSchema,
     example: { notifiedAt: "2026-11-15T10:00:00Z", changed: true },
   },
+  tenantEntitlementsResponse: {
+    schema: tenantEntitlementsResponseSchema,
+    example: {
+      tenantId: exampleTenantDetail.id,
+      plan: { key: "legacy-full", label: "Completo (storico)" },
+      plans: [
+        { key: "legacy-full", label: "Completo (storico)" },
+        { key: "tier-1", label: "Piano 1 (provvisorio)" },
+      ],
+      mode: "observe",
+      features: [
+        {
+          key: "core",
+          kind: "module",
+          switchable: false,
+          inPlan: true,
+          override: null,
+          enabled: true,
+        },
+        {
+          key: "stock",
+          kind: "module",
+          switchable: true,
+          inPlan: true,
+          override: { enabled: false, reasonCode: "unpaid", expiresAt: "2026-12-31T23:00:00.000Z" },
+          enabled: false,
+        },
+      ],
+      observations: [
+        {
+          day: "2026-11-15",
+          featureKey: "stock",
+          entry: "api/stock",
+          hits: 3,
+          lastAt: "2026-11-15T10:00:00.000Z",
+        },
+      ],
+    },
+  },
+  setPlanRequest: { schema: setPlanRequestSchema, example: { planKey: "tier-1" } },
+  setPlanResponse: { schema: setPlanResponseSchema, example: { changed: true, planKey: "tier-1" } },
+  setOverrideRequest: {
+    schema: setOverrideRequestSchema,
+    example: { featureKey: "stock", enabled: false, reasonCode: "unpaid", expiresAt: null },
+  },
+  setOverrideResponse: {
+    schema: setOverrideResponseSchema,
+    example: { featureKey: "stock", enabled: false, expiresAt: null },
+  },
+  setModeRequest: { schema: setModeRequestSchema, example: { mode: "enforce", confirm: true } },
+  setModeResponse: { schema: setModeResponseSchema, example: { changed: true, mode: "enforce" } },
   accountMfaGetResponse: {
     schema: accountMfaGetResponseSchema,
     example: {
@@ -357,4 +473,20 @@ export const PLATFORM_ROUTE_ERRORS = {
   "GET /api/platform/audit": ["invalid_request"],
   "GET /api/platform/notices": [],
   "POST /api/platform/notices/[id]/notified": ["not_found", "notice_not_found", "tenant_not_found"],
+  "GET /api/platform/tenants/[id]/entitlements": ["not_found", "tenant_not_found"],
+  "POST /api/platform/tenants/[id]/entitlements/plan": [
+    "not_found",
+    "tenant_not_found",
+    "invalid_request",
+  ],
+  "POST /api/platform/tenants/[id]/entitlements/overrides": [
+    "not_found",
+    "tenant_not_found",
+    "invalid_request",
+  ],
+  "POST /api/platform/tenants/[id]/entitlements/mode": [
+    "not_found",
+    "tenant_not_found",
+    "invalid_request",
+  ],
 } as const;

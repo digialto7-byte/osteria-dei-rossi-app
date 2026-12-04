@@ -69,6 +69,14 @@ describe("the documented examples", () => {
         "passwordSignInResponse",
         "tenantDetailResponse",
         "tenantsResponse",
+        // re-pinned on purpose by SP5 (PR 3; was without them): the console's entitlement read and writes.
+        "tenantEntitlementsResponse",
+        "setPlanRequest",
+        "setPlanResponse",
+        "setOverrideRequest",
+        "setOverrideResponse",
+        "setModeRequest",
+        "setModeResponse",
       ].sort(),
     );
   });
@@ -226,6 +234,12 @@ describe("error codes of section 3.4", () => {
     ]);
     expect(PLATFORM_ROUTE_ERRORS["GET /api/platform/audit"]).toEqual(["invalid_request"]);
     expect(PLATFORM_ROUTE_ERRORS["POST /api/platform/logout"]).toEqual([]);
-    expect(Object.keys(PLATFORM_ROUTE_ERRORS)).toHaveLength(14);
+    expect(PLATFORM_ROUTE_ERRORS["POST /api/platform/tenants/[id]/entitlements/mode"]).toEqual([
+      "not_found",
+      "tenant_not_found",
+      "invalid_request",
+    ]);
+    // re-pinned on purpose by SP5 (PR 3; was 14): the entitlement read and its three writes.
+    expect(Object.keys(PLATFORM_ROUTE_ERRORS)).toHaveLength(18);
   });
 });
