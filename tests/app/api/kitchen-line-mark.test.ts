@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { KIDS, KITCHEN_TICKETS } from "../../helpers/kitchen-data";
 
@@ -48,7 +49,7 @@ describe("POST /api/kitchen/lines/:id/mark", () => {
       const response = await mark({ done: true });
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(REPLY);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("kitchen_mark_line", {
         p_line: KIDS.line1,
         p_body: { done: true },
@@ -72,7 +73,7 @@ describe("POST /api/kitchen/lines/:id/mark", () => {
   it("the waiter gets 403 before any RPC", async () => {
     as("waiter");
     expect((await mark({ done: true })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401, a malformed id 404, text/plain 415, a body over 512 bytes 413", async () => {
@@ -87,7 +88,7 @@ describe("POST /api/kitchen/lines/:id/mark", () => {
       headers: { "content-type": "application/json", "content-length": "513" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -97,7 +98,7 @@ describe("POST /api/kitchen/lines/:id/mark", () => {
     ["a stray key", { done: true, note: "x" }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await mark(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

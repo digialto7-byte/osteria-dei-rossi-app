@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { PUSH_LIST_CHEF, PUSH_LIST_OWNER } from "../../helpers/push-data";
 
@@ -36,7 +37,7 @@ describe("GET /api/reports/push-list", () => {
     as(role);
     const response = await get();
     expect(response.status).toBe(200);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("push_list");
     expect(((await response.json()) as { role: string }).role).toBe(role);
   });
@@ -53,7 +54,7 @@ describe("GET /api/reports/push-list", () => {
   it("a waiter gets 403 before any RPC", async () => {
     as("waiter");
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("answers no-store with a Server-Timing header", async () => {
@@ -92,7 +93,7 @@ describe("GET /api/reports/push-list", () => {
 
   it.each(["?foo=1", "?role=chef"])("%s is a 400 without any RPC", async (query) => {
     expect((await get(query)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session: 401", async () => {

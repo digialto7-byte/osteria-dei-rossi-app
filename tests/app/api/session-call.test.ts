@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { LINE_STEW, OIDS } from "../../helpers/orders-data";
 
@@ -51,7 +52,7 @@ describe("POST /api/table-sessions/:id/call", () => {
     const response = await call({ uscita: 2 });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(REPLY);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("call_uscita", {
       p_session: OIDS.session,
       p_body: { uscita: 2 },
@@ -66,7 +67,7 @@ describe("POST /api/table-sessions/:id/call", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await call({ uscita: 2 })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -77,7 +78,7 @@ describe("POST /api/table-sessions/:id/call", () => {
     ["no body keys", {}],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await call(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a body over 1 KiB is a 413 without any RPC", async () => {
@@ -85,7 +86,7 @@ describe("POST /api/table-sessions/:id/call", () => {
       headers: { "content-type": "application/json", "content-length": "1025" },
     });
     expect(response.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("already_called is a 409 conflict with the uscita and the instant", async () => {

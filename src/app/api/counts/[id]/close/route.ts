@@ -6,6 +6,7 @@ import { closeBody, idParams } from "@/server/counts/schemas";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "chef"],
+    feature: "stock",
     params: idParams,
     body: closeBody,
     maxBodyBytes: MAX_COUNT_BODY_BYTES,

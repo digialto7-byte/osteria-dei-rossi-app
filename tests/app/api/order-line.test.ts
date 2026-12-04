@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { LINE_STEAK, LINE_STEW, OIDS } from "../../helpers/orders-data";
 
@@ -68,7 +69,7 @@ describe("PATCH /api/order-lines/:id with a weight (P2-0b)", () => {
     ["a weight with a qty", { ...WEIGHT_PATCH, qty: 1 }],
   ])("weightG %s is a 400 without any RPC", async (_name, body) => {
     expect((await patch(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["weight_invalid", "weight_not_allowed", "qty_invalid"])(
@@ -88,7 +89,7 @@ describe("PATCH /api/order-lines/:id", () => {
     const response = await patch(PATCH_BODY);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(REPLY);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("update_order_line", {
       p_line: OIDS.line1,
       p_patch: PATCH_BODY,
@@ -102,7 +103,7 @@ describe("PATCH /api/order-lines/:id", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await patch(PATCH_BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -112,7 +113,7 @@ describe("PATCH /api/order-lines/:id", () => {
 
   it("a malformed line id is a 404 without any RPC", async () => {
     expect((await patch(PATCH_BODY, "x")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and a body over 2 KiB is 413", async () => {
@@ -123,7 +124,7 @@ describe("PATCH /api/order-lines/:id", () => {
       headers: { "content-type": "application/json", "content-length": "2049" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -134,7 +135,7 @@ describe("PATCH /api/order-lines/:id", () => {
     ["a price", { ...PATCH_BODY, unitPrice: 1 }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await patch(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a stale edit is a 409 conflict whose details carry the current line (AT5)", async () => {

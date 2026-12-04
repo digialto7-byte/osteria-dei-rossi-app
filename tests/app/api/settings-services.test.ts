@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { SERVICE_PERIODS, SET_SERVICE_PERIODS } from "../../helpers/services-data";
 
@@ -57,7 +58,7 @@ describe("GET /api/settings/services", () => {
     const response = await get();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(SERVICE_PERIODS);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("service_periods");
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
@@ -71,18 +72,18 @@ describe("GET /api/settings/services", () => {
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
     as("none");
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("any query is 400 without an RPC", async () => {
     expect((await get("?x=1")).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a reply with an extra key is a 500 that leaks nothing", async () => {
@@ -99,14 +100,14 @@ describe("PATCH /api/settings/services", () => {
     const response = await patch(BODY);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(SET_SERVICE_PERIODS);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("set_service_periods", { p_body: BODY });
   });
 
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await patch(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -120,7 +121,7 @@ describe("PATCH /api/settings/services", () => {
       headers: { "content-type": "application/json", "content-length": "3072" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -135,7 +136,7 @@ describe("PATCH /api/settings/services", () => {
     ["a missing key field", { periods: [{ name: "P", startsAt: "11:00" }] }],
   ])("%s is 400 without an RPC", async (_label, body) => {
     expect((await patch(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("P0001 service_periods_invalid (start_twice) is 422 with the Italian sentence and the reason", async () => {

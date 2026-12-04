@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -131,14 +132,14 @@ describe("role table", () => {
   it.each(calls)("%s: the waiter gets 403 before any RPC", async (_name, call) => {
     as("waiter");
     expect((await call()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
   it.each(calls)("%s: no session is 401", async (_name, call) => {
     client = fakeSupabase({ claims: null });
     expect((await call()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(calls)("%s: owner, admin and chef pass", async (_name, call) => {
@@ -200,7 +201,7 @@ describe("GET /api/stock", () => {
     for (const qs of ["?foo=1", "?location=x"]) {
       as("owner");
       expect((await stockRoute.GET(new Request(`${BASE}${qs}`))).status, qs).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 });
@@ -266,7 +267,7 @@ describe("GET /api/stock/lots", () => {
     expect((await lotsRoute.GET(new Request(`${BASE}/lots?ingredient=${ING}&x=1`))).status).toBe(
       400,
     );
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an ingredient the caller cannot read is a 404", async () => {
@@ -312,7 +313,7 @@ describe("GET /api/stock/movements", () => {
       new Request(`${BASE}/movements?ingredient=${ING}&before=nope`),
     );
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no cursor when the page is the last", async () => {

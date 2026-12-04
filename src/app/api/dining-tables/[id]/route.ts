@@ -6,6 +6,7 @@ import { idParams, updateDiningTableBody } from "@/server/tables/schemas";
 export const PATCH = withApi(
   {
     roles: ["owner", "admin"],
+    feature: "orders",
     params: idParams,
     body: updateDiningTableBody,
     maxBodyBytes: MAX_TABLES_BODY_BYTES,

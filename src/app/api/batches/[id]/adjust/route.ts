@@ -7,6 +7,7 @@ import { idParams, adjustBody } from "@/server/batches/schemas";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "chef"],
+    feature: "production",
     params: idParams,
     body: adjustBody,
     maxBodyBytes: MAX_ACTION_BODY_BYTES,

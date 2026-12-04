@@ -8,6 +8,7 @@ import { measured, timedJson } from "@/server/orders/timing";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "waiter"],
+    feature: "orders",
     params: idParams,
     body: fireBody,
     maxBodyBytes: MAX_FIRE_BODY_BYTES,

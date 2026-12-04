@@ -3,7 +3,7 @@ import { parseLocaleQuery } from "@/server/alerts/list";
 import { raiseTestAlert, testAlertBody } from "@/server/alerts/test";
 
 export const POST = withApi(
-  { roles: ["owner"], body: testAlertBody },
+  { roles: ["owner"], feature: "alerts", body: testAlertBody },
   async ({ request, supabase, session, body, tenantSettings }) => {
     const result = await raiseTestAlert(
       supabase,

@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { routeContext, type FakeResult, type FakeSupabase } from "../../../helpers/fake-supabase";
+import {
+  routeContext,
+  type FakeResult,
+  type FakeSupabase,
+  dataRpcCalls,
+} from "../../../helpers/fake-supabase";
 import { INVOICE_ID, PARTNER_ID, dbError, ok, reviewClient } from "../../../helpers/review-data";
 
 let client: FakeSupabase;
@@ -24,7 +29,7 @@ const post = (body: unknown = { replaces: PARTNER_ID }, id = INVOICE_ID, init: R
 function as(role: string, replace: FakeResult = ok({ status: "review" })) {
   client = reviewClient(role, { rpc: { review_replace_with_xml: [replace] } });
 }
-const calls = () => client.rpc.mock.calls;
+const calls = () => dataRpcCalls(client);
 
 beforeEach(() => {
   reportError.mockReset();

@@ -5,7 +5,7 @@ import { parseLocaleQuery } from "@/server/alerts/list";
 import { idParams } from "@/server/master/schemas";
 
 export const POST = withApi(
-  { roles: ["owner", "chef"], params: idParams, body: z.object({}) },
+  { roles: ["owner", "chef"], feature: "alerts", params: idParams, body: z.object({}) },
   async ({ request, supabase, session, params, tenantSettings }) =>
     Response.json({
       alert: await acknowledgeAlert(

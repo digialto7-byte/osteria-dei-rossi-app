@@ -8,7 +8,7 @@ import { parseBatchesQuery, produceBody } from "@/server/batches/schemas";
 // Owner, admin and chef read and produce (founder, M12 Q1 applied to production); the waiter never. The frozen cost
 // is added to the list for the owner and the admin only (Q16 = project V6).
 export const GET = withApi(
-  { roles: ["owner", "admin", "chef"] },
+  { roles: ["owner", "admin", "chef"], feature: "production" },
   async ({ request, session, supabase }) =>
     Response.json(
       await listBatches(
@@ -20,6 +20,11 @@ export const GET = withApi(
 );
 
 export const POST = withApi(
-  { roles: ["owner", "admin", "chef"], body: produceBody, maxBodyBytes: MAX_BATCH_BODY_BYTES },
+  {
+    roles: ["owner", "admin", "chef"],
+    feature: "production",
+    body: produceBody,
+    maxBodyBytes: MAX_BATCH_BODY_BYTES,
+  },
   async ({ supabase, body }) => Response.json(await produceBatch(supabase, body), { status: 201 }),
 );

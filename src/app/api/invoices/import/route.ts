@@ -9,6 +9,7 @@ import { importEInvoiceBatch, readUploadedFiles } from "@/server/invoices/xml-ba
 export const POST = withApi(
   {
     roles: ["owner", "admin"],
+    feature: "invoices",
     multipart: { maxBodyBytes: MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES },
   },
   async ({ request, supabase, session, tenantSettings }) => {

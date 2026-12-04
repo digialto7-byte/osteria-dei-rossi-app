@@ -248,9 +248,12 @@ function assertSettingsReadOncePerRequest(
   }
 }
 
+/** The calls withApi makes for the request itself, not for the route's data: the zone (SP1 step 11) and the module check (SP5 PR 2, `feature_check`). */
+const WRAPPER_RPCS = new Set(["tenant_settings", "feature_check"]);
+
 /**
  * The RPC calls that read or write data: every call of `client.rpc` except `tenant_settings`, which withApi's `tenantSettings()` makes
- * for the zone (SP1 step 11). Tests that count a route's database calls count these, so the counts stay exact. It also fails a
+ * for the zone (SP1 step 11), and `feature_check`, which `withApi({ feature })` makes (SP5 PR 2). Tests that count a route's database calls count these, so the counts stay exact. It also fails a
  * duplicate `tenant_settings` read (`requests`: how many requests the test made, default 1).
  */
 export function dataRpcCalls(
@@ -258,7 +261,7 @@ export function dataRpcCalls(
   requests = 1,
 ): unknown[][] {
   assertSettingsReadOncePerRequest(client, requests);
-  return client.rpc.mock.calls.filter((call) => call[0] !== "tenant_settings");
+  return client.rpc.mock.calls.filter((call) => !WRAPPER_RPCS.has(call[0] as string));
 }
 
 /** The `invocationCallOrder` of each call in `dataRpcCalls`, to compare with the order of other spies. */
@@ -268,6 +271,6 @@ export function dataRpcOrders(
 ): number[] {
   assertSettingsReadOncePerRequest(client, requests);
   return client.rpc.mock.invocationCallOrder.filter(
-    (_order, index) => client.rpc.mock.calls[index]![0] !== "tenant_settings",
+    (_order, index) => !WRAPPER_RPCS.has(client.rpc.mock.calls[index]![0] as string),
   );
 }

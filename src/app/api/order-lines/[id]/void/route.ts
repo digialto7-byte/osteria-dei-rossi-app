@@ -7,6 +7,7 @@ import { voidLine } from "@/server/orders/void";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "waiter"],
+    feature: "orders",
     params: idParams,
     body: voidBody,
     maxBodyBytes: MAX_ORDER_BODY_BYTES,

@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { AVT } from "../../helpers/report-data";
 
@@ -43,7 +44,7 @@ describe("GET /api/reports/avt", () => {
     const response = await get(`?count=${COUNT}`);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(AVT);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("avt_report", { p_count: COUNT });
   });
 
@@ -55,12 +56,12 @@ describe("GET /api/reports/avt", () => {
   it.each(["chef", "waiter"])("%s: 403 before any RPC", async (role) => {
     as(role);
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["?count=x", "?count=", "?x=1"])("%s is a 400 without any RPC", async (query) => {
     expect((await get(query)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("P0002 count_not_found is a 404", async () => {

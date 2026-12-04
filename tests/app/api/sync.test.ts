@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { ADD_REPLY, LINE_STEW, OIDS } from "../../helpers/orders-data";
 
@@ -81,7 +82,7 @@ function as(role: string, replies: FakeResult[] = [addApplied(1)]) {
 }
 const post = (body: unknown, init: RequestInit = {}) => route.POST(jsonRequest(URL_, body, init));
 const rpcOps = () =>
-  client.rpc.mock.calls.map((call) => (call[1] as { p_op: { opId: string } }).p_op.opId);
+  dataRpcCalls(client).map((call) => (call[1] as { p_op: { opId: string } }).p_op.opId);
 
 beforeEach(() => {
   reportError.mockClear();
@@ -100,10 +101,8 @@ describe("POST /api/sync: access and limits", () => {
       const ops = [ADD(1), EDIT(2), FIRE(3)];
       const response = await post({ ops });
       expect(response.status).toBe(200);
-      expect(client.rpc).toHaveBeenCalledTimes(3);
-      ops.forEach((op, i) =>
-        expect(client.rpc).toHaveBeenNthCalledWith(i + 1, "apply_op", { p_op: op }),
-      );
+      expect(dataRpcCalls(client)).toHaveLength(3);
+      ops.forEach((op, i) => expect(dataRpcCalls(client)[i]).toEqual(["apply_op", { p_op: op }]));
       const json = await response.json();
       expect(json.results.map((r: { opId: string }) => r.opId)).toEqual([
         opId(1),
@@ -117,7 +116,7 @@ describe("POST /api/sync: access and limits", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await post({ ops: [ADD(1)] })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401, text/plain 415, a body over 64 KiB 413, an envelope error 400, all without an RPC", async () => {
@@ -143,7 +142,7 @@ describe("POST /api/sync: access and limits", () => {
     expect((await post({ ops: [ADD(1), ADD(1)] })).status).toBe(400);
     expect((await post({ ops: [{ ...ADD(2), seq: 0 }] })).status).toBe(400);
     expect((await post({ ops: [ADD(1)], extra: true })).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("carries serverTime, no-store and a Server-Timing header", async () => {
@@ -196,7 +195,7 @@ describe("POST /api/sync: per-op payload check", () => {
       status: "rejected",
       error: { code: "invalid_request" },
     });
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an add_line with a bad payload is a dead entity: the batch stops there", async () => {
@@ -204,7 +203,36 @@ describe("POST /api/sync: per-op payload check", () => {
     const json = await (await post({ ops: [bad, EDIT(2)] })).json();
     expect(json.results).toHaveLength(1);
     expect(json.stopped).toEqual({ opId: opId(1), reason: "dead_entity" });
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
+  });
+});
+
+describe("POST /api/sync: the module (SP5, code review of PR 2)", () => {
+  it("asks for orders, not offline: every comanda write goes through the outbox, so a tenant with orders on and offline off is not refused", async () => {
+    as("waiter");
+    expect((await post({ ops: [ADD(1)] })).status).toBe(200);
+    expect(client.rpc).toHaveBeenCalledWith("feature_check", {
+      p_key: "orders",
+      p_entry: expect.any(String),
+    });
+    expect(client.rpc).not.toHaveBeenCalledWith(
+      "feature_check",
+      expect.objectContaining({ p_key: "offline" }),
+    );
+  });
+
+  it("orders off in enforce: 403 feature_disabled and no apply_op", async () => {
+    as("waiter");
+    client.rpc.mockImplementation((fn: string) =>
+      Promise.resolve(
+        fn === "feature_check"
+          ? { data: null, error: { code: "P0001", message: "feature_disabled", details: "orders" } }
+          : { data: null, error: null },
+      ),
+    );
+    const response = await post({ ops: [ADD(1)] });
+    expect(response.status).toBe(403);
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 
@@ -222,7 +250,7 @@ describe("POST /api/sync: stops", () => {
     ]);
     expect(json.results[1].conflict).toMatchObject({ reason: "fired" });
     expect(json.stopped).toBeNull();
-    expect(client.rpc).toHaveBeenCalledTimes(5);
+    expect(dataRpcCalls(client)).toHaveLength(5);
   });
 
   it("an add that did not apply stops the batch after it (dead entity), with no RPC for the later ops", async () => {
@@ -234,7 +262,7 @@ describe("POST /api/sync: stops", () => {
       error: { httpStatus: 409, code: "item_unavailable" },
     });
     expect(json.stopped).toEqual({ opId: opId(2), reason: "dead_entity" });
-    expect(client.rpc).toHaveBeenCalledTimes(2);
+    expect(dataRpcCalls(client)).toHaveLength(2);
   });
 
   it("a duplicate of a rejected add stops the batch too", async () => {
@@ -261,12 +289,16 @@ describe("POST /api/sync: stops", () => {
     const response = await post({ ops: [ADD(1), EDIT(2)] });
     expect(response.status).toBe(503);
     expect((await response.json()).error.code).toBe("sync_unavailable");
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
   });
 
   it("a thrown fetch on op 1 is a 503 too", async () => {
     as("waiter");
-    client.rpc.mockImplementation(() => Promise.reject(new TypeError("fetch failed")));
+    // Only the data call fails: withApi's own feature_check and tenant_settings still answer.
+    const answer = client.rpc.getMockImplementation()!;
+    client.rpc.mockImplementation((fn: string, args?: unknown) =>
+      fn === "apply_op" ? Promise.reject(new TypeError("fetch failed")) : answer(fn, args),
+    );
     expect((await post({ ops: [ADD(1)] })).status).toBe(503);
   });
 
@@ -281,7 +313,7 @@ describe("POST /api/sync: stops", () => {
     const json = await response.json();
     expect(json.results).toHaveLength(2);
     expect(json.stopped).toEqual({ opId: opId(3), reason: "unavailable" });
-    expect(client.rpc).toHaveBeenCalledTimes(3);
+    expect(dataRpcCalls(client)).toHaveLength(3);
   });
 
   it("42501 user_mismatch stops the batch with user_mismatch (a 200: nothing was written)", async () => {
@@ -291,7 +323,7 @@ describe("POST /api/sync: stops", () => {
     const json = await response.json();
     expect(json.results).toEqual([]);
     expect(json.stopped).toEqual({ opId: opId(1), reason: "user_mismatch" });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
   });
 
   it("an RPC permission error that is not user_mismatch is unavailable, not a binding stop", async () => {
@@ -390,12 +422,12 @@ describe("POST /api/sync: X-Sync-Version", () => {
       { headers: { "content-type": "application/json", "x-sync-version": "9" } },
     );
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("call_uscita cannot come from version 1 (400 before any RPC); from version 2 it is applied", async () => {
     expect((await post({ ops: [CALL] })).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     as("waiter", [
       applied(9, {
         changed: true,

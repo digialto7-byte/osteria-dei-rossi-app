@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -95,15 +96,15 @@ describe("GET /api/batches/proposal", () => {
   it("the waiter gets 403 before any RPC, and no session is 401", async () => {
     as("waiter");
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("calls batch_proposal once with the planned arguments and passes the AT2 values through", async () => {
     const response = await get(`?recipeKey=${KEY}&outputQty=6.2`);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("batch_proposal", {
       p_recipe_key: KEY,
       p_output_qty: 6.2,
@@ -133,7 +134,7 @@ describe("GET /api/batches/proposal", () => {
     ]) {
       as("chef");
       expect((await get(query)).status, query).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 

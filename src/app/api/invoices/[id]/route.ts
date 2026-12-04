@@ -5,12 +5,12 @@ import { headerPatchBody } from "@/server/invoices/review-schemas";
 import { idParams } from "@/server/master/schemas";
 
 export const GET = withApi(
-  { roles: ["owner", "admin"], params: idParams },
+  { roles: ["owner", "admin"], feature: "invoices", params: idParams },
   async ({ supabase, params }) => Response.json({ invoice: await getInvoice(supabase, params.id) }),
 );
 
 export const PATCH = withApi(
-  { roles: ["owner", "admin"], params: idParams, body: headerPatchBody },
+  { roles: ["owner", "admin"], feature: "invoices", params: idParams, body: headerPatchBody },
   async ({ supabase, params, body }) =>
     Response.json({ review: await updateHeader(supabase, params.id, body) }),
 );

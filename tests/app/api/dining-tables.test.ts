@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { DINING_TABLES } from "../../helpers/menu-tables-data";
 
@@ -44,14 +45,14 @@ describe("GET /api/dining-tables", () => {
     const response = await route.GET(new Request(URL_));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ tables: DINING_TABLES });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("dining_tables_manage");
   });
 
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await route.GET(new Request(URL_))).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -66,7 +67,7 @@ describe("POST /api/dining-tables", () => {
     const response = await post({ name: "Tavolo 1 (demo)", position: 1 });
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ table: DINING_TABLES[0] });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("create_dining_table", {
       p_body: { name: "Tavolo 1 (demo)", position: 1 },
     });
@@ -75,7 +76,7 @@ describe("POST /api/dining-tables", () => {
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await post({ name: "T" })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and a body over 4 KiB is 413", async () => {
@@ -87,7 +88,7 @@ describe("POST /api/dining-tables", () => {
       },
     );
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -97,7 +98,7 @@ describe("POST /api/dining-tables", () => {
     ["an unknown key", { name: "T", active: false }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await post(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

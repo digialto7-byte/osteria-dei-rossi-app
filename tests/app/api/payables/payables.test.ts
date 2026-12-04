@@ -99,7 +99,7 @@ describe("role table", () => {
     for (const role of ["chef", "waiter"]) {
       as(role);
       expect((await call()).status).toBe(403);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
       expect(client.from).not.toHaveBeenCalled();
     }
   });
@@ -107,7 +107,7 @@ describe("role table", () => {
   it.each(calls)("%s: no session is 401", async (_name, call) => {
     client = fakeSupabase({ claims: null });
     expect((await call()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(calls)("%s: owner and admin pass the role check", async (_name, call) => {
@@ -168,7 +168,7 @@ describe("GET /api/payables", () => {
 
   it("sends exactly the seven RPC arguments", async () => {
     await listRoute.GET(new Request(BASE));
-    const args = client.rpc.mock.calls[0]![1] as Record<string, unknown>;
+    const args = dataRpcCalls(client)[0]![1] as Record<string, unknown>;
     expect(Object.keys(args).sort()).toEqual(
       [
         "p_cursor_date",
@@ -195,7 +195,7 @@ describe("GET /api/payables", () => {
     const response = await listRoute.GET(new Request(`${BASE}${qs}`));
     expect(response.status).toBe(400);
     expect((await response.json()).error.message).toBe("Filtri non validi.");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 
@@ -209,7 +209,7 @@ describe("GET /api/payables/:id", () => {
   it("a malformed id is a 404 without any RPC", async () => {
     const response = await idRoute.GET(new Request(`${BASE}/x`), routeContext({ id: "x" }));
     expect(response.status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("P0002 is a 404", async () => {
@@ -277,14 +277,14 @@ describe("PATCH /api/payables/:id", () => {
     ]) {
       expect((await patch(body)).status).toBe(400);
     }
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and invalid JSON is 400", async () => {
     const plain = await patch("status=open", { headers: { "content-type": "text/plain" } });
     expect(plain.status).toBe(415);
     expect((await patch("{nope")).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

@@ -10,7 +10,7 @@ import { getOrderView } from "@/server/orders/view";
 const roles = ["owner", "admin", "waiter"] as const;
 
 export const GET = withApi(
-  { roles, params: idParams },
+  { roles, feature: "orders", params: idParams },
   async ({ supabase, params, timing, session }) => {
     const { result, header } = await measured(timing, () => getOrderView(supabase, params.id));
     return offlineCacheable(timedJson(result, header), session.role);
@@ -19,7 +19,13 @@ export const GET = withApi(
 
 // 201 for a new line, 200 for a replay of the same line id (idempotent, M20).
 export const POST = withApi(
-  { roles, params: idParams, body: addLineBody, maxBodyBytes: MAX_ORDER_BODY_BYTES },
+  {
+    roles,
+    feature: "orders",
+    params: idParams,
+    body: addLineBody,
+    maxBodyBytes: MAX_ORDER_BODY_BYTES,
+  },
   async ({ supabase, params, body, timing }) => {
     const { result, header } = await measured(timing, () => addLine(supabase, params.id, body));
     return timedJson(result, header, result.created ? 201 : 200);

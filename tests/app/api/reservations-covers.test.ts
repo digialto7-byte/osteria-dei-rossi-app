@@ -5,6 +5,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -46,7 +47,7 @@ describe("GET /api/reservations/covers", () => {
     as(role);
     const response = await get("?date=1998-11-13");
     expect(response.status).toBe(200);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("reservations_covers", { p_date: "1998-11-13" });
     expect(await response.json()).toEqual(COVERS);
     expect(response.headers.get("cache-control")).toBe("no-store");
@@ -86,7 +87,7 @@ describe("GET /api/reservations/covers", () => {
     "?date=1998-11-13&date=1998-11-14",
   ])("%s is a 400 with no RPC", async (query) => {
     expect((await get(query)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("date_out_of_range is a 422; 42501 a 403; no session a 401", async () => {

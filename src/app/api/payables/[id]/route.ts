@@ -5,7 +5,7 @@ import { idParams, patchPayableBody } from "@/server/payables/schemas";
 import { setPayableStatus } from "@/server/payables/status";
 
 export const GET = withApi(
-  { roles: ["owner", "admin"], params: idParams },
+  { roles: ["owner", "admin"], feature: "payables", params: idParams },
   async ({ supabase, params, tenantSettings }) =>
     Response.json(await getPayableDetail(supabase, params.id, (await tenantSettings()).timeZone)),
 );
@@ -13,6 +13,7 @@ export const GET = withApi(
 export const PATCH = withApi(
   {
     roles: ["owner", "admin"],
+    feature: "payables",
     params: idParams,
     body: patchPayableBody,
     maxBodyBytes: MAX_PAYABLE_BODY_BYTES,

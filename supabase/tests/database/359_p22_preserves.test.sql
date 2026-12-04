@@ -200,7 +200,11 @@ insert into p27_objs values
   ('app_fn', 'tenant_plan'), ('app_fn', 'entitlement_mode'), ('app_fn', 'feature_direct'), ('app_fn', 'feature_enabled'), ('app_fn', 'feature_limit'),
   ('app_fn', 'features'), ('app_fn', 'feature_checked_name'), ('app_fn', 'feature_checked'), ('app_fn', 'require_feature_for'), ('app_fn', 'require_feature'),
   ('app_fn', 'connector_switch'),
-  ('public_fn', 'feature_check'), ('public_fn', 'my_features');
+  ('public_fn', 'feature_check'), ('public_fn', 'my_features'),
+-- SP5 PR 2 (20261209101300_entitlements_gate_trigger.sql, 20261209101500_entitlements_cron_skip.sql), left out on purpose: the direct-write trigger function and its three triggers,
+-- and the enforce-only skip test the cron jobs share (app and its service_role wrapper).
+  ('app_fn', 'gate_feature'), ('app_fn', 'feature_skipped'), ('public_fn', 'feature_skipped'),
+  ('trigger', 'cost_centre.cost_centre_gate_feature'), ('trigger', 'location.location_gate_feature'), ('trigger', 'invoice.invoice_gate_feature');
 select is((select count(*)::int from p27_objs o where case o.kind
               when 'app_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = o.name)
               when 'public_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = o.name)
@@ -221,14 +225,14 @@ select is((select count(*)::int from p27_objs o where case o.kind
 -- 1. The unchanged procedures and helpers (21 of them) ------------------------------------------------------------------------------------------------
 create temp table unchanged (sig text primary key, md5 text not null);
 insert into unchanged values
-  ('public.approve_invoice(uuid, uuid)', 'e3550b15314a20a78426ac7dd4d4bd2a' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 6b4682a200fa7d7ad6cf848f37556812 */),
-  ('public.produce_batch(uuid, numeric, jsonb, integer, integer, uuid)', 'beb3cb1d11d08cf5093bf79fe1d4d02e'),
-  ('public.split_batch(uuid, integer, integer, uuid)', '2b6b097d7e6089bf47f871e08af7e120'),
-  ('public.discard_batch(uuid, numeric, text)', 'ca7a329aa1cc3e74f04d2afebe740c21'),
-  ('public.adjust_batch(uuid, numeric)', '183b24bb94f35ce98cab78be9d266f93'),
-  ('public.fire_course(uuid, jsonb)', '13a4f9d5d90a3ed9cff409a4a5a40b36' /* re-pinned on purpose by comanda-uscite (step 5; was d31530c3) */),
-  ('public.void_line(uuid, jsonb)', '4b2c9df7d910b054edb208f621f10305' /* re-pinned on purpose by comanda-uscite (step 7; was d1c3cfff) */),
-  ('public.push_menu_item(uuid, jsonb)', 'b6893d6fefa09c2f856212813b31d9da'),
+  ('public.approve_invoice(uuid, uuid)', '0cabbfc429a2c2e4fe1b0ab484884ffc' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 6b4682a200fa7d7ad6cf848f37556812 */), -- re-pinned on purpose by SP5 (PR 2): 20261209100500_entitlements_gate_invoices.sql re-creates public.approve_invoice (one app.require_feature line added or the SP5 enforce skip); was e3550b15314a20a78426ac7dd4d4bd2a
+  ('public.produce_batch(uuid, numeric, jsonb, integer, integer, uuid)', 'd1bdb73532d8485e6842e7ebfe9d91d4'), -- re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql re-creates public.produce_batch (one app.require_feature line added or the SP5 enforce skip); was beb3cb1d11d08cf5093bf79fe1d4d02e
+  ('public.split_batch(uuid, integer, integer, uuid)', '7edcdd41d74da0d0f26e00a5c3f82b5e'), -- re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql re-creates public.split_batch (one app.require_feature line added or the SP5 enforce skip); was 2b6b097d7e6089bf47f871e08af7e120
+  ('public.discard_batch(uuid, numeric, text)', 'cd7e9fd9b2298b7714f4e653da0bf072'), -- re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql re-creates public.discard_batch (one app.require_feature line added or the SP5 enforce skip); was ca7a329aa1cc3e74f04d2afebe740c21
+  ('public.adjust_batch(uuid, numeric)', '2179932756b247481b26417d6be7ae3f'), -- re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql re-creates public.adjust_batch (one app.require_feature line added or the SP5 enforce skip); was 183b24bb94f35ce98cab78be9d266f93
+  ('public.fire_course(uuid, jsonb)', '0395b299c544f05104cb2aaaedc729cf' /* re-pinned on purpose by comanda-uscite (step 5; was d31530c3) */), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.fire_course (one app.require_feature line added or the SP5 enforce skip); was 13a4f9d5d90a3ed9cff409a4a5a40b36
+  ('public.void_line(uuid, jsonb)', '45d2069d574d5e83596b4f09a0ee1aaf' /* re-pinned on purpose by comanda-uscite (step 7; was d1c3cfff) */), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.void_line (one app.require_feature line added or the SP5 enforce skip); was 4b2c9df7d910b054edb208f621f10305
+  ('public.push_menu_item(uuid, jsonb)', 'd49ef560be9ef2f37a350bde02673105'), -- re-pinned on purpose by SP5 (PR 2): 20261209101200_entitlements_gate_reservations_weight_push.sql re-creates public.push_menu_item (one app.require_feature line added or the SP5 enforce skip); was b6893d6fefa09c2f856212813b31d9da
   ('app.push_list_json(uuid, text, timestamp with time zone)', 'c72146f85b64c299cc45052812d9a2d4'),
   ('app.menu_push_periods(uuid, timestamp with time zone, timestamp with time zone)', '9a8ca48215fb1935bf1f208b8eb1feb6'),
   ('app.discards_vs_push_json(uuid, date, timestamp with time zone)', 'c316fc120376c51c1bb3820d5251273b'),

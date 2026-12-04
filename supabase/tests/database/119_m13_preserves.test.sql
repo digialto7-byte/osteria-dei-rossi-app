@@ -25,14 +25,14 @@ set local search_path = "$user", public, extensions;
 
 select is((select h from pin_md5 where k = 'post_stock_outflow'), 'b50e1690b47e3b3f89dd1da533c59463',
   'app.post_stock_outflow is the M12 definition (md5)');
-select is((select h from pin_md5 where k = 'post_transfer'), '7c0272c203f4fb83a959a0e1769f76ef', 'public.post_transfer is the M12 definition (md5)');
-select is((select h from pin_md5 where k = 'reverse_movement'), '86315a44ad8596241d21beab13ec00ab', 'public.reverse_movement is the M12 definition (md5)');
+select is((select h from pin_md5 where k = 'post_transfer'), '1a4f7951018f77f98cb28ece89b2740e' /* re-pinned on purpose by SP5 (PR 2): 20261209100700_entitlements_gate_stock.sql adds a `perform app.require_feature('stock', ...)` line right after the role check; was 7c0272c203f4fb83a959a0e1769f76ef */, 'public.post_transfer is the M12 definition (md5)');
+select is((select h from pin_md5 where k = 'reverse_movement'), '22e038b789c7a54a9a22e2f899406f6b' /* re-pinned on purpose by SP5 (PR 2): 20261209100700_entitlements_gate_stock.sql adds a `perform app.require_feature('stock', ...)` line right after the role check; was 86315a44ad8596241d21beab13ec00ab */, 'public.reverse_movement is the M12 definition (md5)');
 select is((select h from pin_md5 where k = 'raise_alert'), '4cb45fc51c5fefa12eaa9945942ceb23', 'app.raise_alert is the M12 definition (md5)');
 select is((select h from pin_md5 where k = 'try_raise_alert'), '5894b65bd641b328301b72a9bc30b282', 'app.try_raise_alert is the M8 definition (md5)');
 -- Re-pinned on purpose by M16 (20261030100800_alert_rules_body_m16.sql): M9's two blocks verbatim plus the prep, purchase and expiry blocks.
-select is((select h from pin_md5 where k = 'alert_rules_body'), '2ac38ab6a9ae5ef83ccf94d7679ec387', 'app.alert_rules_body is the M9 definition (md5) with the three M16 rules added; re-pinned by M16, 20261030100800 (md5)');
+select is((select h from pin_md5 where k = 'alert_rules_body'), '4e17ad0d05f3db07e0054b78c4bf9d6a' /* re-pinned on purpose by SP5 (PR 2): 20261209101500_entitlements_cron_skip.sql adds the enforce-only skip of a tenant whose feature is off (SP5 test 7); was 2ac38ab6a9ae5ef83ccf94d7679ec387 */, 'app.alert_rules_body is the M9 definition (md5) with the three M16 rules added; re-pinned by M16, 20261030100800 (md5)');
 select is((select h from pin_md5 where k = 'run_alert_rules'), '911fe833b447c706107f25d74cd15304', 'app.run_alert_rules is the M6 definition (md5)');
-select is((select h from pin_md5 where k = 'approve_invoice'), 'e3550b15314a20a78426ac7dd4d4bd2a' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 6b4682a200fa7d7ad6cf848f37556812 */, 'public.approve_invoice is the M8 definition (md5)');
+select is((select h from pin_md5 where k = 'approve_invoice'), '0cabbfc429a2c2e4fe1b0ab484884ffc' /* re-pinned on purpose by SP5 (PR 2): 20261209100500_entitlements_gate_invoices.sql adds a `perform app.require_feature('invoices', ...)` line right after the role check; was e3550b15314a20a78426ac7dd4d4bd2a */ /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 6b4682a200fa7d7ad6cf848f37556812 */, 'public.approve_invoice is the M8 definition (md5)');
 
 -- One definition of each (no overload, no second copy).
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace

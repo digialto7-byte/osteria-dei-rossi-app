@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { routeContext, type FakeResult, type FakeSupabase } from "../../../helpers/fake-supabase";
+import {
+  routeContext,
+  type FakeResult,
+  type FakeSupabase,
+  dataRpcCalls,
+} from "../../../helpers/fake-supabase";
 import {
   INVOICE_ID,
   INVOICE_ROW,
@@ -119,7 +124,7 @@ describe("POST /api/invoices/:id/supplier", () => {
     });
     expect(response.status).toBe(422);
     expect((await response.json()).error.code).toBe("invalid_vat_number");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("answers 409 duplicate_vat_number when the VAT exists (23505)", async () => {
@@ -146,7 +151,7 @@ describe("POST /api/invoices/:id/supplier", () => {
   ])("answers 400 for %s", async (_name, body) => {
     const response = await setSupplier(body);
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("maps a missing or foreign supplier to 404", async () => {
@@ -198,7 +203,7 @@ describe("PATCH /api/invoices/:id", () => {
   ])("answers 400 for %s", async (_name, body) => {
     const response = await patchHeader(body);
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("maps invoice_not_in_review to 409 and a malformed date from the database to 422", async () => {
@@ -211,7 +216,7 @@ describe("PATCH /api/invoices/:id", () => {
   it.each(["chef", "waiter"])("answers 403 for a %s", async (role) => {
     as(role);
     expect((await patchHeader({ grossTotal: 1 })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("requires JSON", async () => {
@@ -267,12 +272,12 @@ describe("POST /api/invoices/:id/not-duplicate", () => {
   ])("answers 400 for %s, before any call", async (_name, body) => {
     const response = await clear(body);
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("answers 400 for a body that is not JSON", async () => {
     expect((await clear("{not json")).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 
@@ -308,7 +313,7 @@ describe.each([
   it.each(["chef", "waiter"])("answers 403 for a %s before any call", async (role) => {
     as(role);
     expect((await run()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
@@ -326,6 +331,6 @@ describe.each([
   it("requires application/json", async () => {
     const response = await run({ headers: { "content-type": "text/plain" } });
     expect(response.status).toBe(415);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });

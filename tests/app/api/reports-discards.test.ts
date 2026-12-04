@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { DISCARDS } from "../../helpers/push-data";
 
@@ -36,7 +37,7 @@ describe("GET /api/reports/discards-vs-push", () => {
     const response = await get("?week=2026-11-04");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(DISCARDS);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("discards_vs_push", { p_week: "2026-11-04" });
   });
 
@@ -48,12 +49,12 @@ describe("GET /api/reports/discards-vs-push", () => {
   it.each(["chef", "waiter"])("%s: 403 before any RPC", async (role) => {
     as(role);
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["?week=2026-13-04", "?week=x", "?x=1"])("%s is a 400 without any RPC", async (query) => {
     expect((await get(query)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("P0001 date_in_future is a 422", async () => {

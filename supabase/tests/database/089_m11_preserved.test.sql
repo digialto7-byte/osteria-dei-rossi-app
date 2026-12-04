@@ -17,7 +17,7 @@ select 'alert_rules_body' as k, md5(pg_get_functiondef('app.alert_rules_body(tim
 set local search_path = "$user", public, extensions;
 
 -- Re-pinned on purpose by M16 (20261030100800_alert_rules_body_m16.sql): M9's two blocks verbatim plus the prep, purchase and expiry blocks.
-select is((select h from pin_md5 where k = 'alert_rules_body'), '2ac38ab6a9ae5ef83ccf94d7679ec387',
+select is((select h from pin_md5 where k = 'alert_rules_body'), '4e17ad0d05f3db07e0054b78c4bf9d6a' /* re-pinned on purpose by SP5 (PR 2): 20261209101500_entitlements_cron_skip.sql adds the enforce-only skip of a tenant whose feature is off (SP5 test 7); was 2ac38ab6a9ae5ef83ccf94d7679ec387 */,
   'app.alert_rules_body is the M9 definition on main 7ce60fe (md5 of pg_get_functiondef) with the three M16 rules added; re-pinned by M16, 20261030100800 (md5)');
 select is((select md5(prosrc) from pg_proc where oid = 'app.run_alert_rules(timestamptz)'::regprocedure),
   'ff878123053f643e184b4a6dd537bb27', 'app.run_alert_rules is the M6 body, as 075 pins it (md5 of prosrc)');

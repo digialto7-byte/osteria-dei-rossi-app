@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -105,13 +106,13 @@ describe("role table", () => {
   it.each(calls)("%s: the waiter gets 403 before any RPC", async (_name, call) => {
     as("waiter");
     expect((await call()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(calls)("%s: no session is 401", async (_name, call) => {
     client = fakeSupabase({ claims: null });
     expect((await call()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is a 415 on every write", async () => {
@@ -119,7 +120,7 @@ describe("role table", () => {
     expect((await postWaste("x", plain)).status).toBe(415);
     expect((await postTransfer("x", plain)).status).toBe(415);
     expect((await postReverse(MOVE, "x", plain)).status).toBe(415);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 
@@ -128,7 +129,7 @@ describe("POST /api/stock/waste", () => {
     const response = await postWaste();
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual(WASTE_RESULT);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("post_waste", {
       p_ingredient: ING,
       p_qty: 1.5,
@@ -160,7 +161,7 @@ describe("POST /api/stock/waste", () => {
     ]) {
       as("chef");
       expect((await postWaste(body)).status).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 
@@ -229,7 +230,7 @@ describe("POST /api/stock/transfers", () => {
     ]) {
       expect((await postTransfer(body)).status).toBe(400);
     }
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -255,12 +256,12 @@ describe("POST /api/stock/movements/:id/reverse", () => {
   it("a malformed path id is a 404 without any RPC", async () => {
     const response = await postReverse("x");
     expect(response.status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("the body is an empty strict object", async () => {
     expect((await postReverse(MOVE, { reason: "x" })).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { BIDS, BILL_CLOSED, CLOSE_BODY, CLOSE_REPLY, TOKEN } from "../../helpers/bill-data";
 
@@ -46,7 +47,7 @@ describe("POST /api/table-sessions/:id/close", () => {
       const response = await close(CLOSE_BODY);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(CLOSE_REPLY);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("close_table", {
         p_session: BIDS.session,
         p_body: CLOSE_BODY,
@@ -78,7 +79,7 @@ describe("POST /api/table-sessions/:id/close", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await close(CLOSE_BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401, a malformed id 404, text/plain 415, a body over 1 KiB 413, all without an RPC", async () => {
@@ -93,7 +94,7 @@ describe("POST /api/table-sessions/:id/close", () => {
       headers: { "content-type": "application/json", "content-length": "1025" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -105,7 +106,7 @@ describe("POST /api/table-sessions/:id/close", () => {
     ["no body keys", {}],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await close(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

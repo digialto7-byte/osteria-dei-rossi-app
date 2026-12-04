@@ -156,3 +156,38 @@ PR 1 details settled while building:
   owner's off. The checked mark's GUC name is the key's md5 (no collisions). The observation log keeps at most 32 entries per tenant, key and
   day (the rest count as `other`). **Open for SP11:** an override with `monthly_limit` null falls back to the plan's limit, so an override
   cannot mean "unlimited" yet.
+
+## 11. PR 2 decisions (for the lead)
+
+- `purge_demo_data` and route `demo/purge` stay ungated (a tenant can always clean up); `erase_reservation_contact` and its route stay ungated
+  (GDPR erasure).
+- `mcp` has no `withApi` (connector token) and `connector/consent`, `consent/deny`, `grants` are `authenticated` routes: no `feature:`; the
+  connector functions are catalogued `none`, gated by `app.connector_enabled`. **Open:** `connector_booking_commit` creates a reservation
+  without checking `reservations`; gate it too, or leave the connector switch as the only gate?
+- `set_ingredient_rules` and `set_recipe_rules` are gated whole under `alerts`; `set_service_periods` → `day_close`; `set_session_service`,
+  `set_sale_settings` → `orders`; `set_table_booking` → `reservations`; `set_ingredient_critical` → `stock`; `forecast`,
+  `record_dashboard_open` → API only.
+- Cron skips live in the SQL claim and wake functions (`alert_rules_body`, `reservation_mail_claim_at`, `reservation_mail_due`,
+  `push_claim_at`, `push_due`, `extraction_claim`), in enforce only; push is skipped on `reservations`; the cron routes are unchanged.
+- Only `reports/push-list` and `reports/forecast` are `push_forecast`; the other reports routes are `reports`; `recipes/*/cost` stays core.
+- Review of PR 2: `apply_op` and `/api/sync` are gated on `orders` (every order write from the screens goes through the outbox), so
+  `offline` gates nothing server-side today. The connector switch and grant revoke stay ungated, so an owner can always switch off and
+  revoke. Open, not changed: `app.extraction_due()` still wakes the extraction cron for a tenant whose `invoices.extraction` is off (the
+  claim returns nothing; wasteful only).
+
+## 12. Hand-off note (SP5 builder, 2026-12-04)
+
+- **PR 1 #249** (`feat/sp5-entitlements-core`, head `1cc049ff`): reviewed and fixed; CI green except E2E shard 3/3, an infra timeout in
+  "Install Playwright system dependencies" (run 47235670698). The builder cannot re-run jobs (403); the lead was asked to.
+- **PR 2 #251** (`feat/sp5-entitlements-enforce`, base `feat/sp5-entitlements-core`): built, reviewed (one round, FAIL fixed: sync on
+  `orders`), marked ready. When #249 merges, retarget #251 to `main`. Migrations 20261209100500–101600 must sort after `main`'s newest; if
+  another migration lands first, rename them (and the newest-migration guards in tests/config m25, m25a, m25b, ux-quick-wins).
+- **Open for the lead:** §11 (`connector_booking_commit` and `reservations`), §10 SP11 note (override limit null), `extraction_due` wake.
+- **PR 3 (console), not started:** plan §5. `platform_tenant_entitlements(tenant)` read and `platform_set_plan`,
+  `platform_set_feature_override`, `platform_set_entitlement_mode`, each `app.require_console()` first, one event plus one
+  `platform.audit_event` (new actions `tenant.plan_changed`, `tenant.feature_override_set`, `tenant.entitlement_mode_changed`: extend
+  `platform.audit_actions()` and re-pin 436's count; detail keys must pass `platform.audit_detail_ok` — extend its whitelist for
+  `planKey`, `featureKey`, `mode`, `reasonCode`, `enabled`, `expiresAt` as needed). Routes under `/api/platform/tenants/[id]/entitlements*`
+  with `{ platform: true }`; a «Funzionalità» section on `/console/locali/[id]`; pgTAP, Vitest and one Playwright console flow.
+- **Local DB:** Supabase images cannot be pulled here; `scripts/test-db-native.sh`-style native Postgres 16 + pgTAP (setup script in the
+  builder's scratchpad; 080 #47 fails natively on `main` too, collation).

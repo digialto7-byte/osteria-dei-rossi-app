@@ -71,7 +71,7 @@ const raiseTest = (body: unknown = {}, init?: RequestInit) =>
   (testRoute.POST as Handler)(jsonRequest(`${BASE}/test`, body, init));
 const noQueries = () => {
   expect(client.from).not.toHaveBeenCalled();
-  expect(client.rpc).not.toHaveBeenCalled();
+  expect(dataRpcCalls(client)).toHaveLength(0);
 };
 
 beforeEach(() => {

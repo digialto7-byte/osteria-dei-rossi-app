@@ -7,7 +7,7 @@ import { periodQuery } from "@/server/reports/schemas";
 
 // Owner and admin only. The owner's rows add the fixed-cost keys (Q107); the reply is parsed with the schema of the caller's role.
 export const GET = withApi(
-  { roles: ["owner", "admin"] },
+  { roles: ["owner", "admin"], feature: "reports" },
   async ({ request, supabase, session, timing }) => {
     const query = parseQuery(periodQuery, new URL(request.url));
     const { result, header } = await measured(timing, async () =>

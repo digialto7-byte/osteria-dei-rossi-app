@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -82,10 +83,10 @@ describe("POST /api/batches", () => {
   it("the waiter gets 403 before any RPC, and no session is 401", async () => {
     as("waiter");
     expect((await post()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await post()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is a 415, a body over 16 KiB a 413, an extra key a 400; none reaches the RPC", async () => {
@@ -99,14 +100,14 @@ describe("POST /api/batches", () => {
     ).toBe(413);
     expect((await post({ ...BODY, unit_cost: 1 })).status).toBe(400);
     expect((await post({ ...BODY, outputQty: 0 })).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("calls produce_batch once with the AT1 arguments", async () => {
     const response = await post();
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual(RESULT);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("produce_batch", {
       p_recipe_id: RECIPE,
       p_output_qty: 6.2,

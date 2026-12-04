@@ -4,11 +4,17 @@ import { listCritical, setCritical } from "@/server/counts/critical";
 import { criticalBody } from "@/server/counts/schemas";
 
 // A static segment: Next.js resolves /api/counts/critical here, never as the dynamic [id] route.
-export const GET = withApi({ roles: ["owner", "admin", "chef"] }, async ({ supabase }) =>
-  Response.json(await listCritical(supabase)),
+export const GET = withApi(
+  { roles: ["owner", "admin", "chef"], feature: "stock" },
+  async ({ supabase }) => Response.json(await listCritical(supabase)),
 );
 
 export const PATCH = withApi(
-  { roles: ["owner", "admin", "chef"], body: criticalBody, maxBodyBytes: MAX_COUNT_BODY_BYTES },
+  {
+    roles: ["owner", "admin", "chef"],
+    feature: "stock",
+    body: criticalBody,
+    maxBodyBytes: MAX_COUNT_BODY_BYTES,
+  },
   async ({ supabase, body }) => Response.json(await setCritical(supabase, body)),
 );

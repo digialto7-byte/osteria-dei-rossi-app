@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { REPORT, REPORT_NO_REGISTER } from "../../helpers/bill-data";
 
@@ -41,7 +42,7 @@ describe("GET /api/reports/app-vs-register", () => {
       const response = await get();
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(REPORT);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("app_vs_register", { p_date: null });
     },
   );
@@ -64,20 +65,20 @@ describe("GET /api/reports/app-vs-register", () => {
   it.each(["waiter", "chef"])("a %s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
     client = fakeSupabase({ claims: null });
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([["?date=2026-13-01"], ["?date=x"], ["?x=1"]])(
     "%s is a 400 without any RPC",
     async (query) => {
       expect((await get(query)).status).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     },
   );
 

@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -59,7 +60,7 @@ describe("POST /api/staff-meals/:id/confirm", () => {
       const response = await post();
       expect(response.status, role).toBe(201);
       expect(await response.json()).toEqual(RESULT);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("confirm_staff_meal", {
         p_rule: RULE,
         p_count: null,
@@ -89,14 +90,14 @@ describe("POST /api/staff-meals/:id/confirm", () => {
   it("the waiter gets 403 before any RPC, and no session is 401", async () => {
     as("waiter");
     expect((await post()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await post()).status).toBe(401);
   });
 
   it("a malformed id is a 404 without an RPC", async () => {
     expect((await post({}, "nope")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is a 415, a body over 2 KiB a 413, a bad body a 400; none reaches the RPC", async () => {
@@ -111,7 +112,7 @@ describe("POST /api/staff-meals/:id/confirm", () => {
     for (const bad of [{ count: 0 }, { count: 1001 }, { count: -1 }, { extra: 1 }]) {
       expect((await post(bad)).status, JSON.stringify(bad)).toBe(400);
     }
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a second confirmation the same day is a 409, from the pre-check (P0001) and from the unique key (23505)", async () => {

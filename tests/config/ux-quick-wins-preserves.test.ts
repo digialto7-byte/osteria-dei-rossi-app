@@ -56,7 +56,8 @@ import { COLOR_TOKENS } from "@/lib/design/tokens";
 // Invoice fixed costs (20261209100100), re-pinned on purpose by invoice fixed costs (was 20261209100000_web_push.sql).
 // Re-pinned on purpose by approval-location and cost centres (was 20261209100100_invoice_fixed_cost.sql).
 // Re-pinned on purpose by SP5 (PR 1; was 20261209100200_approval_location_stock_only.sql): the entitlement catalogue and functions.
-const NEWEST_MIGRATION = "20261209100400_entitlements_functions.sql";
+// Re-pinned on purpose by SP5 (PR 2; was 20261209100400_entitlements_functions.sql): the feature checks, the trigger, the cron skips and the demo check (20261209100500 to 20261209101600).
+const NEWEST_MIGRATION = "20261209101600_entitlements_gate_demo.sql";
 
 describe("UX quick wins add no migration and no token", () => {
   it("keeps the newest migration", () => {

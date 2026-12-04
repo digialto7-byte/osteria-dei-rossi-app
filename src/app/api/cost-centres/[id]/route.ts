@@ -9,7 +9,7 @@ import { idParams } from "@/server/master/schemas";
 
 /** Rename, deactivate or reactivate a cost centre. No DELETE: centres are only deactivated. */
 export const PATCH = withApi(
-  { roles: ["owner", "admin"], params: idParams, body: updateCostCentreBody },
+  { roles: ["owner", "admin"], feature: "costing", params: idParams, body: updateCostCentreBody },
   async ({ supabase, params, body }) =>
     Response.json({
       costCentre: await updateRow(supabase, costCentreSpec, params.id, costCentrePatch(body)),

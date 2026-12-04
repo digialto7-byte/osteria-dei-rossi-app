@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { IDS, SESSION } from "../../helpers/menu-tables-data";
 import {
@@ -135,14 +136,14 @@ describe.each(MANAGER_ROUTES)(
       const response = await call(handler as Handler, path, body);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(ACTION_RESULT);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith(rpc, args);
     });
 
     it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
       as(role);
       expect((await call(handler as Handler, path, body)).status).toBe(403);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     });
 
     it("no session is 401", async () => {
@@ -152,7 +153,7 @@ describe.each(MANAGER_ROUTES)(
 
     it("a malformed id is 404 without an RPC", async () => {
       expect((await call(handler as Handler, path, body, "nope")).status).toBe(404);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     });
 
     it("text/plain is 415 and an extra key is 400, with no RPC", async () => {
@@ -166,7 +167,7 @@ describe.each(MANAGER_ROUTES)(
       expect(
         (await call(handler as Handler, path, { ...(body as object), note: "x" })).status,
       ).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     });
 
     it("a reply with a money key is a 500 that leaks nothing", async () => {
@@ -195,7 +196,7 @@ describe("the table picks", () => {
       ]) {
         expect((await call(handler as Handler, path, body)).status).toBe(400);
       }
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     },
   );
 
@@ -211,7 +212,7 @@ describe("the table picks", () => {
 describe("decline, move and mark bodies", () => {
   it.each([{ reason: "busy" }, {}, { reason: "full", x: 1 }])("decline %j is 400", async (body) => {
     expect((await call(decline.POST as Handler, "/x/decline", body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["full", "closed", "other"])("decline reason %s passes", async (reason) => {
@@ -228,7 +229,7 @@ describe("decline, move and mark bodies", () => {
     ["a missing key", { date: MOVE.date, time: MOVE.time, party: 2 }],
   ])("move with %s is 400 without an RPC", async (_label, body) => {
     expect((await call(move.POST as Handler, "/x/move", body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("move: party 99 and 1 pass (staff may go above the online maximum)", async () => {
@@ -242,7 +243,7 @@ describe("POST /api/reservations/:id/mark", () => {
     as(role);
     const response = await call(mark.POST as Handler, "/x/mark", { mark: "arrived" });
     expect(response.status).toBe(200);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("mark_reservation", {
       p_id: RESERVATION_1,
       p_body: { mark: "arrived" },
@@ -264,12 +265,12 @@ describe("POST /api/reservations/:id/mark", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await call(mark.POST as Handler, "/x/mark", { mark: "arrived" })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([{ mark: "seated" }, {}, { mark: "arrived", x: 1 }])("%j is 400", async (body) => {
     expect((await call(mark.POST as Handler, "/x/mark", body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 
@@ -289,7 +290,7 @@ describe("POST /api/reservations (a booking typed by staff)", () => {
       as(role);
       const response = await call(create.POST as Handler, "", BODY, null);
       expect(response.status).toBe(201);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("create_staff_reservation", { p_body: BODY });
     },
   );
@@ -297,7 +298,7 @@ describe("POST /api/reservations (a booking typed by staff)", () => {
   it("the chef gets 403 with 0 RPCs", async () => {
     as("chef");
     expect((await call(create.POST as Handler, "", BODY, null)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -337,7 +338,7 @@ describe("POST /api/reservations (a booking typed by staff)", () => {
     ["a source key", { ...BODY, source: "online" }],
   ])("%s is 400 without an RPC", async (_label, body) => {
     expect((await call(create.POST as Handler, "", body, null)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("party 99 and an empty e-mail (null) pass", async () => {
@@ -385,7 +386,7 @@ describe("POST /api/reservations/:id/split", () => {
       as(role);
       const response = await call(split.POST as Handler, "/x/split", {});
       expect(response.status).toBe(200);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("split_reservation_tables", {
         p_reservation: RESERVATION_1,
         p_tables: null,
@@ -404,7 +405,7 @@ describe("POST /api/reservations/:id/split", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await call(split.POST as Handler, "/x/split", {})).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -414,7 +415,7 @@ describe("POST /api/reservations/:id/split", () => {
     { tableIds: Array.from({ length: 9 }, () => TABLE_2) },
   ])("%j is 400", async (body) => {
     expect((await call(split.POST as Handler, "/x/split", body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -550,7 +551,7 @@ describe("POST /api/reservations/:id/seat", () => {
   }
   const run = (body: unknown = BODY, id: string = RESERVATION_1) =>
     seat.POST(jsonRequest(`${BASE}/${id}/seat`, body), routeContext({ id }));
-  const names = () => client.rpc.mock.calls.map((c: unknown[]) => c[0]);
+  const names = () => dataRpcCalls(client).map((c: unknown[]) => c[0]);
 
   it.each(["owner", "admin", "waiter"])(
     "%s: 200, and the RPCs run detail, open_table, seat_reservation in that order",
@@ -580,7 +581,7 @@ describe("POST /api/reservations/:id/seat", () => {
   it("the chef gets 403 before any RPC", async () => {
     asSeat("chef");
     expect((await run()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -593,7 +594,7 @@ describe("POST /api/reservations/:id/seat", () => {
   ])("%j is 400 without an RPC", async (body) => {
     asSeat("owner");
     expect((await run(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("open_table table_already_open is 409 and seat_reservation is never called", async () => {
@@ -715,7 +716,7 @@ describe("POST /api/reservations/:id/seat", () => {
   it("a malformed id is 404 without an RPC", async () => {
     asSeat("owner");
     expect((await run(BODY, "nope")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("the detail read failing (not found) is 404 and opens nothing", async () => {

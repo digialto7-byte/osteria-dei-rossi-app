@@ -70,10 +70,10 @@ export function AppShellView({
 }) {
   const focus = isFocusRoute(pathname);
   const me = state.me;
-  const groups = me ? navFor(me.user.role) : [];
-  const tabs = me ? phoneTabs(me.user.role) : [];
-  const tab = me ? currentTab(me.user.role, pathname) : null;
-  const section = me ? currentSection(me.user.role, pathname) : null;
+  const groups = me ? navFor(me.user.role, me.features) : [];
+  const tabs = me ? phoneTabs(me.user.role, me.features) : [];
+  const tab = me ? currentTab(me.user.role, pathname, me.features) : null;
+  const section = me ? currentSection(me.user.role, pathname, me.features) : null;
   const group = groups.find((g) => g.key === section?.group) ?? null;
 
   // A single tab (the waiter) needs no bar; a group of one section needs no row; /altro has no current section, so no row. «Altro» is no longer a tab: the groups without a tab are in the ☰ drawer.
@@ -89,7 +89,7 @@ export function AppShellView({
           <>
             {me && (
               <MenuDrawer
-                groups={drawerGroups(me.user.role)}
+                groups={drawerGroups(me.user.role, me.features)}
                 pathname={pathname}
                 currentHref={section?.href ?? null}
               />

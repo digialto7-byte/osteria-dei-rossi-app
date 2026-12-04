@@ -6,7 +6,12 @@ import { measured } from "@/server/orders/timing";
 
 // Chef, owner and admin close or reopen a comanda; the waiter gets 403 before any RPC. Never cached.
 export const POST = withApi(
-  { roles: ["chef", "owner", "admin"], body: markTicketBody, maxBodyBytes: MAX_KITCHEN_BODY_BYTES },
+  {
+    roles: ["chef", "owner", "admin"],
+    feature: "kitchen",
+    body: markTicketBody,
+    maxBodyBytes: MAX_KITCHEN_BODY_BYTES,
+  },
   async ({ supabase, body, timing }) => {
     const { result, header } = await measured(timing, () => markKitchenTicket(supabase, body));
     return Response.json(result, {
