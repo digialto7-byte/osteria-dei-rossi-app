@@ -73,7 +73,7 @@ select is((select count(*)::int from public.alert where kind = 'negative_stock')
 reset role;
 select pg_temp.act_as('a0000000-0000-4000-8000-0000000000ad', '11111111-1111-4111-8111-111111111111', 'admin');
 set local role authenticated;
-select is((select count(*)::int from public.alert where kind = 'negative_stock'), 1, 'admin A reads it like the owner'); -- re-pinned on purpose by the Home redesign (founder, December 2026, 20261209100300): the admin reads alerts like the owner (was 0, M6)
+select is((select count(*)::int from public.alert where kind = 'negative_stock'), 1, 'admin A reads it like the owner'); -- re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101000): the admin reads alerts like the owner (was 0, M6)
 reset role;
 select pg_temp.act_as('d0000000-0000-4000-8000-00000000000d', '11111111-1111-4111-8111-111111111111', 'waiter');
 set local role authenticated;

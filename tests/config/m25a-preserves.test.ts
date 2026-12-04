@@ -72,7 +72,7 @@ const MIGRATIONS = join(ROOT, "supabase/migrations");
 // Invoice fixed costs (20261209100100), re-pinned on purpose by invoice fixed costs (was 20261209100000_web_push.sql).
 // Re-pinned on purpose by approval-location and cost centres (was 20261209100100_invoice_fixed_cost.sql): approval asks the location only for stock lines.
 // Re-pinned on purpose by fixed costs by cost centre (was 20261209100200_approval_location_stock_only.sql).
-const LAST_MIGRATION = "20261209100300_fixed_costs_by_cost_centre.sql";
+const LAST_MIGRATION = "20261209101000_fixed_costs_by_cost_centre.sql";
 /** md5 of src/lib/nav/nav-model.ts at main 0f1df68, then M25b's navigation model (changed on purpose, plan §3.9 step 18), then the reservations' Prenotazioni link in Sala (A13, on purpose). P2-1 B5 adds the /doppia-verifica entry in Registro (owner and admin), on purpose. P2-2 adds /tracciabilita, last in Cucina for owner, admin and chef, on purpose. */
 // Re-pinned on purpose by home-menu cleanup (was 2c9f55e8cd55ef3f1cc5a2a46c1795ff): the seventh nav group "impostazioni" (Claude connection, table settings), inside Altro.
 // Re-pinned on purpose by web push PR B (was 37c832241491ce83ecdf2b164a0b6117): Impostazioni gains «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02).

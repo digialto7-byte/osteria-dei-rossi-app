@@ -157,7 +157,7 @@ create policy alert_select on public.alert
     )
   );
 
--- The 20261022150300 body; changed only where marked 20261209100300. `create or replace` keeps the grants; the role check stays first.
+-- The 20261022150300 body; changed only where marked 20261209101000. `create or replace` keeps the grants; the role check stays first.
 create or replace function public.acknowledge_alert(p_alert uuid) returns jsonb
   language plpgsql
   security definer
@@ -167,7 +167,7 @@ declare
   v public.alert;
   v_role public.app_role := (select app.role());
 begin
-  -- 20261209100300: the admin too.
+  -- 20261209101000: the admin too.
   if coalesce(v_role::text, '') not in ('owner', 'admin', 'chef') then
     raise exception 'insufficient_privilege' using errcode = '42501';
   end if;
@@ -177,7 +177,7 @@ begin
     from public.alert a
    where a.id = p_alert
      and a.tenant_id = (select app.tenant_id())
-     -- 20261209100300: the admin sees what the owner sees.
+     -- 20261209101000: the admin sees what the owner sees.
      and (v_role in ('owner', 'admin')
           or ('chef'::public.app_role = any (a.audience_roles) and not a.cost_bearing))
      for update;

@@ -188,7 +188,7 @@ insert into p27_objs values
 insert into p27_objs values
   ('table', 'invoice_fixed_cost_link'),
   ('public_fn', 'fixed_cost_months');
--- Fixed costs by cost centre (20261209100300_fixed_costs_by_cost_centre.sql), re-pinned on purpose: the two link procedures and the three
+-- Fixed costs by cost centre (20261209101000_fixed_costs_by_cost_centre.sql), re-pinned on purpose: the two link procedures and the three
 -- link helpers above are dropped (so they left this list); the new app helper and the switch on the centre are left out instead.
 insert into p27_objs values ('app_fn', 'fixed_cost_centres'), ('column', 'cost_centre.counts_as_fixed');
 -- Approval location (20261209100200_approval_location_stock_only.sql), left out on purpose: the app helper that says whether an
