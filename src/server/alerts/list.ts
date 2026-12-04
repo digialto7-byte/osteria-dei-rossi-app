@@ -128,7 +128,7 @@ export function parseLocaleQuery(url: URL): Locale {
 export const visibleTo =
   (role: AppRole) =>
   (row: Pick<AlertRow, "cost_bearing">): boolean =>
-    role === "owner" || !row.cost_bearing;
+    role === "owner" || role === "admin" || !row.cost_bearing;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAYABLE_REMINDER_KINDS: ReadonlySet<string> = new Set([

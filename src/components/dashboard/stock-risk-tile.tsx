@@ -55,6 +55,8 @@ export function StockRiskTile({ tile }: { tile: Stock }) {
   return (
     <Tile
       tileKey="stockAtRisk"
+      icon="box"
+      empty={empty !== null}
       title={t("dashboard.tile.stockAtRisk")}
       href={tile.href}
       linkLabel={t("dashboard.link.stockAtRisk")}

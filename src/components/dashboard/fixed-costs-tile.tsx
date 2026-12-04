@@ -12,6 +12,8 @@ export function FixedCostsTile({ tile }: { tile: FixedCosts }) {
   return (
     <Tile
       tileKey="fixedCosts"
+      icon="building"
+      empty={empty !== null || tile.monthlyTotalEur === null || tile.periodMonth === null}
       title={t("dashboard.tile.fixedCosts")}
       href={tile.href}
       linkLabel={t("dashboard.link.fixedCosts")}

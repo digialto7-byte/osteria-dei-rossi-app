@@ -1,4 +1,4 @@
--- Fixed costs from the cost centres (founder 2026-12-03, 20261209100300_fixed_costs_by_cost_centre.sql). Re-written on purpose: the
+-- Fixed costs from the cost centres (founder, December 2026, 20261209100300_fixed_costs_by_cost_centre.sql). Re-written on purpose: the
 -- manual link of 20261209100100 (public.set_invoice_fixed_cost, public.invoice_fixed_cost) is retired, so its assertions went with it.
 -- Covers public.fixed_cost_months, app.fixed_cost_at, cost_centre.counts_as_fixed and the retired ledger. Owner and admin only; lean:
 -- roles, RLS and one happy path. Fake data only; amounts are invented.

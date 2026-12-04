@@ -161,6 +161,7 @@ export const it = {
   "menu.close": "Chiudi il menu", // (da approvare)
   "home.notifications": "Notifiche", // (da approvare)
   "home.notifications.all": "Vedi tutte", // (da approvare)
+  "home.todo": "Da fare", // (da approvare)
   "nav.more": "Altro",
   "nav.safety": "Sicurezza",
   "nav.mfa": "Verifica in due passaggi",
@@ -3416,6 +3417,7 @@ export const it = {
   "nav.notifications": "Notifiche sul telefono", // (da approvare)
   "nav.fixedCosts": "Costi fissi", // (da approvare)
   "nav.costCentres": "Centri di costo", // (da approvare)
+  "nav.password": "Imposta o cambia password", // (da approvare)
   "webPush.title": "Notifiche", // (da approvare)
   "webPush.intro": "Ricevi un avviso su questo dispositivo quando arriva una nuova prenotazione.", // (da approvare)
   "webPush.enable": "Attiva notifiche", // (da approvare)

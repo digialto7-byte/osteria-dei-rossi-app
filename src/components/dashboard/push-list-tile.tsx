@@ -19,6 +19,8 @@ export function PushListTile({ tile }: { tile: PushList }) {
   return (
     <Tile
       tileKey="pushList"
+      icon="megaphone"
+      empty={empty !== null}
       title={t("dashboard.tile.pushList")}
       href={tile.href}
       linkLabel={t("dashboard.link.pushList")}

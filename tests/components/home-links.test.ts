@@ -57,22 +57,33 @@ describe("Oggi, the home page", () => {
     expect(screen.getByTestId("role").textContent).toBe("Ruolo: Titolare");
   });
 
-  it("gives the owner Carica una fattura as the one primary action, to /fatture", async () => {
+  // Re-pinned on purpose by the Home redesign (founder 2026-12-03): «Da fare» is one list of rows, no separate big primary button.
+  it("gives the owner Carica una fattura as the first «Da fare» row, to /fatture", async () => {
     const { container } = await open("owner");
     expect(link("Carica una fattura")?.getAttribute("href")).toBe("/fatture");
+    const todo = screen.getByRole("region", { name: "Da fare" });
+    expect(todo.querySelector("a")?.getAttribute("href")).toBe("/fatture");
     const primaries = [...container.querySelectorAll("a")].filter((a) =>
       a.className.includes("bg-accent"),
     );
-    expect(primaries.map((a) => a.textContent)).toEqual(["Carica una fattura"]);
+    expect(primaries).toHaveLength(0);
   });
 
-  it.each(["owner", "admin", "chef"])("gives the %s exactly one primary link", async (who) => {
-    const { container } = await open(who);
-    const primaries = [...container.querySelectorAll("a")].filter((a) =>
-      a.className.includes("bg-accent"),
-    );
-    expect(primaries).toHaveLength(1);
-  });
+  it.each(["owner", "admin", "chef"])(
+    "gives the %s no primary-button link: every action is a row with an icon and an arrow",
+    async (who) => {
+      const { container } = await open(who);
+      const primaries = [...container.querySelectorAll("a")].filter((a) =>
+        a.className.includes("bg-accent"),
+      );
+      expect(primaries).toHaveLength(0);
+      const rows = [...screen.getByRole("region", { name: "Da fare" }).querySelectorAll("a")];
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2);
+      }
+    },
+  );
 
   // Home-menu cleanup (founder 2026-11-29): Home keeps one primary and the three daily rows; tables, menu, payables, costs and import
   // are one tap away in the bar and in Altro (tests/lib/nav/nav-model.test.ts).
@@ -135,11 +146,13 @@ describe("Oggi, the home page", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("P2d-2: the account card's venue name is a label, not a display-face line", async () => {
+  // Re-pinned on purpose by the Home redesign (founder 2026-12-03): the account card is gone; the venue sits under «Ciao, {name}».
+  it("shows the venue name under the greeting, not as a display-face line", async () => {
     await open("owner");
-    const name = screen.getByTestId("role").previousElementSibling!;
-    expect(name.className).toContain("font-bold");
-    expect(name.className).not.toContain("font-display");
+    const line = screen.getByTestId("role").parentElement!;
+    expect(line.textContent).toBe("Osteria Demo · Ruolo: Titolare");
+    expect(line.className).not.toContain("font-display");
+    expect(line.previousElementSibling?.textContent).toBe("Ciao, Utente Demo");
   });
 
   it("shows «Caricamento…» and no greeting while /api/me is still pending", async () => {

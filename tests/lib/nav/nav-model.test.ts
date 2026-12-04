@@ -50,7 +50,8 @@ const OWNER_GROUPS: Record<string, string[]> = {
 
 const EXPECTED: Record<(typeof ROLES)[number], Record<string, string[]>> = {
   owner: OWNER_GROUPS,
-  admin: { ...OWNER_GROUPS, home: ["/", "/spingere"] },
+  // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads alerts like the owner (was home: ["/", "/spingere"]).
+  admin: OWNER_GROUPS,
   chef: {
     home: ["/", "/avvisi", "/spingere"],
     cucina: ["/cucina", "/produzione", "/magazzino", "/riordino", "/margini", "/tracciabilita"],
@@ -85,7 +86,8 @@ const BEFORE_M25B_OWNER = [
 ];
 const BEFORE_M25B: Record<(typeof ROLES)[number], string[]> = {
   owner: BEFORE_M25B_OWNER,
-  admin: BEFORE_M25B_OWNER.filter((h) => h !== "/avvisi"),
+  // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads alerts like the owner (was: without /avvisi).
+  admin: BEFORE_M25B_OWNER,
   chef: [
     "/",
     "/avvisi",
@@ -277,11 +279,12 @@ describe("navFor", () => {
     expect(currentSection("waiter", "/report")).toBeNull();
   });
 
-  it("gives Margini to the chef only, and Avvisi to owner and chef only", () => {
+  // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads alerts like the owner.
+  it("gives Margini to the chef only, and Avvisi to everyone but the waiter", () => {
     for (const role of ROLES) {
       const hrefs = Object.values(asTable(role)).flat();
       expect(hrefs.includes("/margini")).toBe(role === "chef");
-      expect(hrefs.includes("/avvisi")).toBe(role === "owner" || role === "chef");
+      expect(hrefs.includes("/avvisi")).toBe(role !== "waiter");
     }
   });
 

@@ -115,7 +115,9 @@ select is(pg_temp.stored(pg_temp.id('owner_only2')), '-', 'which stays unacknowl
 -- Refused roles and tenants --------------------------------------------------------------------------------
 set local role authenticated;
 select pg_temp.act_as('a0000000-0000-4000-8000-0000000000ad', '11111111-1111-4111-8111-111111111111', 'admin');
-select is(pg_temp.ack(pg_temp.id('owner_only2')), '42501 insufficient_privilege', 'the admin cannot acknowledge');
+-- Re-pinned on purpose by the Home redesign (founder, December 2026, 20261209100300): the admin passes the role check like the owner (was: refused);
+-- an unknown id keeps owner_only2 unacknowledged for the cases below.
+select is(pg_temp.ack('a1e00000-0000-4000-8000-0000000000ff'), 'P0002 not_found', 'the admin may acknowledge (an unknown alert is not found)');
 select pg_temp.act_as('d0000000-0000-4000-8000-00000000000d', '11111111-1111-4111-8111-111111111111', 'waiter');
 select is(pg_temp.ack(pg_temp.id('kitchen')), '42501 insufficient_privilege', 'the waiter cannot acknowledge');
 select set_config('request.jwt.claims', '{}', true);

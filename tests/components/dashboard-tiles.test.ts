@@ -283,7 +283,8 @@ describe("content", () => {
     t.stockAtRisk.expiringBatches.items[0]!.portions = 3.5;
     const markup = html(createElement(StockRiskTile, { tile: t.stockAtRisk }));
     expect(markup).toContain("3,5 porzioni");
-    expect(markup).not.toContain("3.5");
+    // Re-pinned on purpose by the Home redesign (founder 2026-12-03): the text, not the markup, since the tile's icon path has decimals.
+    expect(markup.replace(/<[^>]+>/g, " ")).not.toContain("3.5");
     t.stockAtRisk.expiringBatches.items[0]!.portions = 1;
     expect(html(createElement(StockRiskTile, { tile: t.stockAtRisk }))).toContain("1 porzione");
   });
@@ -566,7 +567,8 @@ describe("the Ieri tile (M22 step 15)", () => {
     const markup = html(createElement(YesterdayTile, { tile: tileWith() }));
     expect([...markup.matchAll(/<a /g)]).toHaveLength(1);
     expect(linksTo(markup, "/report")).toBe(1);
-    expect(text(markup)).toContain("Apri report");
+    // Re-pinned on purpose by the Home redesign (founder 2026-12-03): a → go button, its words in aria-label.
+    expect(markup).toContain('aria-label="Apri report"');
   });
 
   it("has a data-tile attribute for the e2e and the perf measurement", () => {
@@ -652,7 +654,8 @@ describe("the Da spingere oggi tile (M23 step 14)", () => {
     const markup = render();
     expect(linksTo(markup, "/spingere")).toBe(1);
     expect(markup.match(/<a /g)).toHaveLength(1);
-    expect(plain(markup)).toContain("Apri la lista");
+    // Re-pinned on purpose by the Home redesign (founder 2026-12-03): a → go button, its words in aria-label.
+    expect(markup).toContain('aria-label="Apri la lista"');
   });
 
   it("an empty list says nothing is expiring by tomorrow", () => {

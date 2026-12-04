@@ -37,6 +37,8 @@ export function PlatesTile({ tile }: { tile: Plates }) {
   return (
     <Tile
       tileKey="plates"
+      icon="plate"
+      empty={empty !== null}
       title={t("dashboard.tile.plates")}
       href={tile.href}
       linkLabel={t("dashboard.link.plates")}

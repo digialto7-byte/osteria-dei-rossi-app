@@ -119,9 +119,11 @@ describe("AppShellView, the menu drawer", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
     const dialog = getByRole("dialog", { name: "Menu" });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
-    expect(hrefs(dialog)).toEqual(
-      overflowGroups("owner").flatMap((g) => g.sections.map((s) => s.href)),
-    );
+    // Re-pinned on purpose by the Home redesign (founder 2026-12-03): «Imposta o cambia password» sits by «Esci», after the sections.
+    expect(hrefs(dialog)).toEqual([
+      ...overflowGroups("owner").flatMap((g) => g.sections.map((s) => s.href)),
+      "/password",
+    ]);
     expect(hrefs(dialog)).toContain("/personale");
     expect(hrefs(dialog)).toContain("/dispositivi");
     expect(hrefs(dialog)).toContain("/impostazioni/notifiche");
@@ -404,7 +406,8 @@ describe("AppShellView, the sidebar (laptop)", () => {
     ]);
     // M25b: Home 3 (Home, Avvisi, Da spingere) + Gestione 2 + Cucina 5 (with P2-2 Tracciabilità) + Sala 3 (Tavoli, Prenotazioni, Menu) + Impostazioni 6 (home-menu cleanup; «Notifiche» and «Costi fissi» re-pinned by web push PR B; «Personale» and «Dispositivi» by the menu drawer) + Anagrafica 5 + Registro 6 (with Sicurezza and P2-1 Verifica in due passaggi).
     // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» left the drawer for a section of Costi fissi (Anagrafica 5 again).
-    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 6 + 5 + 6);
+    // Re-pinned on purpose by the Home redesign (founder 2026-12-03): «Imposta o cambia password» sits by «Esci», after the sections (+1).
+    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 6 + 5 + 6 + 1);
   });
 
   it("lists the owner's 30 links in the order of the model", () => {
@@ -441,6 +444,8 @@ describe("AppShellView, the sidebar (laptop)", () => {
       "/chiusura",
       "/report",
       "/registro",
+      // Re-pinned on purpose by the Home redesign (founder 2026-12-03): «Imposta o cambia password» sits by «Esci», after the sections.
+      "/password",
     ]);
   });
 

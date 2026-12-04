@@ -474,7 +474,7 @@ reset role;
 select is((select array_agg(fn order by fn collate "C") from fn_result),
   array['batch_costs', 'cost_settings', 'count_variance_costs', 'enter_fixed_costs', 'fixed_cost_months', 'fixed_cost_status',
         'ingredient_costs', 'plate_costs', 'raw_waste_costs', 'recipe_cost_at', 'recipe_costs',
--- re-pinned on purpose by fixed costs by cost centre (2026-12-03): invoice_fixed_cost and set_invoice_fixed_cost dropped.
+-- re-pinned on purpose by fixed costs by cost centre (founder, December 2026): invoice_fixed_cost and set_invoice_fixed_cost dropped.
         'set_ingredient_cost_basis', 'set_ingredient_manual_price', 'update_cost_settings', 'waste_costs'],
   'the cost-named functions are exactly the M8 ones plus M12''s raw_waste_costs, M13''s count_variance_costs, M14''s batch_costs and M15''s waste_costs (a new one without a case here fails this test)');
 select is_empty($$ select fn from fn_result where sqlstate <> '42501' $$,

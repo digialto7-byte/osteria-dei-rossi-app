@@ -140,3 +140,58 @@ begin
               from app.fixed_cost_centres(v_tenant, mo.month) x) ce) m), '[]'::jsonb);
 end
 $$;
+
+-- 6. Home «Notifiche» for the admin too (founder 2026-12-03, Home redesign): the admin reads and acknowledges the tenant's alerts
+-- like the owner (this widens the owner-is-the-recipient rule of 20261022150100); the chef keeps the kitchen, cost-free ones; the
+-- waiter stays without rows. app.alert_kind's audiences are unchanged (the admin reads through the owner's rows).
+drop policy alert_select on public.alert;
+create policy alert_select on public.alert
+  for select to authenticated
+  using (
+    tenant_id = (select app.tenant_id())
+    and (
+      (select app.role()) in ('owner', 'admin')
+      or ((select app.role()) = 'chef'
+          and 'chef'::public.app_role = any (audience_roles)
+          and not cost_bearing)
+    )
+  );
+
+-- The 20261022150300 body; changed only where marked 20261209100300. `create or replace` keeps the grants; the role check stays first.
+create or replace function public.acknowledge_alert(p_alert uuid) returns jsonb
+  language plpgsql
+  security definer
+  set search_path = ''
+as $$
+declare
+  v public.alert;
+  v_role public.app_role := (select app.role());
+begin
+  -- 20261209100300: the admin too.
+  if coalesce(v_role::text, '') not in ('owner', 'admin', 'chef') then
+    raise exception 'insufficient_privilege' using errcode = '42501';
+  end if;
+
+  -- FOR UPDATE: two taps at once queue; the second then sees the first's acknowledgement.
+  select * into v
+    from public.alert a
+   where a.id = p_alert
+     and a.tenant_id = (select app.tenant_id())
+     -- 20261209100300: the admin sees what the owner sees.
+     and (v_role in ('owner', 'admin')
+          or ('chef'::public.app_role = any (a.audience_roles) and not a.cost_bearing))
+     for update;
+  if not found then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+
+  if v.acknowledged_at is null then
+    v.acknowledged_at := now();
+    v.acknowledged_by := (select app.app_user_id());
+    update public.alert
+       set acknowledged_at = v.acknowledged_at, acknowledged_by = v.acknowledged_by
+     where id = v.id;
+  end if;
+  return jsonb_build_object('acknowledgedAt', v.acknowledged_at, 'acknowledgedBy', v.acknowledged_by);
+end
+$$;

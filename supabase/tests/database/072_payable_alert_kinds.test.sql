@@ -70,7 +70,7 @@ select is((select cost_bearing from public.alert where kind = 'payable_due_7d'),
 select pg_temp.act_as('c0000000-0000-4000-8000-00000000000c', 'chef');
 select is((select count(*)::int from public.alert where kind like 'payable%'), 0, 'chef A reads none');
 select pg_temp.act_as('f0000000-0000-4000-8000-00000000000f', 'admin');
-select is((select count(*)::int from public.alert where kind like 'payable%'), 0, 'admin A reads none');
+select is((select count(*)::int from public.alert where kind like 'payable%'), 4, 'admin A reads them like the owner'); -- re-pinned on purpose by the Home redesign (founder, December 2026, 20261209100300): the admin reads alerts like the owner (was 0)
 select pg_temp.act_as('d0000000-0000-4000-8000-00000000000d', 'waiter');
 select is((select count(*)::int from public.alert where kind like 'payable%'), 0, 'waiter A reads none');
 reset role;

@@ -69,7 +69,7 @@ select is((select string_agg(jobname, ',' order by jobname) from cron.job where 
 -- No new public function named cost, margin or price.
 select is((select string_agg(p.proname, ',' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and p.proname ~* '(cost|margin|price)' and p.proname <> 'plate_margins_pct'),
--- re-pinned on purpose by fixed costs by cost centre (2026-12-03): invoice_fixed_cost and set_invoice_fixed_cost dropped.
+-- re-pinned on purpose by fixed costs by cost centre (founder, December 2026): invoice_fixed_cost and set_invoice_fixed_cost dropped.
   'batch_costs,cost_settings,count_variance_costs,enter_fixed_costs,fixed_cost_months,fixed_cost_status,ingredient_costs,plate_costs,raw_waste_costs,recipe_cost_at,recipe_costs,set_ingredient_cost_basis,set_ingredient_manual_price,update_cost_settings,waste_costs', -- re-pinned on purpose by invoice fixed costs (December 2026): fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost
   'the public functions named cost, margin or price are exactly the 13 of 059');
 select is((select string_agg(p.proname, ',' order by p.proname) from pg_proc p

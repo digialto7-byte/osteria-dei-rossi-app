@@ -12,6 +12,8 @@ export function PayablesTile({ tile }: { tile: Payables }) {
   return (
     <Tile
       tileKey="payables"
+      icon="euro"
+      empty={empty !== null}
       title={t("dashboard.tile.payables")}
       href={tile.href}
       linkLabel={t("dashboard.link.payables")}

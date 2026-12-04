@@ -222,7 +222,7 @@ select is((select array_agg(p.oid::regprocedure::text order by p.oid::regprocedu
               and not (p.prosecdef and p.proconfig = array['search_path=""'])), null, 'and so are the six public functions');
 select is((select string_agg(proname::text, ',' order by proname::text collate "C") from pg_proc
             where pronamespace = 'public'::regnamespace and proname ~* '(cost|margin|price)'),
--- re-pinned on purpose by fixed costs by cost centre (2026-12-03): invoice_fixed_cost and set_invoice_fixed_cost dropped.
+-- re-pinned on purpose by fixed costs by cost centre (founder, December 2026): invoice_fixed_cost and set_invoice_fixed_cost dropped.
           'batch_costs,cost_settings,count_variance_costs,enter_fixed_costs,fixed_cost_months,fixed_cost_status,ingredient_costs,plate_costs,plate_margins_pct,raw_waste_costs,recipe_cost_at,recipe_costs,set_ingredient_cost_basis,set_ingredient_manual_price,update_cost_settings,waste_costs', -- re-pinned on purpose by invoice fixed costs (December 2026): fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost
           'the cost-named public functions are those of 207 (the 059 list): M22 adds none (kpi_report, kpi_items, avt_report, unmapped_items, record_dashboard_open match no cost, margin or price)');
 

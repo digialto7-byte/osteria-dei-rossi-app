@@ -7,7 +7,7 @@ export function ComingSoonTile({ keys }: { keys: readonly ComingSoonKey[] }) {
   // Nothing is "coming" any more (the push list is real since M23): with no key there is no tile.
   if (keys.length === 0) return null;
   return (
-    <Tile tileKey="comingSoon" title={t("dashboard.tile.comingSoon")}>
+    <Tile tileKey="comingSoon" icon="sparkle" title={t("dashboard.tile.comingSoon")}>
       <ul className="flex flex-col gap-2">
         {keys.map((key) => (
           <li key={key} className="flex flex-col">

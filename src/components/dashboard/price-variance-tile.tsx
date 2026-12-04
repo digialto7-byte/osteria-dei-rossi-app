@@ -12,6 +12,8 @@ export function PriceVarianceTile({ tile }: { tile: PriceVariance }) {
   return (
     <Tile
       tileKey="priceVariance"
+      icon="tag"
+      empty={empty !== null}
       title={t("dashboard.tile.priceVariance")}
       href={tile.href}
       linkLabel={t("dashboard.link.priceVariance")}

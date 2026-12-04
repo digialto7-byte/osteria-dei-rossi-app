@@ -161,6 +161,7 @@ export const en: Record<MessageKey, string> = {
   "menu.close": "Close the menu", // (da approvare)
   "home.notifications": "Notifications", // (da approvare)
   "home.notifications.all": "See all", // (da approvare)
+  "home.todo": "To do",
   "nav.more": "More",
   "nav.safety": "Safety",
   "nav.mfa": "Two-step verification",
@@ -3376,6 +3377,7 @@ export const en: Record<MessageKey, string> = {
   "nav.notifications": "Phone notifications", // (da approvare)
   "nav.fixedCosts": "Fixed costs", // (da approvare)
   "nav.costCentres": "Cost centres", // (da approvare)
+  "nav.password": "Set or change password",
   "webPush.title": "Notifications", // (da approvare)
   "webPush.intro": "Get an alert on this device when a new reservation arrives.", // (da approvare)
   "webPush.enable": "Turn on notifications", // (da approvare)

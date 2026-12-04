@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Button, linkClass } from "@/components/ui";
+import { GoLink, HOME_PANEL, PanelTitle } from "@/components/home/home-panel";
+import { Icon, type IconName } from "@/components/icons";
+import { Button } from "@/components/ui";
 import { t } from "@/lib/i18n";
 
 export const ROW_LINK =
@@ -15,58 +16,53 @@ export const ROW_LINK =
 export const TileDefaultOpen = createContext(false);
 
 /**
- * One tile of the owner dashboard (plan §3.4): a bordered section labelled by its heading, and ONE link to the screen that acts on it. It is
- * not one big link, because tiles hold lists with links of their own. It is not a `Card`, so the page keeps its two-Card limit. The heading
- * is Inter bold 18 px under Costì, not the display face.
+ * One tile of the owner dashboard (plan §3.4), in Home's one card style (founder 2026-12-03): an icon and the heading, the one-line headline,
+ * a «Dettagli ▾» disclosure and ONE → go button (its full words, e.g. «Apri pagamenti», in its aria-label; 44 px) to the screen that acts on
+ * it. It is not one big link, because tiles hold lists with links of their own. It is not a `Card`, so the page keeps its two-Card limit.
  *
- * M25b: a tile with a `headline` is compact. It always shows the heading, the one-line headline, its link and a 44 px "Dettagli" button;
- * the body (`children`: lists, tables, charts) is rendered only while open, so a closed tile's links are not in the accessibility tree. A tile
- * without a headline (the "In arrivo" tile) shows its content as it always did.
+ * A tile with a `headline` is compact: the body (`children`: lists, tables, charts) is rendered only while open, so a closed tile's links are
+ * not in the accessibility tree. An `empty` tile (nothing to show) prints no «Nessun…» line: just its title, «Dettagli ▾» (which opens the
+ * explanation the tile renders as its body) and its go button. A tile without a headline (the "In arrivo" tile) shows its content as always.
  */
 export function Tile({
   tileKey,
   title,
+  icon = "chart",
   href,
   linkLabel,
   headline,
+  empty = false,
   children,
 }: {
   tileKey: string;
   title: string;
+  icon?: IconName;
   href?: string;
   linkLabel?: string;
   headline?: string | null;
+  /** Nothing to show: the explanation stays behind «Dettagli». */
+  empty?: boolean;
   children?: ReactNode;
 }) {
   const headingId = `tile-${tileKey}-title`;
   const bodyId = `tile-${tileKey}-body`;
   const [open, setOpen] = useState(useContext(TileDefaultOpen));
-  const compact = typeof headline === "string";
+  const compact = typeof headline === "string" || empty;
+  const go = href && linkLabel ? { href, label: linkLabel } : null;
   return (
-    <section
-      data-tile={tileKey}
-      aria-labelledby={headingId}
-      className="reveal flex min-w-0 flex-col gap-3 rounded-card border border-rule bg-surface p-4"
-    >
-      <h2 id={headingId} className="text-[1.125rem] leading-tight font-bold text-ink">
+    <section data-tile={tileKey} aria-labelledby={headingId} className={`reveal ${HOME_PANEL}`}>
+      <PanelTitle id={headingId} icon={icon}>
         {title}
-      </h2>
-      {compact && (
+      </PanelTitle>
+      {compact && !empty && (
         <p data-headline className="num">
           {headline}
         </p>
       )}
       {!compact && children}
-      {(href && linkLabel) || compact ? (
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4">
-          {href && linkLabel ? (
-            <Link href={href} className={linkClass}>
-              {linkLabel}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {compact && (
+      {go || compact ? (
+        <div className="mt-auto flex items-center justify-between gap-x-4">
+          {compact ? (
             <Button
               variant="quiet"
               aria-expanded={open}
@@ -74,9 +70,18 @@ export function Tile({
               aria-describedby={headingId}
               onClick={() => setOpen((value) => !value)}
             >
-              {t("dashboard.details")}
+              <span className="inline-flex items-center gap-1">
+                {t("dashboard.details")}
+                <Icon
+                  name="chevronDown"
+                  className={`size-4 transition-transform ${open ? "rotate-180" : ""}`}
+                />
+              </span>
             </Button>
+          ) : (
+            <span />
           )}
+          {go && <GoLink href={go.href} label={go.label} />}
         </div>
       ) : null}
       {compact && open && (

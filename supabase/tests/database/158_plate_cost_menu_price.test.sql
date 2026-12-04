@@ -140,7 +140,7 @@ select pg_temp.mprice('11000000-0000-4000-8000-000000000004', 0, 10, now() - int
 select is((select c.status || ' ' || c.reasons::text from public.plate_costs() c where c.recipe_key = pg_temp.k(1)), 'incomplete {no_sale_price}', 'a menu price of 0: incomplete, no_sale_price');
 -- Roles are unchanged.
 select pg_temp.act_as('d0000000-0000-4000-8000-00000000000d', '11111111-1111-4111-8111-111111111111', 'waiter');
-select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~* '(cost|margin|price)' and p.proname <> 'plate_margins_pct'), 15 /* re-pinned on purpose by fixed costs by cost centre (2026-12-03): invoice_fixed_cost and set_invoice_fixed_cost dropped; was 17 */ /* re-pinned on purpose by invoice fixed costs (December 2026); was 14: fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost */ /* re-pinned on purpose by the manual ingredient price: set_ingredient_manual_price */, 'the public functions named cost, margin or price are still the 13 of 059 (plate_margins_pct aside)');
+select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~* '(cost|margin|price)' and p.proname <> 'plate_margins_pct'), 15 /* re-pinned on purpose by fixed costs by cost centre (founder, December 2026): invoice_fixed_cost and set_invoice_fixed_cost dropped; was 17 */ /* re-pinned on purpose by invoice fixed costs (December 2026); was 14: fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost */ /* re-pinned on purpose by the manual ingredient price: set_ingredient_manual_price */, 'the public functions named cost, margin or price are still the 13 of 059 (plate_margins_pct aside)');
 
 select * from finish();
 rollback;

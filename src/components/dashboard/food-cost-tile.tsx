@@ -14,6 +14,8 @@ export function FoodCostTile({ tile }: { tile: FoodCost }) {
   return (
     <Tile
       tileKey="foodCost"
+      icon="percent"
+      empty={empty !== null || tile.overallPct === null}
       title={title}
       href={tile.href}
       linkLabel={t("dashboard.link.foodCost")}

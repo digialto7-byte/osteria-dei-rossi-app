@@ -1,5 +1,7 @@
 import { NavLink } from "./nav-link";
 import { LogoutButton } from "@/components/logout-button";
+import { PasswordLink, showsPasswordLink } from "@/components/nav/password-link";
+import { linkClass } from "@/components/ui";
 import { TenantSwitcher } from "@/components/nav/tenant-switcher";
 import { t } from "@/lib/i18n";
 import type { NavGroup } from "@/lib/nav/nav-model";
@@ -14,11 +16,14 @@ export function SidebarNavView({
   currentHref,
   userName,
   roleLabel,
+  role,
 }: {
   groups: NavGroup[];
   currentHref: string | null;
   userName: string;
   roleLabel: string;
+  /** The signed-in role: «Imposta o cambia password» is for the owner and the admin (founder 2026-12-03). */
+  role?: string;
 }) {
   return (
     <nav
@@ -47,6 +52,9 @@ export function SidebarNavView({
         <p className="font-bold">{userName}</p>
         <p className="text-ink-muted">{roleLabel}</p>
         <TenantSwitcher tone="page" />
+        {role !== undefined && showsPasswordLink(role) && (
+          <PasswordLink className={`${linkClass} self-start`} />
+        )}
         <div className="pt-2">
           <LogoutButton />
         </div>

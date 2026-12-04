@@ -87,8 +87,8 @@ describe("Oggi is the dashboard for the owner", () => {
     await waitFor(() =>
       expect(apiJson.mock.calls.map(([p]) => p)).toContain("/api/dashboard/opens"),
     );
-    // M25a: the account card also reads the claims-only /api/me/password, once.
-    expect(apiJson.mock.calls.filter(([p]) => p === "/api/me/password")).toHaveLength(1);
+    // Re-pinned on purpose by the Home redesign (founder 2026-12-03; was 1): the account card is gone, the password link is in the ☰ drawer.
+    expect(apiJson.mock.calls.filter(([p]) => p === "/api/me/password")).toHaveLength(0);
     expect(apiJson.mock.calls.map(([p]) => p).filter((p) => p !== "/api/me/password")).toEqual([
       "/api/me",
       "/api/dashboard",
@@ -162,10 +162,12 @@ describe("Oggi for the admin", () => {
     expect(screen.queryByText("Da fare oggi")).toBeNull();
     expect(screen.queryByText("Aumenti di prezzo")).toBeNull();
     expect(screen.queryByText("Costi fissi")).toBeNull();
+    // Re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads the Notifiche box too.
     expect(apiJson.mock.calls.map(([p]) => p).filter((p) => p !== "/api/me/password")).toEqual([
       "/api/me",
       "/api/dashboard",
       "/api/reservations/pending-count",
+      "/api/alerts?filter=open&limit=5",
     ]);
     expect(apiJson.mock.calls.map(([p]) => p)).not.toContain("/api/dashboard/opens");
   });

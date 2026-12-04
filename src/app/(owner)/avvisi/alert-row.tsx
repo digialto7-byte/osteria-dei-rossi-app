@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon, alertIcon } from "@/components/icons";
 import { Badge, Button, LedgerRow, linkClass } from "@/components/ui";
 import { ackLine, alertMeta, severityView } from "@/lib/alerts/alert-view";
 import { t } from "@/lib/i18n";
@@ -9,16 +10,26 @@ export function AlertRow({
   alert,
   busy,
   onAcknowledge,
+  withIcon = false,
 }: {
   alert: AlertItem;
   busy: boolean;
   onAcknowledge: (id: string) => void;
+  /** Home's «Notifiche» box (founder 2026-12-03): an icon per alert kind before the severity word. */
+  withIcon?: boolean;
 }) {
   const severity = severityView(alert.severity);
   const titleId = `alert-title-${alert.id}`;
   return (
     <LedgerRow className="flex flex-col gap-1.5 py-3">
-      <Badge tone={severity.tone}>{severity.label}</Badge>
+      {withIcon ? (
+        <span className="flex items-center gap-2">
+          <Icon name={alertIcon(alert.kind)} className="size-5 text-accent-ink" />
+          <Badge tone={severity.tone}>{severity.label}</Badge>
+        </span>
+      ) : (
+        <Badge tone={severity.tone}>{severity.label}</Badge>
+      )}
       <p id={titleId} className="font-bold [overflow-wrap:anywhere]">
         {alert.title}
       </p>

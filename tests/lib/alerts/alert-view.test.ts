@@ -51,7 +51,7 @@ describe("canReadAlerts", () => {
   it.each([
     ["owner", true],
     ["chef", true],
-    ["admin", false],
+    ["admin", true], // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads alerts like the owner
     ["waiter", false],
   ])("%s: %s", (role, allowed) => {
     expect(canReadAlerts(role)).toBe(allowed);

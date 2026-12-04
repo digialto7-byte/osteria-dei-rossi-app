@@ -78,4 +78,38 @@ describe("Tile with a disclosure", () => {
     expect(screen.getByText("sempre qui")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Dettagli" })).toBeNull();
   });
+
+  // Home redesign (founder 2026-12-03): an empty tile prints no «Nessun…» line, just its title, «Dettagli ▾» and the → go button.
+  it("an empty tile shows no headline line; «Dettagli» opens the explanation", () => {
+    const tile = {
+      ...payables(),
+      items: [],
+      overdue: { count: 0, amountEur: 0 },
+      dueSoon: { count: 0, amountEur: 0 },
+    };
+    const { container } = render(createElement(PayablesTile, { tile }));
+    expect(container.querySelector("[data-headline]")).toBeNull();
+    expect(container.textContent).not.toMatch(/Nessun/);
+    const button = screen.getByRole("button", { name: "Dettagli" });
+    expect(button.querySelector("svg[data-icon='chevronDown']")).toBeTruthy();
+    fireEvent.click(button);
+    expect(document.getElementById("tile-payables-body")?.textContent).toMatch(/Nessun/);
+  });
+
+  it("the tile's one link is a 44 px → button with its full words as the accessible name", () => {
+    render(createElement(PayablesTile, { tile: payables() }));
+    const go = screen.getByRole("link", { name: "Apri pagamenti" });
+    expect(go.textContent).toBe("");
+    expect(go.className).toContain("min-h-tap");
+    expect(go.className).toContain("min-w-tap");
+    expect(go.querySelector("svg[data-icon='arrowRight']")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+  });
+
+  it("each tile heading carries an icon", () => {
+    render(createElement(PayablesTile, { tile: payables() }));
+    const heading = screen.getByRole("heading", { level: 2, name: "Pagamenti" });
+    expect(heading.querySelector("svg[data-icon='euro']")).toBeTruthy();
+  });
 });
