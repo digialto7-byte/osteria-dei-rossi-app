@@ -495,7 +495,8 @@ select is((select string_agg(tablename::text, ',' order by tablename::text colla
           'the public tables are those of main plus applied_op (M21 adds day_close: list updated in M21 step 1; M19b adds kitchen_event, step 1; M22 adds daily_kpi and dashboard_open, step 1; M23 adds menu_push, step 1)'); -- re-pinned on purpose by SP1 (tenant_vat_rate, tenant_close_code)
 select is((select string_agg(proname::text, ',' order by proname::text collate "C") from pg_proc
             where pronamespace = 'public'::regnamespace and proname ~* '(cost|margin|price)'),
-          'batch_costs,cost_settings,count_variance_costs,enter_fixed_costs,fixed_cost_months,fixed_cost_status,ingredient_costs,invoice_fixed_cost,plate_costs,plate_margins_pct,raw_waste_costs,recipe_cost_at,recipe_costs,set_ingredient_cost_basis,set_ingredient_manual_price,set_invoice_fixed_cost,update_cost_settings,waste_costs', -- re-pinned on purpose by invoice fixed costs (December 2026): fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost
+-- re-pinned on purpose by fixed costs by cost centre (2026-12-03): invoice_fixed_cost and set_invoice_fixed_cost dropped.
+          'batch_costs,cost_settings,count_variance_costs,enter_fixed_costs,fixed_cost_months,fixed_cost_status,ingredient_costs,plate_costs,plate_margins_pct,raw_waste_costs,recipe_cost_at,recipe_costs,set_ingredient_cost_basis,set_ingredient_manual_price,update_cost_settings,waste_costs', -- re-pinned on purpose by invoice fixed costs (December 2026): fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost
           'the cost-named public functions are unchanged');
 select is((select string_agg(proname::text, ',' order by proname::text collate "C") from pg_proc where pronamespace = 'public'::regnamespace and proname like 'apply%'),
           'apply_op', 'M20 adds exactly one public function');

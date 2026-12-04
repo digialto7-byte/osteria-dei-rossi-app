@@ -17,14 +17,15 @@ import {
 } from "@/lib/costing/cost-forms";
 import { t } from "@/lib/i18n";
 import type { CostSettings, FixedCostPeriod } from "@/server/costing/types";
+import { CostCentresSection } from "./cost-centres-section";
 import { CostRulesForm } from "./cost-rules-form";
 import { FixedCostForm } from "./fixed-cost-form";
 
 const FORBIDDEN = 403;
 
 /**
- * The cost rules and the monthly fixed costs (owner and admin since the founder decision of
- * 2026-12-02: the API answers 403 to everyone else, and then the form is not shown at all).
+ * The cost rules, the monthly fixed costs and the cost centres (owner and admin since the founder decisions of
+ * 2026-12-02 and 2026-12-03: the API answers 403 to everyone else, and then the form is not shown at all).
  */
 export default function CostSettingsPage() {
   const [rules, setRules] = useState<RulesFormState | null>(null);
@@ -133,6 +134,8 @@ export default function CostSettingsPage() {
           onSubmit={() => void saveFixed()}
         />
       )}
+      {/* Founder 2026-12-03: fixed costs = cost centres, so the centres are managed here (owner and admin, like the form above). */}
+      {periods !== null && <CostCentresSection />}
       {rules === null ? (
         !error && <Muted>{t("common.loading")}</Muted>
       ) : (

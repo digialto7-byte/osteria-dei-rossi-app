@@ -24,7 +24,6 @@ import { INVOICE_REFRESH_MS } from "@/server/invoices/constants";
 import type { InvoiceFileUrl, InvoiceItem } from "@/server/invoices/invoices";
 import { ExtractionNotes } from "../extraction-notes";
 import { StatusBadge } from "../status-badge";
-import { FixedCostPicker } from "./fixed-cost-picker";
 
 const euro = (amount: number | null) => (amount === null ? null : formatEuro(amount));
 
@@ -163,7 +162,6 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </details>
       </Card>
       <ExtractionNotes invoice={invoice} />
-      {invoice.status === "approved" && <FixedCostPicker invoiceId={id} />}
       <ErrorAlert message={error} />
       {reviewable && (
         <Link

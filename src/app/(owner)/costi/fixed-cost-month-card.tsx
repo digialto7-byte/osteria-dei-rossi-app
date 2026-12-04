@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { FactList, FactRow } from "@/components/fact-list";
 import { Card, Muted, SubHeading } from "@/components/ui";
 import { apiJson } from "@/lib/api/client";
-import { fixedCostSplitView } from "@/lib/costing/fixed-cost-link-view";
+import { fixedCostMonthView } from "@/lib/costing/fixed-cost-month-view";
 import { t } from "@/lib/i18n";
-import type { FixedCostMonth } from "@/server/costing/invoice-fixed-costs";
+import type { FixedCostMonth } from "@/server/costing/fixed-cost-months";
 
 /**
- * This month's fixed costs per category, «da fatture» and «inserito a mano» (founder 2026-12-02).
- * Owner and admin; anyone else gets 403 from /api/fixed-costs/months and sees nothing.
+ * This month's fixed costs (founder 2026-12-03): one row per cost centre «da fatture», the typed figures «inserito a mano»
+ * and the total. Owner and admin; anyone else gets 403 from /api/fixed-costs/months and sees nothing.
  */
 export function FixedCostMonthCard() {
   const [months, setMonths] = useState<FixedCostMonth[] | null>(null);
@@ -23,7 +23,7 @@ export function FixedCostMonthCard() {
   }, []);
 
   if (months === null) return null;
-  const view = fixedCostSplitView(months[0]);
+  const view = fixedCostMonthView(months[0]);
   return (
     <Card className="flex flex-col gap-3" data-testid="fixed-cost-month">
       <SubHeading>{t("fixedCost.month.title")}</SubHeading>
@@ -32,23 +32,17 @@ export function FixedCostMonthCard() {
       ) : (
         <>
           <p className="font-bold">{view.month}</p>
-          {view.rows.map((row) => (
-            <div key={row.category} data-testid={`fixed-cost-row-${row.category}`}>
-              <p className="font-bold">{row.label}</p>
-              <FactList>
-                <FactRow label={t("fixedCost.month.fromInvoices")} figure>
-                  {row.fromInvoices}
-                </FactRow>
-                <FactRow label={t("fixedCost.month.typed")} figure>
-                  {row.typed}
-                </FactRow>
-                <FactRow label={t("fixedCost.month.total")} figure>
-                  <strong>{row.total}</strong>
-                </FactRow>
-              </FactList>
-            </div>
-          ))}
           <FactList>
+            {view.rows.map((row) => (
+              <FactRow
+                key={row.key}
+                label={`${row.label} (${row.source})`}
+                figure
+                testId={`fixed-cost-row-${row.key}`}
+              >
+                {row.amount}
+              </FactRow>
+            ))}
             <FactRow label={t("fixedCost.month.total")} figure testId="fixed-cost-month-total">
               <strong>{view.total}</strong>
             </FactRow>

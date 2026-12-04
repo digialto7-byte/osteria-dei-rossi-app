@@ -16,7 +16,7 @@ const item = await import("@/app/api/cost-centres/[id]/route");
 
 const BASE = "http://localhost:3000/api/cost-centres";
 const ID = "cc000000-0000-4000-8000-000000000001";
-const ROW = { id: ID, name: "Pulizie", is_active: true };
+const ROW = { id: ID, name: "Pulizie", is_active: true, counts_as_fixed: true };
 const ok = (data: unknown): FakeResult => ({ data, error: null });
 
 function as(role: string, results: Record<string, FakeResult[]> = {}) {
@@ -33,7 +33,7 @@ describe("PATCH /api/cost-centres/[id]", () => {
     const response = await patch({ name: "  Pulizia locali " });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      costCentre: { id: ID, name: "Pulizia locali", isActive: true },
+      costCentre: { id: ID, name: "Pulizia locali", isActive: true, countsAsFixed: true },
     });
     expect(client.from).toHaveBeenCalledWith("cost_centre");
     expect(client.query.update).toHaveBeenCalledWith({ name: "Pulizia locali" });
@@ -49,8 +49,20 @@ describe("PATCH /api/cost-centres/[id]", () => {
     expect(client.query.update).toHaveBeenCalledWith({ is_active: true });
   });
 
+  it("switches «Conta nei costi fissi» off and on (founder 2026-12-03)", async () => {
+    as("owner", { cost_centre: [ok({ ...ROW, counts_as_fixed: false })] });
+    const response = await patch({ countsAsFixed: false });
+    expect(response.status).toBe(200);
+    expect(client.query.update).toHaveBeenCalledWith({ counts_as_fixed: false });
+    expect((await response.json()).costCentre.countsAsFixed).toBe(false);
+    as("admin", { cost_centre: [ok(ROW)] });
+    expect((await patch({ countsAsFixed: true })).status).toBe(200);
+    expect(client.query.update).toHaveBeenCalledWith({ counts_as_fixed: true });
+  });
+
   it.each([
     ["an empty body", {}],
+    ["a non-boolean countsAsFixed", { countsAsFixed: "yes" }],
     ["a blank name", { name: "   " }],
     ["a 61-char name", { name: "x".repeat(61) }],
     ["an unknown key", { name: "Gas", tenantId: "x" }],

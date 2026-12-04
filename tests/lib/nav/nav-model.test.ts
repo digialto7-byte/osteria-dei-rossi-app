@@ -39,8 +39,7 @@ const OWNER_GROUPS: Record<string, string[]> = {
   ],
   anagrafica: [
     "/anagrafiche/ubicazioni",
-    // Re-pinned on purpose by approval-location and cost centres: «Centri di costo» (founder 2026-12-03), owner and admin, after Ubicazioni.
-    "/impostazioni/centri-di-costo",
+    // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» is a section of /costi/impostazioni, no drawer item.
     "/ricette",
     "/anagrafiche/fornitori",
     "/anagrafiche/ingredienti",
@@ -151,7 +150,7 @@ describe("navFor", () => {
               "/impostazioni/notifiche",
               "/costi/impostazioni",
               "/dispositivi",
-              "/impostazioni/centri-di-costo",
+              // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» is a section of /costi/impostazioni, no drawer item.
             ]
           : []),
         ...(role === "waiter" ? [] : ["/tracciabilita"]),
@@ -161,10 +160,11 @@ describe("navFor", () => {
     },
   );
 
-  it("gives the owner 31 links in seven groups", () => {
+  it("gives the owner 30 links in seven groups", () => {
     // Re-pinned on purpose by web push PR B (was 27): «Notifiche» and «Costi fissi» in Impostazioni; again (was 29) by the menu drawer's «Dispositivi».
     // Re-pinned on purpose by approval-location and cost centres (was 30): «Centri di costo» in Anagrafica.
-    expect(Object.values(asTable("owner")).flat()).toHaveLength(31);
+    // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» left the drawer for a section of Costi fissi (was 31).
+    expect(Object.values(asTable("owner")).flat()).toHaveLength(30);
     expect(Object.keys(asTable("owner"))).toHaveLength(7);
   });
 

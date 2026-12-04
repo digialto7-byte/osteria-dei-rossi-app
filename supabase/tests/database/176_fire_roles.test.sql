@@ -484,8 +484,9 @@ select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.
                           'require_kitchen_reader', 'kitchen_ticket_rows')), 11, 'all eleven exist (the list above is not vacuous)');
 select is((select array_agg(p.proname::text order by p.proname::text collate "C") from pg_proc p
             where p.pronamespace = 'public'::regnamespace and p.proname ~* '(cost|margin|price)' and p.proname <> 'plate_margins_pct'),
-  array['batch_costs', 'cost_settings', 'count_variance_costs', 'enter_fixed_costs', 'fixed_cost_months', 'fixed_cost_status', 'ingredient_costs', 'invoice_fixed_cost', 'plate_costs',
-        'raw_waste_costs', 'recipe_cost_at', 'recipe_costs', 'set_ingredient_cost_basis', 'set_ingredient_manual_price', 'set_invoice_fixed_cost', 'update_cost_settings', 'waste_costs'],
+  array['batch_costs', 'cost_settings', 'count_variance_costs', 'enter_fixed_costs', 'fixed_cost_months', 'fixed_cost_status', 'ingredient_costs', 'plate_costs',
+-- re-pinned on purpose by fixed costs by cost centre (2026-12-03): invoice_fixed_cost and set_invoice_fixed_cost dropped.
+        'raw_waste_costs', 'recipe_cost_at', 'recipe_costs', 'set_ingredient_cost_basis', 'set_ingredient_manual_price', 'update_cost_settings', 'waste_costs'],
   'the cost-named public functions are still the 13 of 059 (M19 adds none)');
 
 select * from finish();

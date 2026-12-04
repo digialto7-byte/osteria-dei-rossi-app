@@ -1610,22 +1610,9 @@ export const it = {
   "costs.date.label": "Al giorno",
   "costs.date.hint": "Costo teorico, con i dati registrati oggi.",
   "costs.empty": "Nessun piatto attivo.",
-  "fixedCost.category.rent": "Affitto", // (da approvare)
-  "fixedCost.category.utilities": "Utenze", // (da approvare)
-  "fixedCost.category.labour": "Personale", // (da approvare)
-  "fixedCost.category.maintenance": "Manutenzione", // (da approvare)
-  "fixedCost.category.consulting": "Consulenze", // (da approvare)
-  "fixedCost.category.other": "Altro", // (da approvare)
-  "fixedCost.invoice.title": "Costo fisso", // (da approvare)
-  "fixedCost.invoice.label": "Costo fisso", // (da approvare)
-  "fixedCost.invoice.none": "Nessuno", // (da approvare)
-  "fixedCost.invoice.save": "Salva", // (da approvare)
-  "fixedCost.invoice.saved": "Salvato.", // (da approvare)
-  "fixedCost.invoice.month": "Mese", // (da approvare)
-  "fixedCost.invoice.net": "Imponibile", // (da approvare)
-  "fixedCost.invoice.blocked.invoice_has_stock_lines":
-    "La fattura ha righe di magazzino: non può essere un costo fisso.", // (da approvare)
-  "fixedCost.invoice.blocked.invoice_net_missing": "Alla fattura mancano la data o l'imponibile.", // (da approvare)
+  "fixedCost.typed.rent": "Affitto", // (da approvare)
+  "fixedCost.typed.utilities": "Utenze", // (da approvare)
+  "fixedCost.typed.labour": "Personale", // (da approvare)
   "fixedCost.month.title": "Costi fissi di questo mese", // (da approvare)
   "fixedCost.month.fromInvoices": "da fatture", // (da approvare)
   "fixedCost.month.typed": "inserito a mano", // (da approvare)
@@ -3456,4 +3443,8 @@ export const it = {
   "costCentres.renameButtonLabel": "Rinomina {name}", // (da approvare)
   "costCentres.renameLabel": "Nuovo nome per {name}", // (da approvare)
   "costCentres.renamed": "Nome aggiornato.", // (da approvare)
+  "costCentres.countsAsFixed": "Conta nei costi fissi", // (da approvare)
+  "costCentres.countsAsFixedLabel": "Conta nei costi fissi: {name}", // (da approvare)
+  "costCentres.countsAsFixedHint":
+    "Le righe «Non a magazzino» delle fatture approvate di questi centri entrano nei costi fissi del mese della fattura.", // (da approvare)
 } as const;

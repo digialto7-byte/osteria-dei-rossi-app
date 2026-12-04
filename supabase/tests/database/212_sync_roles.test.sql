@@ -425,7 +425,8 @@ select is((select bool_or(has_function_privilege(r, f, 'execute'))
 select is(app.sync_conflict_codes(), array['session_closed', 'table_already_open'], 'the conflict codes are session_closed and table_already_open');
 select is((select string_agg(proname::text, ',' order by proname::text collate "C") from pg_proc
             where pronamespace = 'public'::regnamespace and proname ~* '(cost|margin|price)'),
-          'batch_costs,cost_settings,count_variance_costs,enter_fixed_costs,fixed_cost_months,fixed_cost_status,ingredient_costs,invoice_fixed_cost,plate_costs,plate_margins_pct,raw_waste_costs,recipe_cost_at,recipe_costs,set_ingredient_cost_basis,set_ingredient_manual_price,set_invoice_fixed_cost,update_cost_settings,waste_costs', -- re-pinned on purpose by invoice fixed costs (December 2026): fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost
+-- re-pinned on purpose by fixed costs by cost centre (2026-12-03): invoice_fixed_cost and set_invoice_fixed_cost dropped.
+          'batch_costs,cost_settings,count_variance_costs,enter_fixed_costs,fixed_cost_months,fixed_cost_status,ingredient_costs,plate_costs,plate_margins_pct,raw_waste_costs,recipe_cost_at,recipe_costs,set_ingredient_cost_basis,set_ingredient_manual_price,update_cost_settings,waste_costs', -- re-pinned on purpose by invoice fixed costs (December 2026): fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost
           'the cost-named public functions are unchanged (apply_op is not among them)');
 select is((select prosecdef and proconfig = array['search_path=""'] from pg_proc where oid = 'public.apply_op(jsonb)'::regprocedure), true, 'apply_op is security definer with an empty search_path');
 

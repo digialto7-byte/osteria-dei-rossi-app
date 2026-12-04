@@ -15,7 +15,7 @@ const route = await import("@/app/api/cost-centres/route");
 
 const BASE = "http://localhost:3000/api/cost-centres";
 const ID = "cc000000-0000-4000-8000-000000000001";
-const ROW = { id: ID, name: "Pulizie", is_active: true };
+const ROW = { id: ID, name: "Pulizie", is_active: true, counts_as_fixed: true };
 const ok = (data: unknown): FakeResult => ({ data, error: null });
 
 function as(role: string, results: Record<string, FakeResult[]> = {}) {
@@ -29,7 +29,7 @@ describe("GET /api/cost-centres", () => {
     const response = await route.GET(new Request(BASE));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      costCentres: [{ id: ID, name: "Pulizie", isActive: true }],
+      costCentres: [{ id: ID, name: "Pulizie", isActive: true, countsAsFixed: true }],
     });
     expect(client.from).toHaveBeenCalledWith("cost_centre");
     expect(client.query.eq).toHaveBeenCalledWith("is_active", true);
@@ -64,7 +64,7 @@ describe("POST /api/cost-centres", () => {
     const response = await route.POST(jsonRequest(BASE, { name: " Pulizie " }));
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({
-      costCentre: { id: ID, name: "Pulizie", isActive: true },
+      costCentre: { id: ID, name: "Pulizie", isActive: true, countsAsFixed: true },
     });
     expect(client.query.insert).toHaveBeenCalledWith({ name: "Pulizie" });
   });

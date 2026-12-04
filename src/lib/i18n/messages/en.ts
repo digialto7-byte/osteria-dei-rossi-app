@@ -1589,22 +1589,9 @@ export const en: Record<MessageKey, string> = {
   "costs.date.label": "On day",
   "costs.date.hint": "Theoretical cost, with the data recorded today.",
   "costs.empty": "No active plates.",
-  "fixedCost.category.rent": "Rent",
-  "fixedCost.category.utilities": "Utilities",
-  "fixedCost.category.labour": "Staff",
-  "fixedCost.category.maintenance": "Maintenance",
-  "fixedCost.category.consulting": "Consulting",
-  "fixedCost.category.other": "Other",
-  "fixedCost.invoice.title": "Fixed cost",
-  "fixedCost.invoice.label": "Fixed cost",
-  "fixedCost.invoice.none": "None",
-  "fixedCost.invoice.save": "Save",
-  "fixedCost.invoice.saved": "Saved.",
-  "fixedCost.invoice.month": "Month",
-  "fixedCost.invoice.net": "Net amount",
-  "fixedCost.invoice.blocked.invoice_has_stock_lines":
-    "The invoice has stock lines: it cannot be a fixed cost.",
-  "fixedCost.invoice.blocked.invoice_net_missing": "The invoice has no date or net amount.",
+  "fixedCost.typed.rent": "Rent",
+  "fixedCost.typed.utilities": "Utilities",
+  "fixedCost.typed.labour": "Staff",
   "fixedCost.month.title": "Fixed costs this month",
   "fixedCost.month.fromInvoices": "from invoices",
   "fixedCost.month.typed": "typed",
@@ -3416,4 +3403,8 @@ export const en: Record<MessageKey, string> = {
   "costCentres.renameButtonLabel": "Rename {name}", // (da approvare)
   "costCentres.renameLabel": "New name for {name}", // (da approvare)
   "costCentres.renamed": "Name updated.", // (da approvare)
+  "costCentres.countsAsFixed": "Counts as fixed cost",
+  "costCentres.countsAsFixedLabel": "Counts as fixed cost: {name}",
+  "costCentres.countsAsFixedHint":
+    "The «Not stock» lines of the approved invoices of these centres count as fixed costs of the invoice's month.",
 };

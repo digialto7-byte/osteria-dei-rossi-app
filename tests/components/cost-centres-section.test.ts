@@ -14,15 +14,22 @@ vi.mock("@/components/use-me", () => ({
   useMe: () => ({ me: role ? { user: { role } } : null, retry: () => {} }),
 }));
 
-const { default: CostCentresPage } =
-  await import("@/app/(owner)/impostazioni/centri-di-costo/page");
+// Founder 2026-12-03: «Centri di costo» moved inside the Costi fissi page as a section.
+const { CostCentresSection: CostCentresPage } =
+  await import("@/app/(owner)/costi/impostazioni/cost-centres-section");
 
 const PULIZIE = {
   id: "cc000000-0000-4000-8000-000000000001",
   name: "Pulizie (demo)",
   isActive: true,
+  countsAsFixed: true,
 };
-const GAS = { id: "cc000000-0000-4000-8000-000000000002", name: "Gas (demo)", isActive: false };
+const GAS = {
+  id: "cc000000-0000-4000-8000-000000000002",
+  name: "Gas (demo)",
+  isActive: false,
+  countsAsFixed: false,
+};
 
 function serve(list: unknown[], write: Result = { ok: true, data: {} }) {
   apiJson.mockImplementation(async (_path, init) =>
@@ -36,7 +43,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("Centri di costo page", () => {
+describe("Centri di costo section (inside Costi fissi)", () => {
   it("lists the centres, asks for inactive ones too on demand, and marks them", async () => {
     serve([PULIZIE]);
     render(createElement(CostCentresPage));
@@ -104,6 +111,32 @@ describe("Centri di costo page", () => {
       method: "PATCH",
       body: { isActive: false },
     });
+  });
+
+  it("toggles «Conta nei costi fissi» with PATCH countsAsFixed", async () => {
+    serve([PULIZIE]);
+    render(createElement(CostCentresPage));
+    await screen.findByText("Pulizie (demo)");
+    const toggle = screen.getByRole("checkbox", {
+      name: "Conta nei costi fissi: Pulizie (demo)",
+    }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    expect(apiJson).toHaveBeenCalledWith(`/api/cost-centres/${PULIZIE.id}`, {
+      method: "PATCH",
+      body: { countsAsFixed: false },
+    });
+  });
+
+  it("hides the toggle and the edit buttons from a role that cannot edit", async () => {
+    role = "chef";
+    serve([PULIZIE]);
+    render(createElement(CostCentresPage));
+    await screen.findByText("Pulizie (demo)");
+    expect(screen.queryByRole("checkbox", { name: /Conta nei costi fissi/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Rinomina Pulizie (demo)" })).toBeNull();
   });
 
   it("offers no delete", async () => {

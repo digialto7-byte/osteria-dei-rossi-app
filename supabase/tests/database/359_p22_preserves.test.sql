@@ -187,8 +187,10 @@ insert into p27_objs values
 -- policy and index go with the table), the three public procedures and the three app helpers (the enum fixed_cost_category is left out of the enum pin below).
 insert into p27_objs values
   ('table', 'invoice_fixed_cost_link'),
-  ('public_fn', 'invoice_fixed_cost'), ('public_fn', 'set_invoice_fixed_cost'), ('public_fn', 'fixed_cost_months'),
-  ('app_fn', 'invoice_fixed_cost_current'), ('app_fn', 'fixed_cost_invoices'), ('app_fn', 'invoice_fixed_cost_block');
+  ('public_fn', 'fixed_cost_months');
+-- Fixed costs by cost centre (20261209100300_fixed_costs_by_cost_centre.sql), re-pinned on purpose: the two link procedures and the three
+-- link helpers above are dropped (so they left this list); the new app helper and the switch on the centre are left out instead.
+insert into p27_objs values ('app_fn', 'fixed_cost_centres'), ('column', 'cost_centre.counts_as_fixed');
 -- Approval location (20261209100200_approval_location_stock_only.sql), left out on purpose: the app helper that says whether an
 -- invoice has a live stock line (approve_invoice, approval_blockers and invoice_approval_preview ask the location only then).
 insert into p27_objs values ('app_fn', 'invoice_has_live_stock');
