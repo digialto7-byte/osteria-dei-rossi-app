@@ -295,7 +295,6 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261209100300_entitlements_catalogue.sql",
   "20261209100400_entitlements_functions.sql",
   // SP5 PR 2, re-pinned on purpose by SP5 (was the list ending at 20261209100400_entitlements_functions.sql): the feature checks, trigger, cron skips and demo check.
-  "20261209100400_entitlements_functions.sql",
   "20261209100500_entitlements_gate_invoices.sql",
   "20261209100600_entitlements_gate_costing_payables.sql",
   "20261209100700_entitlements_gate_stock.sql",

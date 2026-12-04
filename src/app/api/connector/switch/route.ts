@@ -6,7 +6,6 @@ import { setConnectorEnabled } from "@/server/connector/service";
 export const POST = withApi(
   {
     roles: ["owner", "admin"],
-    feature: "connector",
     body: switchBody,
     maxBodyBytes: MAX_CONNECTOR_BODY_BYTES,
   },

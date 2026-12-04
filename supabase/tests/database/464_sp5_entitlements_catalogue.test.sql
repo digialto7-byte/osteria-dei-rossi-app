@@ -12,7 +12,7 @@ insert into decision (proc, key) values
   ('acknowledge_alert', 'alerts'),
   ('add_order_line', 'orders'),
   ('adjust_batch', 'production'),
-  ('apply_op', 'offline'),
+  ('apply_op', 'orders'),
   ('approve_invoice', 'invoices'),
   ('assign_reservation_tables', 'reservations'),
   ('call_uscita', 'orders'),

@@ -727,4 +727,23 @@ describe("features (SP5)", () => {
     expect(hrefEnabled("/prenotazioni")).toBe(true);
     expect(hrefEnabled("/qualcosa-di-nuovo", ["core"])).toBe(true);
   });
+
+  it("hrefEnabled matches by section prefix: sub-pages and query strings follow their module", () => {
+    const off = (k: string) => ALL.filter((f) => f !== k);
+    for (const [href, key] of [
+      ["/produzione/nuova", "production"],
+      ["/produzione/personale", "production"],
+      ["/magazzino/conteggi", "stock"],
+      ["/magazzino/avvio", "stock"],
+      ["/magazzino?azione=spreco", "stock"],
+      ["/fatture", "invoices"],
+      ["/tavoli", "orders"],
+      ["/costi/impostazioni", "costing"],
+    ] as const) {
+      expect(hrefEnabled(href, off(key)), href).toBe(false);
+      expect(hrefEnabled(href, ALL), href).toBe(true);
+    }
+    expect(hrefEnabled("/magazzinox", off("stock"))).toBe(true);
+    expect(hrefEnabled("/", ["core"])).toBe(true);
+  });
 });

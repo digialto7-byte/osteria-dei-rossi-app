@@ -29,7 +29,7 @@ select p.sch, p.name, p.want,
   ('app', 'menu_item_price_at', '1,63df8053c16d94a740cfca40cce504bc'),
   ('app', 'menu_item_availability', '1,5c7553402717dac9b2ac976aab094ec7'),
   ('app', 'apply_op_dispatch', '1,0b9c07bd7464cfd7f76b83028a4fddce' /* re-pinned on purpose by comanda-uscite (step 5; was 1,7ab161507bd2ead75981540dc0890cd2) */),
-  ('public', 'apply_op', '1,4e188391a8fd85fa50f4a2916a79be41'), -- re-pinned on purpose by SP5 (PR 2): 20261209101100_entitlements_gate_kitchen_offline_day_close.sql re-creates public.apply_op (one app.require_feature line added or the SP5 enforce skip); was ab16069b7caaebb82efcac073614dd4d
+  ('public', 'apply_op', '1,7bc5b60f7c378abfa1d3d20096f29d26'), -- re-pinned on purpose by SP5 (PR 2): 20261209101100_entitlements_gate_kitchen_offline_day_close.sql re-creates public.apply_op (one app.require_feature line added or the SP5 enforce skip); was ab16069b7caaebb82efcac073614dd4d
   ('app', 'deplete_line_batches', '1,0c07b8f712c23d6f7c8a742d33ac1807'),
   ('app', 'post_plate_raw_outflow', '1,db726fcfc59579fa2f327a040601de5b'),
   ('app', 'lock_fire_batches', '1,c8538170fd37474800d1ae278920ba88'),

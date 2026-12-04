@@ -64,6 +64,15 @@ describe("SP5 test 1 (API half): reservations off for a tenant in enforce", () =
   });
 });
 
+describe("a request refused for its role never asks for a feature", () => {
+  it("a chef on an owner-and-admin route is 403 and feature_check is not called", async () => {
+    as("chef", [ok("allowed")]);
+    expect((await patch({ venuePhone: "+39 000 0000000" })).status).toBe(403);
+    expect(client.rpc).not.toHaveBeenCalledWith("feature_check", expect.anything());
+    expect(dataRpcCalls(client)).toHaveLength(0);
+  });
+});
+
 describe("SP5 test 5 (API half): observe allows, enforce refuses", () => {
   it("observe: an observed answer lets the route run (Postgres logged the one observation row)", async () => {
     as("owner", [ok("observed")]);
@@ -116,7 +125,7 @@ const MAP: Record<string, string | null> = {
   "table-sessions": "orders",
   "order-lines": "orders",
   kitchen: "kitchen",
-  sync: "offline",
+  sync: "orders",
   "day-close": "day_close",
   "settings/services": "day_close",
   "reports/push-list": "push_forecast",
@@ -129,6 +138,9 @@ const MAP: Record<string, string | null> = {
   "settings/weight": "weight_sales",
   "settings/coperto": "orders",
   connector: "connector",
+  // The owner can always record «off» and revoke a grant, whatever the plan (ungated on purpose, code review of PR 2).
+  "connector/switch": null,
+  "connector/grants/[id]/revoke": null,
 };
 const keyFor = (rel: string): string | null | undefined => {
   const prefix = Object.keys(MAP)

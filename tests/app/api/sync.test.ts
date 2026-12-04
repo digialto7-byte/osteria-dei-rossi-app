@@ -207,6 +207,35 @@ describe("POST /api/sync: per-op payload check", () => {
   });
 });
 
+describe("POST /api/sync: the module (SP5, code review of PR 2)", () => {
+  it("asks for orders, not offline: every comanda write goes through the outbox, so a tenant with orders on and offline off is not refused", async () => {
+    as("waiter");
+    expect((await post({ ops: [ADD(1)] })).status).toBe(200);
+    expect(client.rpc).toHaveBeenCalledWith("feature_check", {
+      p_key: "orders",
+      p_entry: expect.any(String),
+    });
+    expect(client.rpc).not.toHaveBeenCalledWith(
+      "feature_check",
+      expect.objectContaining({ p_key: "offline" }),
+    );
+  });
+
+  it("orders off in enforce: 403 feature_disabled and no apply_op", async () => {
+    as("waiter");
+    client.rpc.mockImplementation((fn: string) =>
+      Promise.resolve(
+        fn === "feature_check"
+          ? { data: null, error: { code: "P0001", message: "feature_disabled", details: "orders" } }
+          : { data: null, error: null },
+      ),
+    );
+    const response = await post({ ops: [ADD(1)] });
+    expect(response.status).toBe(403);
+    expect(dataRpcCalls(client)).toHaveLength(0);
+  });
+});
+
 describe("POST /api/sync: stops", () => {
   it("AT2: a conflict in op 2 of 5 is kept and later ops continue; nothing stops the batch", async () => {
     as("waiter", [editApplied(1), editConflict(2), editApplied(3), editApplied(4), editApplied(5)]);

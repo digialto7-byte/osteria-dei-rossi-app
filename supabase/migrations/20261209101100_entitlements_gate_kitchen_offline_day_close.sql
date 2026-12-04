@@ -1,4 +1,4 @@
--- SP5 PR 2 (docs/plans/2026-12-03-sp5-entitlements.md §1, §3 point 1, ADR-039): kitchen, offline and day_close.
+-- SP5 PR 2 (docs/plans/2026-12-03-sp5-entitlements.md §1, §3 point 1, ADR-039): kitchen, apply_op (orders) and day_close.
 -- Re-creates the kitchen, sync and day-close procedures (each of these modules requires orders, so apply_op also reaches the orders checks of its ops) with ONE added line each,
 -- `perform app.require_feature('<key>', '<procedure>');` right after the existing role check. Every body is copied unchanged from the newest
 -- migration that defines it (named in the comment above each); grants are kept by create or replace.
@@ -129,7 +129,7 @@ begin
 end
 $$;
 
--- apply_op (offline), from 20261109100100_apply_op.sql.
+-- apply_op (orders: every comanda write of the screens goes through the outbox and apply_op, so offline off must not stop it; each op's own procedure checks its own key), from 20261109100100_apply_op.sql.
 create or replace function public.apply_op(p_op jsonb) returns jsonb
   language plpgsql volatile security definer
   set search_path = ''
@@ -155,7 +155,7 @@ declare
 begin
   -- 1. Role first, then the tenant and the caller from the claims.
   perform app.require_table_operator();
-  perform app.require_feature('offline', 'apply_op');
+  perform app.require_feature('orders', 'apply_op');
   v_tenant := app.tenant_id();
   v_user := app.app_user_id();
 

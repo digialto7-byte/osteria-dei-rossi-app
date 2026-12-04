@@ -288,10 +288,19 @@ const SECTIONS: readonly Section[] = [
 const featureOn = (section: Section, features?: readonly string[]): boolean =>
   !features || !section.feature || features.includes(section.feature);
 
-/** Whether the screen at `href` (an exact section link) may be offered given `/api/me.features`; a link that is not a section is always offered. */
+/**
+ * Whether the screen at `href` may be offered given `/api/me.features`. The link is matched to the section with the longest href that is a path-segment
+ * prefix of it (query and hash ignored), so /produzione/nuova and /magazzino?azione=spreco follow /produzione and /magazzino; the root "/" matches only itself.
+ * A link under no section is always offered.
+ */
 export function hrefEnabled(href: string, features?: readonly string[]): boolean {
-  const section = SECTIONS.find((s) => s.href === href);
-  return !section || featureOn(section, features);
+  const path = href.split(/[?#]/, 1)[0] ?? href;
+  let best: Section | null = null;
+  for (const s of SECTIONS) {
+    const hit = path === s.href || (s.href !== "/" && path.startsWith(`${s.href}/`));
+    if (hit && (!best || s.href.length > best.href.length)) best = s;
+  }
+  return !best || featureOn(best, features);
 }
 
 /**

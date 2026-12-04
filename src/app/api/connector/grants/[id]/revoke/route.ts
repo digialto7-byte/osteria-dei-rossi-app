@@ -6,7 +6,6 @@ import { revokeConnectorGrant } from "@/server/connector/service";
 export const POST = withApi(
   {
     roles: ["owner", "admin"],
-    feature: "connector",
     params: grantParams,
     body: emptyBody,
     maxBodyBytes: MAX_CONNECTOR_BODY_BYTES,

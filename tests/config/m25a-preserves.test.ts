@@ -79,8 +79,8 @@ const LAST_MIGRATION = "20261209101600_entitlements_gate_demo.sql";
 // Re-pinned on purpose by web push PR B (was 37c832241491ce83ecdf2b164a0b6117): Impostazioni gains «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02).
 // Re-pinned on purpose by the menu drawer (was f4776b6f28dd0a3f5effc03ced3a263d): no Altro tab, drawerGroups, «Personale» and «Dispositivi» in Impostazioni.
 // Re-pinned on purpose by approval-location and cost centres (was cc15aa046ac1f2330f53a208206dacb3, main after the menu drawer): Anagrafica gains «Centri di costo» (founder 2026-12-03; Impostazioni is at six sections).
-// Re-pinned on purpose by SP5 (PR 2; was 4ca7898453e32b8cb1e617273fce4a62): sections carry the feature key that /api/me.features switches, and navFor takes the features.
-const NAV_MODEL_MD5 = "5cb5d5e5fe137647aefd7e75e8512078";
+// Re-pinned on purpose by SP5 (PR 2; was 4ca7898453e32b8cb1e617273fce4a62, then 5cb5d5e5fe137647aefd7e75e8512078 before hrefEnabled matched by prefix): sections carry the feature key that /api/me.features switches, and navFor takes the features.
+const NAV_MODEL_MD5 = "fe3b00a5a1724afc2fb535847c28543f";
 
 /** Sorted .sql file names of a migrations directory. */
 export function listMigrations(dir: string): string[] {

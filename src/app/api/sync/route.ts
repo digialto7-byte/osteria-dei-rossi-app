@@ -11,7 +11,7 @@ import { syncBody } from "@/server/sync/schemas";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "waiter"],
-    feature: "offline",
+    feature: "orders",
     body: syncBody,
     maxBodyBytes: MAX_SYNC_BODY_BYTES,
   },

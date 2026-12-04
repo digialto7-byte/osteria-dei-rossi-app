@@ -170,3 +170,7 @@ PR 1 details settled while building:
 - Cron skips live in the SQL claim and wake functions (`alert_rules_body`, `reservation_mail_claim_at`, `reservation_mail_due`,
   `push_claim_at`, `push_due`, `extraction_claim`), in enforce only; push is skipped on `reservations`; the cron routes are unchanged.
 - Only `reports/push-list` and `reports/forecast` are `push_forecast`; the other reports routes are `reports`; `recipes/*/cost` stays core.
+- Review of PR 2: `apply_op` and `/api/sync` are gated on `orders` (every order write from the screens goes through the outbox), so
+  `offline` gates nothing server-side today. The connector switch and grant revoke stay ungated, so an owner can always switch off and
+  revoke. Open, not changed: `app.extraction_due()` still wakes the extraction cron for a tenant whose `invoices.extraction` is off (the
+  claim returns nothing; wasteful only).

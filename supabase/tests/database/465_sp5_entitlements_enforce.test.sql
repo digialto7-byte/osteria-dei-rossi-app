@@ -8,7 +8,7 @@ begin;
 lock table app.job_run in share row exclusive mode;
 delete from app.job_run;
 create extension if not exists pgtap with schema extensions;
-select plan(60);
+select plan(72);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-00000000000a', 'owner-a@example.test'),
@@ -310,10 +310,63 @@ select is((select string_agg(tenant_id::text || ' ' || status, ', ' order by ten
 update public.push_delivery set status = 'sent' where tenant_id = '11111111-1111-4111-8111-111111111111';
 select is(app.push_due(), false, 'with only B''s delivery left the push wake stays asleep');
 
--- Integrity jobs are not skipped.
-select is((select count(*)::int from pg_proc p where p.pronamespace in ('app'::regnamespace, 'public'::regnamespace)
-            and p.proname in ('ledger_invariants_run', 'run_ledger_invariants', 'ledger_invariants_body', 'kpi_rollup', 'run_kpi_rollup') and position('feature_skipped' in p.prosrc) > 0), 0,
-  'ledger-invariants and kpi-rollup never ask for a feature');
+-- Integrity and housekeeping jobs are not skipped: exactly the six expected functions (and the service wrapper) mention feature_skipped.
+select is((select string_agg(n.nspname || '.' || p.proname, ', ' order by n.nspname, p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname in ('app', 'public') and position('feature_skipped' in p.prosrc) > 0),
+  'app.alert_rules_body, app.push_claim_at, app.push_due, app.reservation_mail_claim_at, app.reservation_mail_due, public.extraction_claim, public.feature_skipped',
+  'only the alert, mail, push and extraction jobs (and the wrapper of the helper) ask for a feature');
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'app' and p.proname in ('rollup_daily_kpi', 'ledger_checks_body', 'run_ledger_invariants', 'purge_auth_data', 'run_reservation_retention', 'run_mfa_failure_retention')), 6,
+  'the six housekeeping functions exist (so the next check is not vacuous)');
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'app' and p.proname in ('rollup_daily_kpi', 'ledger_checks_body', 'run_ledger_invariants', 'purge_auth_data', 'run_reservation_retention', 'run_mfa_failure_retention')
+              and (position('feature_skipped' in p.prosrc) > 0 or position('require_feature' in p.prosrc) > 0)), 0,
+  'kpi-rollup, ledger-invariants, auth-purge and the retention jobs never ask for a feature');
+
+-- The trigger gates tenant tokens only: a connector token and a platform_staff token are not tenant writes (enforce, costing off for B).
+create function pg_temp.as_claims(p_claims jsonb, p_role text, p_stmt text) returns text language plpgsql as $$
+declare
+  state text;
+  msg text;
+begin
+  perform pg_temp.unmark();
+  perform set_config('request.jwt.claims', p_claims::text, true);
+  execute format('set local role %I', p_role);
+  execute p_stmt;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  return 'ok';
+exception when others then
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  get stacked diagnostics state = returned_sqlstate, msg = message_text;
+  return state || ' ' || msg;
+end
+$$;
+select is(app.entitlement_mode('22222222-2222-4222-8222-222222222222'), 'enforce', 'B is in enforce');
+select isnt(pg_temp.as_claims(jsonb_build_object('sub', 'b0000000-0000-4000-8000-00000000000b', 'role', 'authenticated', 'tenant_id', '22222222-2222-4222-8222-222222222222', 'app_role', 'owner', 'aal', 'aal2', 'client_id', 'client-claude'),
+  'authenticated', $$ insert into public.cost_centre (name) values ('Bar C (demo)') $$), 'P0001 feature_disabled',
+  'a connector token (client_id) is not gated by the trigger: it reaches its own guards (connector grants and RLS), never a tenant feature check');
+select is(pg_temp.as_claims(jsonb_build_object('sub', 'b0000000-0000-4000-8000-00000000000b', 'role', 'platform_staff'),
+  'platform_staff', $$ insert into public.cost_centre (tenant_id, name) values ('22222222-2222-4222-8222-222222222222', 'Bar P (demo)') $$), '42501 permission denied for table cost_centre',
+  'a platform_staff token is not a tenant write either (the trigger only gates role authenticated); its own privileges decide');
+select is(pg_temp.obs('22222222-2222-4222-8222-222222222222', 'costing'), 'table:cost_centre 1', 'and neither logged an observation');
+
+-- Review of PR 2: apply_op is the orders feature. Every comanda write of the screens goes through the outbox and apply_op, so offline off must not stop it.
+insert into public.tenant_feature_override (tenant_id, feature_key, enabled, reason_code) values ('22222222-2222-4222-8222-222222222222', 'offline', false, 'test_off');
+insert into public.dining_table (id, tenant_id, name, position, created_by, updated_by)
+  values ('a9000000-0000-4000-8000-000000000002', '22222222-2222-4222-8222-222222222222', 'Tavolo B2 (demo)', 2, 'b1000000-0000-4000-8000-00000000000b', 'b1000000-0000-4000-8000-00000000000b');
+create function pg_temp.sync_open(p_session uuid) returns text language sql as $$
+  select pg_temp.as_user('b', format($q$ select public.apply_op(%L::jsonb) $q$, jsonb_build_object('opId', gen_random_uuid(), 'seq', 1, 'kind', 'open_table', 'clientTs', to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'userId', 'b1000000-0000-4000-8000-00000000000b', 'payload', jsonb_build_object('tableId', 'a9000000-0000-4000-8000-000000000002', 'sessionId', p_session, 'covers', 2))))
+$$;
+select is(app.feature_enabled('22222222-2222-4222-8222-222222222222', 'offline'), false, 'B: offline is off');
+select is(app.feature_enabled('22222222-2222-4222-8222-222222222222', 'orders'), true, 'orders is on');
+select is(pg_temp.sync_open('ac000000-0000-4000-8000-000000000001'), 'ok', 'enforce, orders on, offline off: apply_op applies the op');
+select is((select count(*)::int from public.table_session where id = 'ac000000-0000-4000-8000-000000000001'), 1, 'and the session was opened');
+insert into public.tenant_feature_override (tenant_id, feature_key, enabled, reason_code) values ('22222222-2222-4222-8222-222222222222', 'orders', false, 'test_off');
+select is(pg_temp.sync_open('ac000000-0000-4000-8000-000000000002'), 'P0001 feature_disabled', 'orders off: apply_op is refused');
+select is((select count(*)::int from public.table_session where id = 'ac000000-0000-4000-8000-000000000002'), 0, 'and nothing was opened');
 
 select * from finish();
 rollback;
