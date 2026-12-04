@@ -59,9 +59,8 @@ test.describe("Home wears the Costì look", () => {
     const row = page.locator("main").getByRole("link", { name: /^Carica una fattura/ });
     await expect(row).toBeVisible();
     const title = row.locator("span.font-bold").first();
-    const card = page.locator("main section", {
-      has: page.getByRole("heading", { name: "Da fare" }),
-    });
+    // The «Da fare» card itself (nested sections also hold its heading): its aria-labelledby names its own title.
+    const card = page.locator('main section[aria-labelledby="home-todo-title"]');
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       // Settle first: the scheme switch transitions colour, so a mid-transition read could pass the check for the other scheme.
