@@ -548,6 +548,8 @@ test.describe("the shell on a laptop (1280 px)", () => {
         "Chiusura",
         "Report",
         "Attività",
+        // Re-pinned on purpose by the Home redesign (founder, December 2026): the password link sits by «Esci» at the sidebar's foot.
+        "Imposta o cambia password",
       ]);
       await expect(bottomBar(page)).toBeHidden();
     }
