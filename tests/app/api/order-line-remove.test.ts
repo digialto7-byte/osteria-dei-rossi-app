@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { LINE_STEW, OIDS } from "../../helpers/orders-data";
 
@@ -45,7 +46,7 @@ describe("POST /api/order-lines/:id/remove", () => {
     const response = await remove(BODY);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(REPLY);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("remove_order_line", {
       p_line: OIDS.line1,
       p_body: BODY,
@@ -61,7 +62,7 @@ describe("POST /api/order-lines/:id/remove", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await remove(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401, a malformed id 404, text/plain 415, a big body 413", async () => {
@@ -76,7 +77,7 @@ describe("POST /api/order-lines/:id/remove", () => {
       headers: { "content-type": "application/json", "content-length": "2049" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -85,7 +86,7 @@ describe("POST /api/order-lines/:id/remove", () => {
     ["a stamp without an offset", { clientUpdatedAt: "2026-11-02" }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await remove(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a fired line is a 409 conflict with the current line", async () => {

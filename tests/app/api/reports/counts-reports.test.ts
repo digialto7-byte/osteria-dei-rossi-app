@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -130,7 +131,7 @@ describe("GET /api/reports/variance", () => {
     expect((await call()).status).toBe(403);
     client = fakeSupabase({ claims: null });
     expect((await call()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("has no cost-like key or euro sign, even if the RPC reply carried one", async () => {
@@ -150,7 +151,7 @@ describe("GET /api/reports/variance", () => {
 
   it.each(["", "?session=x", `?session=${SESSION}&x=1`])("answers 400 for %s", async (query) => {
     expect((await get(varianceRoute, "variance", query)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("maps count_not_closed to 409 and P0002 to 404", async () => {
@@ -180,7 +181,7 @@ describe("GET /api/reports/variance-costs", () => {
     for (const role of ["chef", "waiter"]) {
       as(role);
       expect((await call()).status, role).toBe(403);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 
@@ -220,7 +221,7 @@ describe("GET /api/reports/reconciliation", () => {
     expect((await call()).status).toBe(403);
     client = fakeSupabase({ claims: null });
     expect((await call()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   // A5b: the default end is the BUSINESS date (the cut-off, 02:00 by default, is tenant data, so SQL decides it through business_date_of), like waste_costs. The earlier
@@ -290,7 +291,7 @@ describe("GET /api/reports/reconciliation", () => {
     "answers 400 for %s",
     async (query) => {
       expect((await call(query)).status).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     },
   );
 

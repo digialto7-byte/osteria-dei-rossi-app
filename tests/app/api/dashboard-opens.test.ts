@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -47,7 +48,7 @@ describe("POST /api/dashboard/opens", () => {
     const response = await post();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ isoWeek: "2026-11-02", opens: 1 });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("record_dashboard_open");
     expect(client.from).not.toHaveBeenCalled();
   });
@@ -55,31 +56,31 @@ describe("POST /api/dashboard/opens", () => {
   it.each(["admin", "chef", "waiter"])("%s: 403 before any RPC", async (role) => {
     as(role);
     expect((await post()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session: 401", async () => {
     as("none");
     expect((await post()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a body that is not JSON is a 415", async () => {
     const response = await post("{}", { "content-type": "text/plain" });
     expect(response.status).toBe(415);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a body of more than 64 bytes is a 413", async () => {
     const response = await post(JSON.stringify({ pad: "x".repeat(80) }));
     expect(response.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a body with a key is a 400", async () => {
     const response = await post('{"userId":"x"}');
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("42501 from the database is a 403", async () => {

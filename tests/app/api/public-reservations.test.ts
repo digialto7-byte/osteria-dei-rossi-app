@@ -142,6 +142,19 @@ describe("GET /api/public/reservations/:slug/page", () => {
     expect((await error(await pageRoute.GET(get(), ctx()))).code).toBe("not_found");
   });
 
+  it("SP5 (L2): a venue without the reservations feature in enforce (P0001 feature_disabled) gets the same 404 «non disponibile», with no feature_check call", async () => {
+    use({ reservation_page: [failure("P0001", "feature_disabled", "reservations")] });
+    const off = await pageRoute.GET(get(), ctx());
+    expect(off.status).toBe(404);
+    const offBody = await off.json();
+    expect((offBody as { error: { code: string } }).error.code).toBe("not_found");
+    expect(anon.rpc).not.toHaveBeenCalledWith("feature_check", expect.anything());
+    use({ reservation_page: [failure("P0002", "not_found")] });
+    expect(await (await pageRoute.GET(get(), ctx())).json()).toEqual(offBody);
+    use({ request_reservation: [failure("P0001", "feature_disabled", "reservations")] });
+    expect((await requestsRoute.POST(post(requestBody()), ctx())).status).toBe(404);
+  });
+
   it("answers 503 reservations_unconfigured for a missing Vault secret, and for a gate the database refuses (a key mismatch)", async () => {
     use({ reservation_page: [failure("P0001", "reservations_unconfigured")] });
     const first = await pageRoute.GET(get(), ctx());
@@ -212,6 +225,11 @@ describe("GET /api/public/reservations/:slug/slots", () => {
     expect((await slotsRoute.GET(get("?date=2026-11-27&party=4"), ctx("X"))).status).toBe(404);
     expect(anon.rpc).not.toHaveBeenCalled();
     use({ reservation_slots: [failure("P0002", "not_found")] });
+    expect((await slotsRoute.GET(get("?date=2026-11-27&party=4"), ctx())).status).toBe(404);
+  });
+
+  it("SP5 (L2): feature_disabled is the same 404 for the slots", async () => {
+    use({ reservation_slots: [failure("P0001", "feature_disabled", "reservations")] });
     expect((await slotsRoute.GET(get("?date=2026-11-27&party=4"), ctx())).status).toBe(404);
   });
 

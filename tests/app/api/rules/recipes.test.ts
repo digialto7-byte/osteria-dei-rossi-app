@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -65,17 +66,17 @@ describe("GET /api/rules/recipes", () => {
     const response = await route.GET(new Request(URL_));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(READ);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("rules_recipes");
   });
 
   it("the waiter gets 403 before any RPC and no session is 401", async () => {
     as("waiter");
     expect((await route.GET(new Request(URL_))).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await route.GET(new Request(URL_))).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an undeclared key (a cost) in the reply never reaches the JSON", async () => {
@@ -99,21 +100,21 @@ describe("PATCH /api/rules/recipes", () => {
       const response = await patch(BODY);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ recipeKey: KEY, changed: true, item: ITEM_JSON });
-      expect(client.rpc.mock.calls[0]).toEqual([
+      expect(dataRpcCalls(client)[0]).toEqual([
         "set_recipe_rules",
         {
           p_recipe_key: KEY,
           p_patch: { minPortions: 5, targetPortions: 30, prepTimeMin: 180 },
         },
       ]);
-      expect(client.rpc.mock.calls).toHaveLength(2);
-      expect(client.rpc.mock.calls[1]![0]).toBe("rules_recipes");
+      expect(dataRpcCalls(client)).toHaveLength(2);
+      expect(dataRpcCalls(client)[1]![0]).toBe("rules_recipes");
     },
   );
 
   it("null clears a rule and falls back to the version", async () => {
     await patch({ recipeKey: KEY, minPortions: null });
-    expect(client.rpc.mock.calls[0]).toEqual([
+    expect(dataRpcCalls(client)[0]).toEqual([
       "set_recipe_rules",
       { p_recipe_key: KEY, p_patch: { minPortions: null } },
     ]);
@@ -127,7 +128,7 @@ describe("PATCH /api/rules/recipes", () => {
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await patch(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401, text/plain 415, over 4 KiB 413", async () => {
@@ -141,7 +142,7 @@ describe("PATCH /api/rules/recipes", () => {
     ).toBe(413);
     client = fakeSupabase({ claims: null });
     expect((await patch(BODY)).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -153,7 +154,7 @@ describe("PATCH /api/rules/recipes", () => {
     ["a fractional target", { recipeKey: KEY, targetPortions: 1.5 }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await patch(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -168,7 +169,7 @@ describe("PATCH /api/rules/recipes", () => {
     const response = await patch(BODY);
     expect(response.status).toBe(status);
     expect((await response.json()).error.code).toBe(apiCode);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
   });
 
   it("an unexpected database error is a 500 with no text", async () => {

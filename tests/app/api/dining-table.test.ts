@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { DINING_TABLES, IDS } from "../../helpers/menu-tables-data";
 
@@ -42,7 +43,7 @@ describe("PATCH /api/dining-tables/:id", () => {
     const response = await patch({ name: "Tavolo 1 (demo)", active: true });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ changed: true, table: DINING_TABLES[0] });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("update_dining_table", {
       p_table: IDS.table1,
       p_patch: { name: "Tavolo 1 (demo)", active: true },
@@ -52,12 +53,12 @@ describe("PATCH /api/dining-tables/:id", () => {
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await patch({ active: false })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a malformed id is refused before any RPC", async () => {
     expect((await patch({ active: false }, "x")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -66,7 +67,7 @@ describe("PATCH /api/dining-tables/:id", () => {
     ["a blank name", { name: "  " }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await patch(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

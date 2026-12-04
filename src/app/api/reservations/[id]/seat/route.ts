@@ -7,6 +7,7 @@ import { seatReservation } from "@/server/reservations/seat";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "waiter"],
+    feature: "reservations",
     params: idParams,
     body: seatBody,
     maxBodyBytes: MAX_RESERVATION_BODY_BYTES,

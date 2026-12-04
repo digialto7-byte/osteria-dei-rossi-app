@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 // Manual ingredient price (plan 2026-12-01): PUT /api/ingredients/:id/manual-price, owner and admin only; the body is the price alone.
@@ -48,7 +49,7 @@ describe("PUT /api/ingredients/:id/manual-price", () => {
         validFrom: "2026-12-01T10:00:00+00:00",
         unitPriceEur: 2.5,
       });
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("set_ingredient_manual_price", {
         p_ingredient: SAFFRON,
         p_unit_price: 2.5,
@@ -60,7 +61,7 @@ describe("PUT /api/ingredients/:id/manual-price", () => {
     for (const role of ["chef", "waiter"]) {
       as(role);
       expect((await put({ unitPriceEur: 2.5 })).status).toBe(403);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 
@@ -77,7 +78,7 @@ describe("PUT /api/ingredients/:id/manual-price", () => {
       expect((await put(body)).status).toBe(400);
     }
     expect((await put({ unitPriceEur: 2.5 }, {}, "x")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("maps the database refusals: 422 price_invalid, 404 not_found, 403", async () => {

@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { PUSH_RESULT } from "../../helpers/push-data";
 
@@ -42,7 +43,7 @@ describe("POST /api/menu/:id/push", () => {
     const response = await post({ pushed: true, pushPrice: 12 });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(PUSH_RESULT);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("push_menu_item", {
       p_item: ITEM,
       p_body: { pushed: true, pushPrice: 12 },
@@ -74,7 +75,7 @@ describe("POST /api/menu/:id/push", () => {
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await post({ pushed: true })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -85,7 +86,7 @@ describe("POST /api/menu/:id/push", () => {
   it("a malformed id is the same 404 as a missing row, without an RPC", async () => {
     const response = await post({ pushed: true }, "not-a-uuid");
     expect(response.status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and a body over 256 bytes is 413", async () => {
@@ -94,7 +95,7 @@ describe("POST /api/menu/:id/push", () => {
       headers: { "content-type": "application/json", "content-length": "257" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -106,7 +107,7 @@ describe("POST /api/menu/:id/push", () => {
   ])("%s is a 400 without any RPC", async (_name, body) => {
     const response = await post(body);
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

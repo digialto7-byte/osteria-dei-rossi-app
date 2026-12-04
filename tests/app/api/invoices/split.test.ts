@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { routeContext, type FakeResult, type FakeSupabase } from "../../../helpers/fake-supabase";
+import {
+  routeContext,
+  type FakeResult,
+  type FakeSupabase,
+  dataRpcCalls,
+} from "../../../helpers/fake-supabase";
 import {
   INVOICE_ID,
   LINE_ID,
@@ -101,7 +106,7 @@ describe("POST /api/invoices/:id/lines/:lineId/split", () => {
     const { error } = await response.json();
     expect(error.code).toBe("split_sum_mismatch");
     expect(error.details).toEqual([{ qtyDiff: -0.5, amountDiff: 0 }]);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("refuses an amount that is one cent short (AT3)", async () => {
@@ -130,7 +135,7 @@ describe("POST /api/invoices/:id/lines/:lineId/split", () => {
   it("answers 404 when the line is not visible", async () => {
     asRole("owner", {}, ok(null));
     expect((await doSplit({ children: half })).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -184,7 +189,7 @@ describe("POST /api/invoices/:id/lines/:lineId/split", () => {
   ])("answers 400 for %s without any call", async (_name, body) => {
     const response = await doSplit(body);
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
@@ -197,7 +202,7 @@ describe("POST /api/invoices/:id/lines/:lineId/split", () => {
   it.each(["chef", "waiter"])("answers 403 for a %s", async (role) => {
     asRole(role);
     expect((await doSplit({ children: half })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
@@ -233,13 +238,13 @@ describe("POST /api/invoices/:id/lines/:lineId/unsplit", () => {
 
   it("answers 400 for a body with fields", async () => {
     expect((await doUnsplit({ x: 1 })).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["chef", "waiter"])("answers 403 for a %s", async (role) => {
     as(role);
     expect((await doUnsplit()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("answers 404 for another tenant's line (P0002)", async () => {

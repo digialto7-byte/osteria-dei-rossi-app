@@ -6,6 +6,7 @@ import { idParams, reverseBody } from "@/server/stock/schemas";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "chef"],
+    feature: "stock",
     params: idParams,
     body: reverseBody,
     maxBodyBytes: MAX_STOCK_BODY_BYTES,

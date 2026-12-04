@@ -45,16 +45,16 @@ set local search_path = "$user", public, extensions;
 select is((select h from pin_md5 where k = 'table_status'), '14ff5153ae8ce6629d7b8d3dcdfa4c06', 'app.table_status is the M17 definition (md5)');
 select is((select h from pin_md5 where k = 'session_statuses'), '6b84a940fc0e3865dc2b3c40952fd608', 'app.session_statuses is the M17 definition (md5)');
 select is((select h from pin_md5 where k = 'menu_item_price_at'), '63df8053c16d94a740cfca40cce504bc', 'app.menu_item_price_at is the M17 definition (md5)');
-select is((select h from pin_md5 where k = 'open_table'), 'db9f3287a1a7a398338cbd793355041a', 'public.open_table is the M17 definition plus the reservations A7b table_joined check (md5, re-pinned on purpose)');
-select is((select h from pin_md5 where k = 'update_table_session'), '9d8b58496e1f6b9ac80b8be312159bac', 'public.update_table_session is the M17 definition (md5)');
+select is((select h from pin_md5 where k = 'open_table'), '61029d7d371f8bb6e68fb531254582e7' /* re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql adds a `perform app.require_feature('orders', ...)` line right after the role check; was db9f3287a1a7a398338cbd793355041a */, 'public.open_table is the M17 definition plus the reservations A7b table_joined check (md5, re-pinned on purpose)');
+select is((select h from pin_md5 where k = 'update_table_session'), '2db104f699eb4def9e08479580a43fe6' /* re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql adds a `perform app.require_feature('orders', ...)` line right after the role check; was 9d8b58496e1f6b9ac80b8be312159bac */, 'public.update_table_session is the M17 definition (md5)');
 select is((select h from pin_md5 where k = 'remaining_portions'), '101983b31ef237a52ae5abd08cfc8028', 'app.remaining_portions is the M16 definition (md5, as on main 0bf2dad)');
 select is((select h from pin_md5 where k = 'batch_remaining'), 'b16c44da4636334a13c472221f5a8222', 'app.batch_remaining is the M15 definition (md5, as on main)');
 select is((select h from pin_md5 where k = 'batch_settle_state'), 'b61fbddb11cc1faf457785379aeee9fe', 'app.batch_settle_state is the M15 definition (md5, as on main)');
 select is((select h from pin_md5 where k = 'lock_batch_rows'), '18e8a7177076048f7ecccb3eb3bb4502', 'app.lock_batch_rows is the M15 definition (md5, as on main)');
-select is((select h from pin_md5 where k = 'discard_batch'), 'ca7a329aa1cc3e74f04d2afebe740c21', 'public.discard_batch is the M15 definition (md5, as on main)');
-select is((select h from pin_md5 where k = 'produce_batch'), 'beb3cb1d11d08cf5093bf79fe1d4d02e', 'public.produce_batch is unchanged (md5, as 159 pins it)');
+select is((select h from pin_md5 where k = 'discard_batch'), 'cd7e9fd9b2298b7714f4e653da0bf072' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was ca7a329aa1cc3e74f04d2afebe740c21 */, 'public.discard_batch is the M15 definition (md5, as on main)');
+select is((select h from pin_md5 where k = 'produce_batch'), 'd1bdb73532d8485e6842e7ebfe9d91d4' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was beb3cb1d11d08cf5093bf79fe1d4d02e */, 'public.produce_batch is unchanged (md5, as 159 pins it)');
 select is((select h from pin_md5 where k = 'business_date'), '150a8a67166e74c83eb14d3a48be9af6', 'app.business_date is the M15 helper (md5, as 159 pins it)');
-select is((select h from pin_md5 where k = 'alert_rules_body'), '2ac38ab6a9ae5ef83ccf94d7679ec387', 'app.alert_rules_body is the M16 body (md5, as 159 pins it)');
+select is((select h from pin_md5 where k = 'alert_rules_body'), '4e17ad0d05f3db07e0054b78c4bf9d6a' /* re-pinned on purpose by SP5 (PR 2): 20261209101500_entitlements_cron_skip.sql adds the enforce-only skip of a tenant whose feature is off (SP5 test 7); was 2ac38ab6a9ae5ef83ccf94d7679ec387 */, 'app.alert_rules_body is the M16 body (md5, as 159 pins it)');
 
 -- The shared check constraints and the alert registry: M18 adds nothing.
 select is((select md5(pg_get_constraintdef(oid)) from pg_constraint where conname = 'audit_event_entity_type_check'),

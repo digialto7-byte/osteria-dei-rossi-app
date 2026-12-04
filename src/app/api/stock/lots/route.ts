@@ -3,7 +3,7 @@ import { getLots } from "@/server/stock/lots";
 import { parseLotsQuery } from "@/server/stock/schemas";
 
 export const GET = withApi(
-  { roles: ["owner", "admin", "chef"] },
+  { roles: ["owner", "admin", "chef"], feature: "stock" },
   async ({ request, supabase, tenantSettings }) =>
     Response.json(
       await getLots(

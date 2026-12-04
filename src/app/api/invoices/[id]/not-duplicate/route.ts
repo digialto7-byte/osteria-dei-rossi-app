@@ -4,7 +4,7 @@ import { notDuplicateBody } from "@/server/invoices/review-schemas";
 import { idParams } from "@/server/master/schemas";
 
 export const POST = withApi(
-  { roles: ["owner", "admin"], params: idParams, body: notDuplicateBody },
+  { roles: ["owner", "admin"], feature: "invoices", params: idParams, body: notDuplicateBody },
   async ({ supabase, params, body }) =>
     Response.json({ review: await clearDuplicate(supabase, params.id, body.partnerId) }),
 );

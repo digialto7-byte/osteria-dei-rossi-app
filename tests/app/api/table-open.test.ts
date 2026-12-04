@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { IDS, SESSION } from "../../helpers/menu-tables-data";
 
@@ -46,7 +47,7 @@ describe("POST /api/tables/:id/open", () => {
       const response = await open(BODY);
       expect(response.status).toBe(201);
       expect(await response.json()).toEqual({ created: true, session: SESSION });
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("open_table", {
         p_table: IDS.table1,
         p_session: IDS.session1,
@@ -65,7 +66,7 @@ describe("POST /api/tables/:id/open", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await open(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -75,7 +76,7 @@ describe("POST /api/tables/:id/open", () => {
 
   it("a malformed table id is refused before any RPC", async () => {
     expect((await open(BODY, "x")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and a body over 4 KiB is 413", async () => {
@@ -86,7 +87,7 @@ describe("POST /api/tables/:id/open", () => {
       headers: { "content-type": "application/json", "content-length": "4097" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -96,7 +97,7 @@ describe("POST /api/tables/:id/open", () => {
     ["a waiter id", { ...BODY, waiterId: IDS.waiterA }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await open(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   const alreadyOpen = () =>
@@ -113,7 +114,7 @@ describe("POST /api/tables/:id/open", () => {
     expect(json.error.code).toBe("table_already_open");
     expect(json.error.details.session).toEqual(SESSION);
     expect(json.error.message).toBe("Il tavolo è già aperto da Cameriere Demo.");
-    expect(client.rpc).toHaveBeenCalledTimes(2);
+    expect(dataRpcCalls(client)).toHaveLength(2);
     expect(client.rpc).toHaveBeenLastCalledWith("table_session_get", { p_session: SESSION.id });
   });
 
@@ -138,7 +139,7 @@ describe("POST /api/tables/:id/open", () => {
     const response = await open(BODY);
     expect(response.status).toBe(409);
     expect((await response.json()).error.details).toBeUndefined();
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
   });
 
   it.each([

@@ -12,6 +12,8 @@ export interface Me {
   tenant: { id: string; name: string; isDemo?: boolean };
   /** The tenant's venue settings. Required: a reply without valid ones is an `error`, never filled with defaults. */
   settings: VenueSettings;
+  /** SP5: the tenant's feature keys; the menu hides the others. Absent in an old cached reply: then nothing is hidden (the API refuses anyway). */
+  features?: readonly string[];
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -90,10 +91,10 @@ describe("GET /api/batches", () => {
   it("the waiter gets 403 before any RPC, and no session is 401", async () => {
     as("waiter");
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("the chef gets the list with one RPC, no cost key, no euro sign", async () => {
@@ -101,7 +102,7 @@ describe("GET /api/batches", () => {
     const response = await get();
     expect(response.status).toBe(200);
     const text = await response.text();
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("batch_list", {
       p_recipe_key: null,
       p_before_at: null,
@@ -119,8 +120,8 @@ describe("GET /api/batches", () => {
     for (const role of ["owner", "admin"]) {
       as(role);
       const body = await (await get()).json();
-      expect(client.rpc, role).toHaveBeenCalledTimes(2);
-      expect(client.rpc).toHaveBeenNthCalledWith(2, "batch_costs", { p_batch_ids: [B1, B2] });
+      expect(dataRpcCalls(client), role).toHaveLength(2);
+      expect(dataRpcCalls(client)[1]).toEqual(["batch_costs", { p_batch_ids: [B1, B2] }]);
       expect(body.items[0].cost, role).toEqual({
         totalEur: 53.5167,
         perPortionEur: 1.7263,
@@ -139,7 +140,7 @@ describe("GET /api/batches", () => {
   it("owner: an empty page does not call batch_costs, and a batch without a cost row is incomplete", async () => {
     as("owner", { batch_list: [ok({ items: [], nextCursor: null })] });
     expect((await (await get()).json()).items).toEqual([]);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     as("owner", { batch_costs: [ok([COSTS[0]])] });
     const body = await (await get()).json();
     expect(body.items[1].cost).toEqual({ totalEur: null, perPortionEur: null, incomplete: true });
@@ -171,7 +172,7 @@ describe("GET /api/batches", () => {
     ]) {
       as("chef");
       expect((await get(query)).status, query).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 

@@ -294,6 +294,20 @@ const ALLOWED_NEW_MIGRATIONS = [
   // SP5 PR 1, re-pinned on purpose by SP5 (was the list ending at 20261209100200_approval_location_stock_only.sql).
   "20261209100300_entitlements_catalogue.sql",
   "20261209100400_entitlements_functions.sql",
+  // SP5 PR 2, re-pinned on purpose by SP5 (was the list ending at 20261209100400_entitlements_functions.sql): the feature checks, trigger, cron skips and demo check.
+  "20261209100400_entitlements_functions.sql",
+  "20261209100500_entitlements_gate_invoices.sql",
+  "20261209100600_entitlements_gate_costing_payables.sql",
+  "20261209100700_entitlements_gate_stock.sql",
+  "20261209100800_entitlements_gate_alerts.sql",
+  "20261209100900_entitlements_gate_production.sql",
+  "20261209101000_entitlements_gate_orders.sql",
+  "20261209101100_entitlements_gate_kitchen_offline_day_close.sql",
+  "20261209101200_entitlements_gate_reservations_weight_push.sql",
+  "20261209101300_entitlements_gate_trigger.sql",
+  "20261209101400_entitlements_gate_public_reservations.sql",
+  "20261209101500_entitlements_cron_skip.sql",
+  "20261209101600_entitlements_gate_demo.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

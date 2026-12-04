@@ -5,6 +5,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -85,7 +86,7 @@ describe("GET /api/batches/:id", () => {
       const response = await get();
       expect(response.status, role).toBe(200);
       expect(await response.json()).toEqual(DETAIL);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("batch_detail", { p_batch: BATCH });
     }
   });
@@ -93,15 +94,15 @@ describe("GET /api/batches/:id", () => {
   it("the waiter gets 403 before any RPC, and no session is 401", async () => {
     as("waiter");
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a malformed id is a 404 without an RPC", async () => {
     expect((await get("nope")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an unknown or foreign batch (P0002) is a 404", async () => {

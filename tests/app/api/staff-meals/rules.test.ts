@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -74,7 +75,7 @@ describe("GET /api/staff-meals", () => {
       const response = await get();
       expect(response.status, role).toBe(200);
       expect(await response.json()).toEqual(RULES);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("staff_meal_rules");
     }
   });
@@ -82,7 +83,7 @@ describe("GET /api/staff-meals", () => {
   it("the waiter gets 403 before any RPC, and no session is 401", async () => {
     as("waiter");
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await get()).status).toBe(401);
   });
@@ -116,7 +117,7 @@ describe("POST /api/staff-meals", () => {
       locationId: null,
       isActive: true,
     });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("set_staff_meal_rule", {
       p_recipe_key: KEY,
       p_ingredient_id: null,
@@ -164,7 +165,7 @@ describe("POST /api/staff-meals", () => {
     }
     as("waiter");
     expect((await post({ recipeKey: KEY, defaultCount: 2 })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await post({ recipeKey: KEY, defaultCount: 2 })).status).toBe(401);
   });
@@ -189,7 +190,7 @@ describe("POST /api/staff-meals", () => {
     ]) {
       expect((await post(bad)).status, JSON.stringify(bad)).toBe(400);
     }
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("staff_meal_target_invalid, count_invalid and unit_mismatch are 422; rules_limit is 409", async () => {

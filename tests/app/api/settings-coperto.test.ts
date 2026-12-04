@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { COPERTO_READ } from "../../helpers/menu-tables-data";
 
@@ -46,7 +47,7 @@ describe("GET /api/settings/coperto", () => {
       const response = await route.GET(new Request(URL_));
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(COPERTO_READ);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("sale_settings_read");
     },
   );
@@ -63,7 +64,7 @@ describe("GET /api/settings/coperto", () => {
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await route.GET(new Request(URL_))).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -78,7 +79,7 @@ describe("PATCH /api/settings/coperto", () => {
     const response = await patch(BODY);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(CHANGE);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("set_sale_settings", { p_patch: BODY });
   });
 
@@ -101,7 +102,7 @@ describe("PATCH /api/settings/coperto", () => {
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await patch(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and a body over 4 KiB is 413", async () => {
@@ -110,7 +111,7 @@ describe("PATCH /api/settings/coperto", () => {
       headers: { "content-type": "application/json", "content-length": "4097" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -120,7 +121,7 @@ describe("PATCH /api/settings/coperto", () => {
     ["a VAT rate that is not allowed", { copertoAmount: 1.5, copertoVatRate: 12 }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await patch(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

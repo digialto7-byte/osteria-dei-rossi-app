@@ -5,6 +5,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { KITCHEN_TICKETS } from "../../helpers/kitchen-data";
 
@@ -80,7 +81,7 @@ describe("GET /api/kitchen/tickets", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual(KITCHEN_TICKETS);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("kitchen_tickets");
   });
 
@@ -88,13 +89,13 @@ describe("GET /api/kitchen/tickets", () => {
     as("waiter");
     const response = await get();
     expect(response.status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
     client = fakeSupabase({ claims: null });
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an empty list is a 200", async () => {

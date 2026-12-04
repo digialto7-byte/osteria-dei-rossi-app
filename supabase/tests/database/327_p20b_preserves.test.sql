@@ -12,14 +12,14 @@ select p.sch, p.name, p.want,
        (select count(*)::int || ',' || coalesce(md5(string_agg(pg_get_functiondef(x.oid), E'\n' order by x.oid::regprocedure::text collate "C")), '-')
           from pg_proc x where x.proname = p.name and x.pronamespace = p.sch::regnamespace) as got
   from (values
-  ('public', 'void_line', '1,4b2c9df7d910b054edb208f621f10305' /* re-pinned on purpose by comanda-uscite (step 7; was 1,d1c3cfff8a2b7a38baad22ef5fa1260d) */),
-  ('public', 'remove_order_line', '1,d6c44c8d39bb757783ee8d0fd6077a9f'),
+  ('public', 'void_line', '1,45d2069d574d5e83596b4f09a0ee1aaf' /* re-pinned on purpose by comanda-uscite (step 7; was 1,d1c3cfff8a2b7a38baad22ef5fa1260d) */), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.void_line (one app.require_feature line added or the SP5 enforce skip); was 4b2c9df7d910b054edb208f621f10305
+  ('public', 'remove_order_line', '1,bc41584d416b3793dfb59965dbd4a2dc'), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.remove_order_line (one app.require_feature line added or the SP5 enforce skip); was d6c44c8d39bb757783ee8d0fd6077a9f
   ('public', 'order_view', '1,79f12c27f923e3173e31f25d62f8aa6a' /* re-pinned on purpose by comanda-uscite (step 17; was 1,3cf6534d) */), -- earlier re-pinned on purpose by DS-BQ-2 (was 5678c095d50f989c42357f86c34793a6)
-  ('public', 'open_table', '1,db9f3287a1a7a398338cbd793355041a'),
-  ('public', 'close_table', '1,f9161bb02afe6c8870ef1d89bbeda9d7'),
+  ('public', 'open_table', '1,61029d7d371f8bb6e68fb531254582e7'), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.open_table (one app.require_feature line added or the SP5 enforce skip); was db9f3287a1a7a398338cbd793355041a
+  ('public', 'close_table', '1,d03ec2ea2cc9ff2f7c2145434f3bdaf5'), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.close_table (one app.require_feature line added or the SP5 enforce skip); was f9161bb02afe6c8870ef1d89bbeda9d7
   ('app', 'close_session_at', '1,e0630890e57c2ae61a4196d651f938f4' /* re-pinned on purpose by comanda-uscite (step 18; was 1,648d2067) */), -- earlier re-pinned on purpose by SP1 (step 6: the tenant's receipt and payment lists after the catalogue checks; was de835f1c09830ee8b23c1e5a4fe07641)
   ('app', 'app_vs_register_json', '1,d11de099acd97026ff10322c635d1445'), -- re-pinned on purpose by SP1 (step 6: the buckets are the tenant's active codes, then a deactivated code the day used; was 3abf16eeaba926f671a0fb5872dc79f2)
-  ('public', 'enter_day_close', '1,6075533f69641d9c932290389df8c928'),
+  ('public', 'enter_day_close', '1,83dfd8f4413bec167b1728d3814a66ac'), -- re-pinned on purpose by SP5 (PR 2): 20261209101100_entitlements_gate_kitchen_offline_day_close.sql re-creates public.enter_day_close (one app.require_feature line added or the SP5 enforce skip); was 6075533f69641d9c932290389df8c928
   ('app', 'split_cents', '1,d05ade62dbe834bd44f49266e96e4808'),
   ('app', 'bill_split_items', '1,1323afd3c4f53ff05480e1141c8501c6'),
   ('app', 'rollup_daily_kpi', '1,472c875de3ded8c9866edaad1c2c0cba'),
@@ -29,11 +29,11 @@ select p.sch, p.name, p.want,
   ('app', 'menu_item_price_at', '1,63df8053c16d94a740cfca40cce504bc'),
   ('app', 'menu_item_availability', '1,5c7553402717dac9b2ac976aab094ec7'),
   ('app', 'apply_op_dispatch', '1,0b9c07bd7464cfd7f76b83028a4fddce' /* re-pinned on purpose by comanda-uscite (step 5; was 1,7ab161507bd2ead75981540dc0890cd2) */),
-  ('public', 'apply_op', '1,ab16069b7caaebb82efcac073614dd4d'),
+  ('public', 'apply_op', '1,4e188391a8fd85fa50f4a2916a79be41'), -- re-pinned on purpose by SP5 (PR 2): 20261209101100_entitlements_gate_kitchen_offline_day_close.sql re-creates public.apply_op (one app.require_feature line added or the SP5 enforce skip); was ab16069b7caaebb82efcac073614dd4d
   ('app', 'deplete_line_batches', '1,0c07b8f712c23d6f7c8a742d33ac1807'),
   ('app', 'post_plate_raw_outflow', '1,db726fcfc59579fa2f327a040601de5b'),
   ('app', 'lock_fire_batches', '1,c8538170fd37474800d1ae278920ba88'),
-  ('public', 'set_sale_settings', '1,e79b8120c6d5385ef635d32afb5cd828'),
+  ('public', 'set_sale_settings', '1,0e1cf303788abdafd52c44b88e95ee8d'), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.set_sale_settings (one app.require_feature line added or the SP5 enforce skip); was e79b8120c6d5385ef635d32afb5cd828
   ('public', 'sale_settings_read', '1,531cb272878c91274d968673b364104b'), -- re-pinned on purpose by SP1 (step 4: 'vatRates' is the tenant's sale list; was 08de8612fab4edd737e5039c0ade5bf6)
   ('app', 'coperto_settings', '1,5eb270334b7d988d7e42dada2559069f'),
   ('public', 'plate_margins_pct', '1,1385b7b4051023745de14f4d395452f5'),
@@ -46,16 +46,16 @@ select p.sch, p.name, p.want,
   from (values
   ('app', 'order_line_guard', '1,fe047d2a5b707be68c687bbea96ffcfc' /* re-pinned on purpose by comanda-uscite (step 3; was 1,2f36b83c7a229b62d17bb56248656cc7) */),
   ('app', 'menu_items_json', '1,222411150c44a925c33076583c4fe5f6'), -- re-pinned on purpose by the review fix (portionWeightG from the terms row; was 1e616ddc3e30ad04fab00dd52512d14d after A2)
-  ('public', 'create_menu_item', '1,8aac30040e9222745c2808bf2c6a9a38'), -- re-pinned on purpose by the review fix (the weight goes on the price row; was 11215c54811bca810a01829e7d1822a2 after A2)
-  ('public', 'update_menu_item', '1,ad440f86e5f9bd43f12d4a7b1aa8df35'), -- re-pinned on purpose by the review fix (push_active, then the weight versioned with the terms row; was 85ae2385eec6b809cf7c8a7f856cef50 after A2)
+  ('public', 'create_menu_item', '1,5dc6e43bb74ebccff9e17e864ebfcad0'), -- re-pinned on purpose by the review fix (the weight goes on the price row; was 11215c54811bca810a01829e7d1822a2 after A2) -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.create_menu_item (one app.require_feature line added or the SP5 enforce skip); was 8aac30040e9222745c2808bf2c6a9a38
+  ('public', 'update_menu_item', '1,f63670362c1266950a054b9bbd91da8a'), -- re-pinned on purpose by the review fix (push_active, then the weight versioned with the terms row; was 85ae2385eec6b809cf7c8a7f856cef50 after A2) -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.update_menu_item (one app.require_feature line added or the SP5 enforce skip); was ad440f86e5f9bd43f12d4a7b1aa8df35
   ('public', 'menu_list', '1,2fd8eca55d7746d86c705139ed311199'),
   ('app', 'plate_cost_rows', '1,74f8698b631b7a24de6161d40a1360af'),
   ('public', 'plate_breakdown', '1,c50146d25eb2acb460b938bab2db32b0'),
   ('app', 'order_line_json', '1,1cf62f04bdd8b4ce06e9bd0eece321c6' /* re-pinned on purpose by comanda-uscite (step 4; was 1,8e00a06b826ee7d086f6c66cf97aea06) */),
-  ('public', 'add_order_line', '1,d0d0c30103e73895afa45a534dc90d81' /* re-pinned on purpose by comanda-uscite (step 4; was 1,73bdd6e8fd97544bc7dfc060ab3f8616) */),
-  ('public', 'update_order_line', '1,630504589c28cda2966614913a86f52d' /* re-pinned on purpose by comanda-uscite (step 4; was 1,007bba16ae1289cea9be012aa50a74cf) */),
+  ('public', 'add_order_line', '1,1d2a640430976bc20258981f0eb56584' /* re-pinned on purpose by comanda-uscite (step 4; was 1,73bdd6e8fd97544bc7dfc060ab3f8616) */), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.add_order_line (one app.require_feature line added or the SP5 enforce skip); was d0d0c30103e73895afa45a534dc90d81
+  ('public', 'update_order_line', '1,06bc36841e1ebbed9c7f1d58a5265a79' /* re-pinned on purpose by comanda-uscite (step 4; was 1,007bba16ae1289cea9be012aa50a74cf) */), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.update_order_line (one app.require_feature line added or the SP5 enforce skip); was 630504589c28cda2966614913a86f52d
   ('app', 'apply_op_check_payload', '1,480e9261a13df0b70c4eb3e12c3eee9d' /* re-pinned on purpose by comanda-uscite (step 5; was 1,e92000c954b0c1895e49054c492a3264) */ /* re-pinned on purpose by comanda-uscite (step 4; was 1,166ed4f0fda5a6c809b3f46be1100561) */),
-  ('public', 'fire_course', '1,13a4f9d5d90a3ed9cff409a4a5a40b36' /* re-pinned on purpose by comanda-uscite (step 5; was 1,d31530c375e143f5b7813c5ffa49e7ee) */),
+  ('public', 'fire_course', '1,0395b299c544f05104cb2aaaedc729cf' /* re-pinned on purpose by comanda-uscite (step 5; was 1,d31530c375e143f5b7813c5ffa49e7ee) */), -- re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql re-creates public.fire_course (one app.require_feature line added or the SP5 enforce skip); was 13a4f9d5d90a3ed9cff409a4a5a40b36
   ('app', 'freeze_line_cost', '1,c9aeaf8590e82fdc46869f360469fc85'),
   ('app', 'ledger_checks_body', '1,44bec28a5f61b440cb3eabf0416fea39'),
   ('app', 'forecast_portion_lines', '1,e3fe7129b872f2ee059e77b55a089914'),
@@ -75,7 +75,7 @@ select p.sch, p.name, p.want,
   ('app', 'menu_item_sale_terms_at', '1,812393e7d9febc0216edfa3569979b5c'), -- re-pinned on purpose by the review fix (portion_weight_g from the price row; was 82fa1b48cdaef73f54a986aaf7264b43 after A2)
   ('app', 'order_weight', '1,0f5a9cade4556e205b5e410dc80cd084'),
   ('public', 'weight_settings', '1,d9a1aeb504edd5360b0850f8d8f02cb5'),
-  ('public', 'set_weight_settings', '1,3839b57876287f106841773cc0b87923')
+  ('public', 'set_weight_settings', '1,4e9d2534c5b814afe017047c5c65f6e6') -- re-pinned on purpose by SP5 (PR 2): 20261209101200_entitlements_gate_reservations_weight_push.sql re-creates public.set_weight_settings (one app.require_feature line added or the SP5 enforce skip); was 3839b57876287f106841773cc0b87923
   ) p (sch, name, want);
 -- Values of the replaced functions on the tree before P2-0b (they must all differ from the new ones: each one was changed on purpose).
 create temp table fn_old (sch text, name text, was text);
@@ -162,6 +162,7 @@ select is((select count(*)::int || ',' || md5(string_agg(p.oid::regprocedure::te
               'push_subscribe', 'push_unsubscribe', 'push_claim', 'push_finish' /* re-pinned on purpose by web push (ADR-051; was: not left out, new in 20261209100000_web_push.sql) */,
               'set_ingredient_manual_price' /* re-pinned on purpose by the manual ingredient price (was: not left out, new in 20261208102200_manual_ingredient_price.sql) */, 'fixed_cost_months', 'invoice_fixed_cost', 'set_invoice_fixed_cost' /* left out on purpose by invoice fixed costs (December 2026) */,
               'feature_check', 'my_features' /* left out on purpose by SP5 (PR 1; was: not left out, new in 20261209100400_entitlements_functions.sql) */,
+              'feature_skipped' /* left out on purpose by SP5 (PR 2; was: not left out, new in 20261209101500_entitlements_cron_skip.sql) */,
               'platform_mfa_enrol_check' /* SP3 step 9: re-pinned on purpose by SP3 (step 9; was: not left out, new in 20261208100550_platform_mfa_enrol_check.sql); MCP connector step 10b: re-pinned on purpose by the MCP connector (PR 3a; was: this comment alone): re-created with a first connector check in 20261208101900_connector_refusals.sql */)), -- P2-2 (20261203*): the trace and covers functions are left out on purpose, each step adds its names; re-pinned on purpose by SP1 (step 7: tenant_settings and set_tenant_settings are left out too)
   '182,2f77316efe3cc05186e67da794abc0b6', 'the public functions other than the two new ones are exactly those of before P2-0b (catalogue md5)');
 select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('weight_settings', 'set_weight_settings')), 2, 'and weight_settings and set_weight_settings are the only new ones');

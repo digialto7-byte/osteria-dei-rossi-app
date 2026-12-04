@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { ENTER_REPLY, REPORT } from "../../helpers/bill-data";
 
@@ -44,7 +45,7 @@ describe("POST /api/day-close", () => {
     const response = await post(BODY);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(ENTER_REPLY);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("enter_day_close", { p_body: BODY });
   });
 
@@ -59,7 +60,7 @@ describe("POST /api/day-close", () => {
       as(role);
       const response = await post(BODY);
       expect(response.status).toBe(403);
-      expect(client.rpc).toHaveBeenCalledTimes(0);
+      expect(dataRpcCalls(client)).toHaveLength(0);
       expect(client.from).not.toHaveBeenCalled();
     },
   );
@@ -82,7 +83,7 @@ describe("POST /api/day-close", () => {
         })
       ).status,
     ).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -95,7 +96,7 @@ describe("POST /api/day-close", () => {
     ["no body keys", {}],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await post(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["register_total_invalid", "business_date_invalid"])(

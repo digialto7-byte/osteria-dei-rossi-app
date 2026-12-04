@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -79,7 +80,7 @@ describe("PUT /api/ingredients/:id/cost-basis (AT3)", () => {
         validFrom: "2026-10-23T10:00:00+00:00",
         unitPriceEur: null,
       });
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("set_ingredient_cost_basis", {
         p_ingredient: BEEF,
         p_basis: "last_price",
@@ -91,7 +92,7 @@ describe("PUT /api/ingredients/:id/cost-basis (AT3)", () => {
     for (const role of ["chef", "waiter"]) {
       as(role);
       expect((await putBasis({ basis: "last_price" })).status).toBe(403);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 
@@ -106,7 +107,7 @@ describe("PUT /api/ingredients/:id/cost-basis (AT3)", () => {
       routeContext({ id: "x" }),
     );
     expect(response.status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("404 for an ingredient of another tenant (P0002) and 403 from the database", async () => {
@@ -169,7 +170,7 @@ describe("/api/settings", () => {
       as(role);
       expect((await getSettings()).status).toBe(403);
       expect((await patchSettings({ priceVariancePct: 5 })).status).toBe(403);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 
@@ -196,7 +197,7 @@ describe("/api/settings", () => {
     expect((await patchSettings("x", { headers: { "content-type": "text/plain" } })).status).toBe(
       415,
     );
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("PATCH: settings_invalid is a 422 with the field and code, in API names", async () => {
@@ -222,7 +223,7 @@ describe("strict queries on the GET routes (plan §3.6)", () => {
     const response = await getSettings("?x=1");
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe("invalid_request");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("GET /api/fixed-costs: an unknown parameter is a 400 before any query", async () => {
@@ -251,7 +252,7 @@ describe("/api/fixed-costs (owner and admin, founder 2026-12-02)", () => {
     as(role);
     expect((await getFixed()).status).toBe(403);
     expect((await postFixed(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
@@ -331,7 +332,7 @@ describe("/api/fixed-costs (owner and admin, founder 2026-12-02)", () => {
       jsonRequest(`${BASE}/fixed-costs`, "x", { headers: { "content-type": "text/plain" } }),
     );
     expect(plain.status).toBe(415);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("POST: fixed_cost_invalid is a 422 with details in API names", async () => {

@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { LINE_STEW, OIDS } from "../../helpers/orders-data";
 
@@ -46,7 +47,7 @@ describe("POST /api/order-lines/:id/void", () => {
       const response = await voidLine(BODY);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(REPLY);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("void_line", { p_line: OIDS.line1, p_body: BODY });
     },
   );
@@ -65,7 +66,7 @@ describe("POST /api/order-lines/:id/void", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await voidLine(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401, a malformed id 404, text/plain 415, a body over 2 KiB 413", async () => {
@@ -80,7 +81,7 @@ describe("POST /api/order-lines/:id/void", () => {
       headers: { "content-type": "application/json", "content-length": "2049" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -91,7 +92,7 @@ describe("POST /api/order-lines/:id/void", () => {
     ["a stray key", { ...BODY, note: "x" }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await voidLine(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["stale", "voided", "session_closed"] as const)(

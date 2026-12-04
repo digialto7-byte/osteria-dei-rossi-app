@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { SERVICE_SESSION_ID, SESSION_SERVICE } from "../../helpers/services-data";
 
@@ -46,7 +47,7 @@ describe("POST /api/table-sessions/:id/service", () => {
     const response = await move({ serviceKey: "pranzo" });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(SESSION_SERVICE);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("set_session_service", {
       p_session: SERVICE_SESSION_ID,
       p_body: { serviceKey: "pranzo" },
@@ -70,19 +71,19 @@ describe("POST /api/table-sessions/:id/service", () => {
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await move({ serviceKey: "pranzo" })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
     as("none");
     expect((await move({ serviceKey: "pranzo" })).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a malformed id is 404 without an RPC", async () => {
     const response = await move({ serviceKey: "pranzo" }, "not-a-uuid");
     expect(response.status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and a big body is 413", async () => {
@@ -93,7 +94,7 @@ describe("POST /api/table-sessions/:id/service", () => {
       headers: { "content-type": "application/json", "content-length": "5000" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -104,7 +105,7 @@ describe("POST /api/table-sessions/:id/service", () => {
     ["a key that is too short", { serviceKey: "c" }],
   ])("%s is 400 without an RPC", async (_label, body) => {
     expect((await move(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("service_day_final is 409 with the Italian sentence", async () => {

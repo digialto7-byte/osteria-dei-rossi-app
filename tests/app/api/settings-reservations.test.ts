@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import {
   RESERVATION_SETTINGS,
@@ -64,7 +65,7 @@ describe("GET /api/settings/reservations", () => {
     const response = await getSettings();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(RESERVATION_SETTINGS);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("reservation_settings");
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
@@ -72,18 +73,18 @@ describe("GET /api/settings/reservations", () => {
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await getSettings()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
     as("none");
     expect((await getSettings()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("any query is 400 without an RPC", async () => {
     expect((await getSettings("?x=1")).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a reply with an extra key is a 500 that leaks nothing", async () => {
@@ -113,14 +114,14 @@ describe("PATCH /api/settings/reservations", () => {
     const response = await patchSettings(BODY);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(SET_RESERVATION_SETTINGS);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("set_reservation_settings", { p_body: BODY });
   });
 
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await patchSettings(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -136,7 +137,7 @@ describe("PATCH /api/settings/reservations", () => {
       headers: { "content-type": "application/json", "content-length": "5120" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a full service row is sent as given", async () => {
@@ -234,7 +235,7 @@ describe("PATCH /api/settings/reservations", () => {
     ],
   ])("%s is 400 without an RPC", async (_label, body) => {
     expect((await patchSettings(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -341,7 +342,7 @@ describe("GET and PUT /api/settings/reservations/tables", () => {
     const response = await getTables();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(TABLE_BOOKING);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("table_booking");
   });
 
@@ -350,7 +351,7 @@ describe("GET and PUT /api/settings/reservations/tables", () => {
     const response = await putTables(BODY);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(SET_TABLE_BOOKING);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("set_table_booking", { p_body: BODY });
   });
 
@@ -358,7 +359,7 @@ describe("GET and PUT /api/settings/reservations/tables", () => {
     as(role);
     expect((await getTables()).status).toBe(403);
     expect((await putTables(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -376,7 +377,7 @@ describe("GET and PUT /api/settings/reservations/tables", () => {
         })
       ).status,
     ).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a null seats is allowed (the table is listed without seats)", async () => {
@@ -405,7 +406,7 @@ describe("GET and PUT /api/settings/reservations/tables", () => {
     ],
   ])("%s is 400 without an RPC", async (_label, body) => {
     expect((await putTables(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("P0002 table_not_found is 404", async () => {

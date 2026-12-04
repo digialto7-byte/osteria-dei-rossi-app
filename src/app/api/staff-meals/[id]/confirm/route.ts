@@ -8,6 +8,7 @@ import { confirmBody } from "@/server/staff-meals/schemas";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "chef"],
+    feature: "production",
     params: idParams,
     body: confirmBody,
     maxBodyBytes: MAX_STAFF_MEAL_BODY_BYTES,

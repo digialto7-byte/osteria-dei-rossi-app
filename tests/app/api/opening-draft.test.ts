@@ -7,6 +7,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 
 // Opening stock step 14 (docs/plans/2026-11-18-opening-stock.md §3.9, §5 step 14): the draft routes. Owner and admin only (roles are also
@@ -103,7 +104,7 @@ describe("role table", () => {
     for (const role of ["owner", "admin"]) {
       as(role);
       expect((await call()).status, role).toBe(200);
-      expect(client.rpc, role).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client), role).toHaveLength(1);
     }
   });
 
@@ -111,7 +112,7 @@ describe("role table", () => {
     for (const role of ["chef", "waiter"]) {
       as(role);
       expect((await call()).status, role).toBe(403);
-      expect(client.rpc, role).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client), role).toHaveLength(0);
     }
   });
 
@@ -134,7 +135,7 @@ describe("PUT /api/stock/opening/draft/lines", () => {
     const response = await putLines();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ lines: [{ ...LINE, locationId: LOC }] });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("opening_draft_put", { p_lines: [PUT_LINE] });
   });
 
@@ -155,7 +156,7 @@ describe("PUT /api/stock/opening/draft/lines", () => {
     ).toBe(413);
     expect((await putLines({ lines: [{ ...PUT_LINE, note: "x" }] })).status).toBe(400);
     expect((await putLines({ lines: [PUT_LINE], tenantId: LOC })).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("opening_location_counted is a 409 with details.date; opening_line_duplicate a 422", async () => {
@@ -213,7 +214,7 @@ describe("GET and DELETE", () => {
     expect(client.rpc).toHaveBeenCalledWith("opening_draft_remove", { p_ids: [ID] });
     as("owner");
     expect((await removeLine("abc")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("DELETE ?locationId= calls opening_draft_clear; a missing or bad locationId is a 400", async () => {
@@ -223,7 +224,7 @@ describe("GET and DELETE", () => {
     for (const q of ["", "?locationId=abc", `?locationId=${LOC}&x=1`]) {
       as("owner");
       expect((await clearDraft(q)).status, q).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 });

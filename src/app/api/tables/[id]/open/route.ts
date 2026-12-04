@@ -7,6 +7,7 @@ import { idParams, openTableBody } from "@/server/tables/schemas";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "waiter"],
+    feature: "orders",
     params: idParams,
     body: openTableBody,
     maxBodyBytes: MAX_TABLES_BODY_BYTES,

@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -65,7 +66,7 @@ describe("/api/invoices/:id/fixed-cost and /api/fixed-costs/months (owner and ad
     expect((await getLink()).status).toBe(403);
     expect((await putLink({ category: "rent" })).status).toBe(403);
     expect((await getMonths()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["owner", "admin"])("%s links an invoice and reads it back", async (role) => {
@@ -88,7 +89,7 @@ describe("/api/invoices/:id/fixed-cost and /api/fixed-costs/months (owner and ad
     as("owner");
     expect((await putLink({ category: "food" })).status).toBe(400);
     expect((await putLink({ category: "rent", extra: 1 })).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a mixed invoice is a 409 invoice_has_stock_lines", async () => {

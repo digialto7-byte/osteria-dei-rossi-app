@@ -48,7 +48,6 @@ describe("GET /api/dashboard: who", () => {
       // Opening stock step 17 (lead ruling 2026-11-18): the set-up flag is read outside the dashboard snapshot on purpose.
       expect(dataRpcCalls(client)).toHaveLength(2);
       expect(tenantSettingsCalls(client)).toBe(1); // the zone for the alert times (SP1 step 11)
-      expect(client.rpc).toHaveBeenCalledTimes(3);
       expect(client.rpc).toHaveBeenCalledWith("dashboard_summary");
       expect(client.rpc).toHaveBeenCalledWith("opening_stock_summary", {});
       expect(client.from).not.toHaveBeenCalled();
@@ -59,7 +58,7 @@ describe("GET /api/dashboard: who", () => {
     as(role);
     const response = await get();
     expect(response.status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
@@ -77,7 +76,7 @@ describe("GET /api/dashboard: who", () => {
       });
       const response = await get();
       expect(response.status).toBe(403);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("staff_session_active");
       expect(client.from).not.toHaveBeenCalled();
     },
@@ -103,7 +102,7 @@ describe("GET /api/dashboard: who", () => {
   it("no session: 401, nothing read", async () => {
     as("none");
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["?x=1", "?locale=en", "?filter=open"])(
@@ -115,7 +114,7 @@ describe("GET /api/dashboard: who", () => {
       expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
         "invalid_request",
       );
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     },
   );
 });

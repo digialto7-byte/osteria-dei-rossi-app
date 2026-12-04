@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { claimsFor, fakeSupabase, type FakeSupabase } from "../../helpers/fake-supabase";
+import {
+  claimsFor,
+  fakeSupabase,
+  type FakeSupabase,
+  dataRpcCalls,
+} from "../../helpers/fake-supabase";
 
 let client: FakeSupabase;
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => client }));
@@ -31,7 +36,7 @@ describe("GET /api/reservations/board", () => {
       const response = await get();
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(BOARD);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("reservation_board");
     },
   );
@@ -41,7 +46,7 @@ describe("GET /api/reservations/board", () => {
     expect((await get()).status).toBe(403);
     as("none");
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a reply with seats or any other key is a 500 (strict shape: the waiter never sees more)", async () => {

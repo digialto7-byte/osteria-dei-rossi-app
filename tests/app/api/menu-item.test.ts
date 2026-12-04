@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { IDS, MAPPED_ITEM, WEIGHTED_ITEM } from "../../helpers/menu-tables-data";
 
@@ -53,7 +54,7 @@ describe("PATCH /api/menu/:id with the weight keys (P2-0b)", () => {
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await patch(SWITCH)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -78,7 +79,7 @@ describe("PATCH /api/menu/:id", () => {
       const response = await patch({ price: 15, vatRate: 22 });
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ changed: true, item: MAPPED_ITEM });
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("update_menu_item", {
         p_item: IDS.item,
         p_patch: { price: 15, vatRate: 22 },
@@ -102,7 +103,7 @@ describe("PATCH /api/menu/:id", () => {
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await patch({ price: 15 })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -113,7 +114,7 @@ describe("PATCH /api/menu/:id", () => {
   it("a malformed id is refused before any RPC (the same 404 as a missing row)", async () => {
     const response = await patch({ price: 15 }, "not-a-uuid");
     expect(response.status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and a body over 4 KiB is 413", async () => {
@@ -124,7 +125,7 @@ describe("PATCH /api/menu/:id", () => {
       headers: { "content-type": "application/json", "content-length": "4097" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -135,7 +136,7 @@ describe("PATCH /api/menu/:id", () => {
   ])("%s is a 400 without any RPC", async (_name, body) => {
     const response = await patch(body);
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

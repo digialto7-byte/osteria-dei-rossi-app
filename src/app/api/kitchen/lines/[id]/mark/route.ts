@@ -9,6 +9,7 @@ import { measured } from "@/server/orders/timing";
 export const POST = withApi(
   {
     roles: ["chef", "owner", "admin"],
+    feature: "kitchen",
     params: idParams,
     body: markLineBody,
     maxBodyBytes: MAX_KITCHEN_BODY_BYTES,

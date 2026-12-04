@@ -5,7 +5,7 @@ import {
 } from "@/server/reports/extraction-quality";
 
 export const GET = withApi(
-  { roles: ["owner", "admin"] },
+  { roles: ["owner", "admin"], feature: "reports" },
   async ({ request, supabase, tenantSettings }) => {
     const query = parseExtractionQualityQuery(
       new URL(request.url),

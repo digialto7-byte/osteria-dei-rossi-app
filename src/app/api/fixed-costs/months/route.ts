@@ -5,7 +5,7 @@ import { listFixedCostMonths } from "@/server/costing/invoice-fixed-costs";
 // The last twelve months of fixed costs, split «da fatture» and «inserito a mano»: owner and admin
 // (founder 2026-12-02).
 export const GET = withApi(
-  { roles: ["owner", "admin"] },
+  { roles: ["owner", "admin"], feature: "costing" },
   async ({ request, supabase, tenantSettings }) => {
     assertNoQuery(new URL(request.url));
     return Response.json(await listFixedCostMonths(supabase, (await tenantSettings()).timeZone));

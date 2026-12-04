@@ -4,7 +4,7 @@ import { rejectInvoice } from "@/server/invoices/approval";
 import { idParams } from "@/server/master/schemas";
 
 export const POST = withApi(
-  { roles: ["owner", "admin"], params: idParams, body: rejectBody },
+  { roles: ["owner", "admin"], feature: "invoices", params: idParams, body: rejectBody },
   async ({ supabase, params, body }) =>
     Response.json(await rejectInvoice(supabase, params.id, body)),
 );

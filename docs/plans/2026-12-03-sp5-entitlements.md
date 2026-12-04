@@ -156,3 +156,17 @@ PR 1 details settled while building:
   owner's off. The checked mark's GUC name is the key's md5 (no collisions). The observation log keeps at most 32 entries per tenant, key and
   day (the rest count as `other`). **Open for SP11:** an override with `monthly_limit` null falls back to the plan's limit, so an override
   cannot mean "unlimited" yet.
+
+## 11. PR 2 decisions (for the lead)
+
+- `purge_demo_data` and route `demo/purge` stay ungated (a tenant can always clean up); `erase_reservation_contact` and its route stay ungated
+  (GDPR erasure).
+- `mcp` has no `withApi` (connector token) and `connector/consent`, `consent/deny`, `grants` are `authenticated` routes: no `feature:`; the
+  connector functions are catalogued `none`, gated by `app.connector_enabled`. **Open:** `connector_booking_commit` creates a reservation
+  without checking `reservations`; gate it too, or leave the connector switch as the only gate?
+- `set_ingredient_rules` and `set_recipe_rules` are gated whole under `alerts`; `set_service_periods` → `day_close`; `set_session_service`,
+  `set_sale_settings` → `orders`; `set_table_booking` → `reservations`; `set_ingredient_critical` → `stock`; `forecast`,
+  `record_dashboard_open` → API only.
+- Cron skips live in the SQL claim and wake functions (`alert_rules_body`, `reservation_mail_claim_at`, `reservation_mail_due`,
+  `push_claim_at`, `push_due`, `extraction_claim`), in enforce only; push is skipped on `reservations`; the cron routes are unchanged.
+- Only `reports/push-list` and `reports/forecast` are `push_forecast`; the other reports routes are `reports`; `recipes/*/cost` stays core.

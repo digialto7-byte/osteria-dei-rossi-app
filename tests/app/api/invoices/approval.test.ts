@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { routeContext, type FakeResult, type FakeSupabase } from "../../../helpers/fake-supabase";
+import {
+  routeContext,
+  type FakeResult,
+  type FakeSupabase,
+  dataRpcCalls,
+} from "../../../helpers/fake-supabase";
 import {
   APPROVED_TABLES,
   INVOICE_ID,
@@ -174,20 +179,20 @@ describe("POST /api/invoices/:id/approve", () => {
     as(role);
     const response = await approve();
     expect(response.status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
   it("answers 401 without a session", async () => {
     as("none");
     expect((await approve()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("requires application/json", async () => {
     const response = await approve("x", { headers: { "content-type": "text/plain" } });
     expect(response.status).toBe(415);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -199,7 +204,7 @@ describe("POST /api/invoices/:id/approve", () => {
   ])("answers 400 for %s before any call", async (_name, body) => {
     const response = await approve(body);
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("answers 404 for a malformed invoice id without calling the database", async () => {
@@ -212,7 +217,7 @@ describe("POST /api/invoices/:id/approve", () => {
       routeContext({ id: "x" }),
     );
     expect(response.status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("offers no GET, PUT, PATCH or DELETE", () => {
@@ -275,7 +280,7 @@ describe("POST /api/invoices/:id/reject", () => {
   ])("answers 400 for %s before any call", async (_name, body) => {
     const response = await reject(body);
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("maps invalid_request from the database to 400", async () => {
@@ -315,7 +320,7 @@ describe("POST /api/invoices/:id/reject", () => {
     as(role);
     const response = await reject({ reason: "x" });
     expect(response.status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
@@ -325,7 +330,7 @@ describe("POST /api/invoices/:id/reject", () => {
     as("owner");
     const response = await reject("x", { headers: { "content-type": "text/plain" } });
     expect(response.status).toBe(415);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("offers no GET, PUT, PATCH or DELETE", () => {
@@ -338,7 +343,7 @@ describe("the preview in a refreshed review", () => {
   it("is read after a successful approval, never before the call", async () => {
     as("owner", { approve_invoice: APPROVED_RESULT }, APPROVED_TABLES);
     await approve();
-    const names = client.rpc.mock.calls.map(([name]) => name);
+    const names = dataRpcCalls(client).map(([name]) => name);
     expect(names[0]).toBe("approve_invoice");
     expect(names.slice(1)).toEqual(["invoice_approval_preview"]);
   });

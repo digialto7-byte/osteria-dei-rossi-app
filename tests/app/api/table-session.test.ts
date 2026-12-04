@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { IDS, SESSION } from "../../helpers/menu-tables-data";
 
@@ -46,7 +47,7 @@ describe("PATCH /api/table-sessions/:id", () => {
       const response = await patch({ billRequested: true });
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(WITH_STATUS);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("update_table_session", {
         p_session: IDS.session1,
         p_patch: { billRequested: true },
@@ -65,7 +66,7 @@ describe("PATCH /api/table-sessions/:id", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await patch({ covers: 5 })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -75,7 +76,7 @@ describe("PATCH /api/table-sessions/:id", () => {
 
   it("a malformed id is refused before any RPC", async () => {
     expect((await patch({ covers: 5 }, "x")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and a body over 4 KiB is 413", async () => {
@@ -94,7 +95,7 @@ describe("PATCH /api/table-sessions/:id", () => {
     ["an unknown key", { covers: 2, closedAt: "2026-11-02T20:00:00Z" }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await patch(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

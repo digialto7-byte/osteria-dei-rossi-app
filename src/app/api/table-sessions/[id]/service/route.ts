@@ -10,6 +10,7 @@ import { sessionServiceBody } from "@/server/services/schemas";
 export const POST = withApi(
   {
     roles: ["owner", "admin"],
+    feature: "orders",
     params: idParams,
     body: sessionServiceBody,
     maxBodyBytes: MAX_SESSION_SERVICE_BODY_BYTES,

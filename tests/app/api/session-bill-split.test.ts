@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { BILL_BY_ITEMS, BIDS } from "../../helpers/bill-data";
 
@@ -51,7 +52,7 @@ describe("POST /api/table-sessions/:id/bill/split", () => {
     const response = await post(BODY);
     expect(response.status).toBe(200);
     expect((await response.json()).split.mode).toBe("items");
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("session_bill", {
       p_session: BIDS.session,
       p_split: { mode: "items", ...BODY },
@@ -61,7 +62,7 @@ describe("POST /api/table-sessions/:id/bill/split", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await post(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401, a malformed id 404, text/plain 415, a body over 16 KiB 413, all without an RPC", async () => {
@@ -76,7 +77,7 @@ describe("POST /api/table-sessions/:id/bill/split", () => {
       headers: { "content-type": "application/json", "content-length": "16385" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -96,7 +97,7 @@ describe("POST /api/table-sessions/:id/bill/split", () => {
     ["no body keys", {}],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await post(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("split_invalid is a 422 whose details are the reason only", async () => {

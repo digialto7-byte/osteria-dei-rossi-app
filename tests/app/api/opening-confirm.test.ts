@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 
 // Opening stock step 15 (plan 2026-11-18 §3.9, §5 step 15): POST confirm and POST reverse. Owner and admin only; one RPC each.
@@ -62,7 +63,7 @@ describe("POST /api/stock/opening/confirm", () => {
     const response = await confirm();
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual(BOOKED);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("post_opening_stock", {
       p_location: LOC,
       p_effective_on: "2026-12-01",
@@ -102,7 +103,7 @@ describe("POST /api/stock/opening/confirm", () => {
     ]) {
       as("owner");
       expect((await confirm(body)).status).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 });
@@ -120,7 +121,7 @@ describe("POST /api/stock/opening/:id/reverse", () => {
 
   it("{reason: 'foo'} is a 400 with no RPC", async () => {
     expect((await reverse({ reason: "foo" })).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("already_reversed and opening_draft_not_empty are 409; opening_not_found a 404", async () => {
@@ -141,7 +142,7 @@ describe("roles", () => {
       as(role);
       expect((await confirm()).status, role).toBe(403);
       expect((await reverse()).status, role).toBe(403);
-      expect(client.rpc, role).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client), role).toHaveLength(0);
     }
     as("admin");
     expect((await confirm()).status).toBe(201);

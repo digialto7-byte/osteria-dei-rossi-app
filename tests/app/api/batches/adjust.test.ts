@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -51,7 +52,7 @@ describe("POST /api/batches/:id/adjust", () => {
 
   it("calls adjust_batch once with the exact arguments", async () => {
     await post({ counted: 5 });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("adjust_batch", { p_batch: BATCH, p_counted: 5 });
   });
 
@@ -70,15 +71,15 @@ describe("POST /api/batches/:id/adjust", () => {
   it("the waiter gets 403 before any RPC, and no session is 401", async () => {
     as("waiter");
     expect((await post()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await post()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a malformed id is a 404 without an RPC", async () => {
     expect((await post({ counted: 5 }, "nope")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is a 415, a body over 2 KiB a 413, an extra key or a bad count a 400; none reaches the RPC", async () => {
@@ -95,7 +96,7 @@ describe("POST /api/batches/:id/adjust", () => {
     for (const bad of [{ counted: 5, unit_cost: 1 }, { counted: -1 }, { counted: 1.23456 }, {}]) {
       expect((await post(bad)).status, JSON.stringify(bad)).toBe(400);
     }
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("count_invalid from the database is a 422, an unknown batch a 404", async () => {

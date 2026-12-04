@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { TABLES_LIST } from "../../helpers/menu-tables-data";
 
@@ -31,21 +32,21 @@ describe("GET /api/tables", () => {
     const response = await route.GET(new Request(URL_));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(TABLES_LIST);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("tables_list");
   });
 
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await route.GET(new Request(URL_))).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
   it("no session is 401", async () => {
     client = fakeSupabase({ claims: null });
     expect((await route.GET(new Request(URL_))).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an injected unit_cost / margin_eur never reaches the JSON", async () => {

@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { DAY_SERVICES } from "../../helpers/services-data";
 
@@ -45,7 +46,7 @@ describe("GET /api/day-close/services", () => {
       const response = await get("?date=2026-11-04");
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(DAY_SERVICES);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("day_services", { p_date: "2026-11-04" });
     },
   );
@@ -64,7 +65,7 @@ describe("GET /api/day-close/services", () => {
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -76,7 +77,7 @@ describe("GET /api/day-close/services", () => {
     "%s is 400 without an RPC",
     async (query) => {
       expect((await get(query)).status).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     },
   );
 

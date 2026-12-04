@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { routeContext, type FakeResult, type FakeSupabase } from "../../../helpers/fake-supabase";
+import {
+  routeContext,
+  type FakeResult,
+  type FakeSupabase,
+  dataRpcCalls,
+} from "../../../helpers/fake-supabase";
 import {
   INVOICE_ID,
   LINE_ID,
@@ -97,7 +102,7 @@ describe("PATCH /api/invoices/:id/lines/:lineId", () => {
     const response = await patch({ isStock: false });
     expect(response.status).toBe(422);
     expect((await response.json()).error.code).toBe("cost_centre_required");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
@@ -105,7 +110,7 @@ describe("PATCH /api/invoices/:id/lines/:lineId", () => {
     const response = await patch({ qty: 2, creditQty: 3 });
     expect(response.status).toBe(422);
     expect((await response.json()).error.code).toBe("credit_qty_exceeds_qty");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
@@ -116,7 +121,7 @@ describe("PATCH /api/invoices/:id/lines/:lineId", () => {
     expect((await response.json()).error.code).toBe("credit_qty_exceeds_qty");
     expect(client.query.eq).toHaveBeenCalledWith("id", LINE_ID);
     expect(client.query.eq).toHaveBeenCalledWith("invoice_id", INVOICE_ID);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("accepts a credit equal to the stored qty", async () => {
@@ -128,7 +133,7 @@ describe("PATCH /api/invoices/:id/lines/:lineId", () => {
   it("answers 404 for a credit on a line that is not visible", async () => {
     as("owner", ok(null), { invoice_line: [ok(null)] });
     expect((await patch({ creditQty: 1 })).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -178,20 +183,20 @@ describe("PATCH /api/invoices/:id/lines/:lineId", () => {
     const response = await patch(body);
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe("invalid_request");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("answers 400 for invalid JSON and 415 for a text body", async () => {
     expect((await patch("{nope")).status).toBe(400);
     const text = await patch("qty=1", { headers: { "content-type": "text/plain" } });
     expect(text.status).toBe(415);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["chef", "waiter"])("answers 403 for a %s before any call", async (role) => {
     as(role);
     expect((await patch({ qty: 1 })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
@@ -212,7 +217,7 @@ describe("PATCH /api/invoices/:id/lines/:lineId", () => {
       routeContext({ id: INVOICE_ID, lineId: "x" }),
     );
     expect(response.status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("exports only PATCH", () => {

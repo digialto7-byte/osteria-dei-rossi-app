@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { SERVICE_MENU } from "../../helpers/menu-tables-data";
 
@@ -76,7 +77,7 @@ describe("GET /api/menu", () => {
     const response = await route.GET(new Request(URL_));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(SERVICE_MENU);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("menu_list");
     expect(client.from).not.toHaveBeenCalled();
   });
@@ -85,14 +86,14 @@ describe("GET /api/menu", () => {
     as("chef");
     const response = await route.GET(new Request(URL_));
     expect(response.status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
   it("no session is 401 before any RPC", async () => {
     client = fakeSupabase({ claims: null });
     expect((await route.GET(new Request(URL_))).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an injected unit_cost / margin_eur never reaches the JSON (strict output: a 500)", async () => {

@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -75,17 +76,17 @@ describe("GET /api/rules/suppliers", () => {
     const response = await route.GET(new Request(URL_));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(READ);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("rules_suppliers");
   });
 
   it("the waiter gets 403 before any RPC and no session is 401", async () => {
     as("waiter");
     expect((await route.GET(new Request(URL_))).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await route.GET(new Request(URL_))).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an undeclared key in the reply never reaches the JSON", async () => {
@@ -109,21 +110,21 @@ describe("PATCH /api/rules/suppliers", () => {
       const response = await patch(BODY);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ supplierId: SUP, changed: true, item: ITEM_JSON });
-      expect(client.rpc.mock.calls[0]).toEqual([
+      expect(dataRpcCalls(client)[0]).toEqual([
         "set_supplier_delivery",
         {
           p_supplier: SUP,
           p_patch: { leadTimeDays: 2, deliveryWeekdays: [4, 1], orderCutoffTime: "11:00" },
         },
       ]);
-      expect(client.rpc.mock.calls).toHaveLength(2);
-      expect(client.rpc.mock.calls[1]![0]).toBe("rules_suppliers");
+      expect(dataRpcCalls(client)).toHaveLength(2);
+      expect(dataRpcCalls(client)[1]![0]).toBe("rules_suppliers");
     },
   );
 
   it("clears with null and accepts an empty weekday list", async () => {
     await patch({ supplierId: SUP, orderCutoffTime: null, deliveryWeekdays: [] });
-    expect(client.rpc.mock.calls[0]).toEqual([
+    expect(dataRpcCalls(client)[0]).toEqual([
       "set_supplier_delivery",
       { p_supplier: SUP, p_patch: { orderCutoffTime: null, deliveryWeekdays: [] } },
     ]);
@@ -141,7 +142,7 @@ describe("PATCH /api/rules/suppliers", () => {
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await patch(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401, text/plain 415, over 4 KiB 413", async () => {
@@ -155,7 +156,7 @@ describe("PATCH /api/rules/suppliers", () => {
     ).toBe(413);
     client = fakeSupabase({ claims: null });
     expect((await patch(BODY)).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -171,7 +172,7 @@ describe("PATCH /api/rules/suppliers", () => {
   ])("%s is a 400 without any RPC", async (_name, body) => {
     const response = await patch(body);
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -186,7 +187,7 @@ describe("PATCH /api/rules/suppliers", () => {
     const response = await patch(BODY);
     expect(response.status).toBe(status);
     expect((await response.json()).error.code).toBe(apiCode);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
   });
 
   it("an unexpected database error is a 500 with no text", async () => {

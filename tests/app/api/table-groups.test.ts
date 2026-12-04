@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import {
   CREATE_TABLE_GROUP,
@@ -61,14 +62,14 @@ describe("POST /api/table-groups", () => {
     const response = await create(BODY);
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual(CREATE_TABLE_GROUP);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("create_table_group", { p_body: BODY });
   });
 
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await create(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -85,7 +86,7 @@ describe("POST /api/table-groups", () => {
         })
       ).status,
     ).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -100,7 +101,7 @@ describe("POST /api/table-groups", () => {
     ["a missing seats", { name: BODY.name, tableIds: BODY.tableIds }],
   ])("%s is 400 without an RPC", async (_label, body) => {
     expect((await create(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("the name is trimmed before it is sent", async () => {
@@ -142,19 +143,19 @@ describe("POST /api/table-groups/:id/deactivate", () => {
     const response = await deactivate(GROUP_1);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(DEACTIVATE_TABLE_GROUP);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("deactivate_table_group", { p_group: GROUP_1 });
   });
 
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await deactivate(GROUP_1)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a malformed id is 404 without an RPC", async () => {
     expect((await deactivate("not-a-uuid")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an unknown group (P0002) is 404", async () => {
@@ -168,6 +169,6 @@ describe("POST /api/table-groups/:id/deactivate", () => {
       routeContext({ id: GROUP_1 }),
     );
     expect(response.status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });

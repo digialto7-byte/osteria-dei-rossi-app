@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import {
   ADD_REPLY,
@@ -59,7 +60,7 @@ describe("GET /api/table-sessions/:id/lines", () => {
     const response = await get();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(ORDER_VIEW);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("order_view", { p_session: OIDS.session });
     expect(client.from).not.toHaveBeenCalled();
   });
@@ -75,18 +76,18 @@ describe("GET /api/table-sessions/:id/lines", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
     client = fakeSupabase({ claims: null });
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a malformed session id is a 404 without any RPC", async () => {
     expect((await get("x")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("session_not_found is a 404", async () => {
@@ -183,14 +184,14 @@ describe("POST /api/table-sessions/:id/lines with a weight (P2-0b)", () => {
   it("a weight of 9 000 passes the schema and is judged by the database (no TS maximum)", async () => {
     as("waiter", { add_order_line: [ok(ADD_STEAK_REPLY)] });
     expect((await post({ ...STEAK, weightG: 9000 })).status).toBe(201);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
   });
 
   it("40 g (below the minimum) is a 400 invalid_request from the schema, never the database's weight_invalid", async () => {
     const response = await post({ ...STEAK, weightG: 40 });
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe("invalid_request");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("50 g, the minimum, passes the schema", async () => {
@@ -216,7 +217,7 @@ describe("POST /api/table-sessions/:id/lines with a weight (P2-0b)", () => {
     ],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await post(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -250,7 +251,7 @@ describe("POST /api/table-sessions/:id/lines", () => {
       const response = await post(BODY);
       expect(response.status).toBe(201);
       expect(await response.json()).toEqual(ADD_REPLY);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("add_order_line", {
         p_session: OIDS.session,
         p_body: BODY,
@@ -272,7 +273,7 @@ describe("POST /api/table-sessions/:id/lines", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await post(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -282,13 +283,13 @@ describe("POST /api/table-sessions/:id/lines", () => {
 
   it("a malformed session id is a 404 without any RPC", async () => {
     expect((await post(BODY, "x")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415", async () => {
     const response = await post("x", OIDS.session, { headers: { "content-type": "text/plain" } });
     expect(response.status).toBe(415);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a body over 2 KiB is 413", async () => {
@@ -296,7 +297,7 @@ describe("POST /api/table-sessions/:id/lines", () => {
       headers: { "content-type": "application/json", "content-length": "2049" },
     });
     expect(response.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -307,7 +308,7 @@ describe("POST /api/table-sessions/:id/lines", () => {
     ["a stamp without an offset", { ...BODY, clientUpdatedAt: "2026-11-02T19:30:00" }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await post(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("item_unavailable is a 409 whose details name the dish, the reason and the portions left (AT1)", async () => {

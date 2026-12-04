@@ -13,15 +13,18 @@ import {
 } from "@/server/invoices/invoices";
 import { storeXmlUpload } from "@/server/invoices/xml-upload";
 
-export const GET = withApi({ roles: ["owner", "admin"] }, async ({ request, supabase }) =>
-  Response.json({
-    invoices: await listInvoices(supabase, parseListInvoicesQuery(new URL(request.url))),
-  }),
+export const GET = withApi(
+  { roles: ["owner", "admin"], feature: "invoices" },
+  async ({ request, supabase }) =>
+    Response.json({
+      invoices: await listInvoices(supabase, parseListInvoicesQuery(new URL(request.url))),
+    }),
 );
 
 export const POST = withApi(
   {
     roles: ["owner", "admin"],
+    feature: "invoices",
     multipart: { maxBodyBytes: MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES },
   },
   async ({ request, supabase, session, tenantSettings }) => {
