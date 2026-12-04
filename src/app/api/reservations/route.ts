@@ -7,7 +7,7 @@ import { reservationsDayQuery, staffReservationBody } from "@/server/reservation
 
 // Owner, admin and waiter read the day with the customers' names and phones; the chef gets 403 before any RPC.
 export const GET = withApi(
-  { roles: ["owner", "admin", "waiter"] },
+  { roles: ["owner", "admin", "waiter"], feature: "reservations" },
   async ({ request, supabase, session }) => {
     const { date } = parseQuery(reservationsDayQuery, new URL(request.url));
     return Response.json(await getReservationsDay(supabase, session.role, date));
@@ -18,6 +18,7 @@ export const GET = withApi(
 export const POST = withApi(
   {
     roles: ["owner", "admin", "waiter"],
+    feature: "reservations",
     body: staffReservationBody,
     maxBodyBytes: MAX_RESERVATION_BODY_BYTES,
   },

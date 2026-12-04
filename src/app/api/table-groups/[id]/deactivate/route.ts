@@ -6,6 +6,7 @@ import { deactivateTableGroup } from "@/server/reservations/tables";
 export const POST = withApi(
   {
     roles: ["owner", "admin"],
+    feature: "orders",
     params: idParams,
     body: emptyBody,
     maxBodyBytes: MAX_RESERVATION_BODY_BYTES,

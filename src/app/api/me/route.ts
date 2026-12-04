@@ -29,6 +29,9 @@ export const GET = withApi({ roles: APP_ROLES }, async ({ supabase, session }) =
   // code only; settings that do not match the strict output are refused (500), never replaced by a default.
   const { data: settings, error: settingsError } = await supabase.rpc("tenant_settings");
   if (settingsError) throw new Error(`tenant_settings failed: ${settingsError.code ?? "no code"}`);
+  // SP5: the features the UI may show (keys only); Postgres resolves them for the token's tenant.
+  const { data: features, error: featuresError } = await supabase.rpc("my_features");
+  if (featuresError) throw new Error(`my_features failed: ${featuresError.code ?? "no code"}`);
   // The role in the row just read (not the token's claim, which can be older) decides whether the worker may store this answer.
   return offlineCacheable(
     Response.json(
@@ -40,6 +43,7 @@ export const GET = withApi({ roles: APP_ROLES }, async ({ supabase, session }) =
           isDemo: row.tenant.demo_data_since !== null,
         },
         settings,
+        features,
       }),
     ),
     row.role,

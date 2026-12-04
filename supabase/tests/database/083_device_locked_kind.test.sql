@@ -51,7 +51,7 @@ select is((select count(id)::int from public.alert where kind = 'device_locked')
 select pg_temp.act_as('c0000000-0000-4000-8000-00000000000c', '11111111-1111-4111-8111-111111111111', 'chef');
 select is((select count(id)::int from public.alert where kind = 'device_locked'), 0, 'the chef reads none');
 select pg_temp.act_as('f0000000-0000-4000-8000-00000000000f', '11111111-1111-4111-8111-111111111111', 'admin');
-select is((select count(id)::int from public.alert where kind = 'device_locked'), 1, 'the admin reads it like the owner'); -- re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101000): the admin reads alerts like the owner (was 0)
+select is((select count(id)::int from public.alert where kind = 'device_locked'), 1, 'the admin reads it like the owner'); -- re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101700): the admin reads alerts like the owner (was 0)
 select pg_temp.act_as('d0000000-0000-4000-8000-00000000000d', '11111111-1111-4111-8111-111111111111', 'waiter');
 select is((select count(id)::int from public.alert where kind = 'device_locked'), 0, 'the waiter reads none');
 reset role;

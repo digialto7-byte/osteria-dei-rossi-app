@@ -7,6 +7,7 @@ import { idParams, splitBody } from "@/server/reservations/schemas";
 export const POST = withApi(
   {
     roles: ["owner", "admin", "waiter"],
+    feature: "reservations",
     params: idParams,
     body: splitBody,
     maxBodyBytes: MAX_RESERVATION_BODY_BYTES,

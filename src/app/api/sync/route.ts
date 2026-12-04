@@ -9,7 +9,12 @@ import { syncBody } from "@/server/sync/schemas";
 // Owner, admin and waiter (the table operators); the chef gets 403 before any RPC. One apply_op RPC per op, in order (ADR-022).
 // Comanda per uscita: X-Sync-Version names the shape the bundle parses; none is version 1 (an old bundle), down-shaped (plan §3.12).
 export const POST = withApi(
-  { roles: ["owner", "admin", "waiter"], body: syncBody, maxBodyBytes: MAX_SYNC_BODY_BYTES },
+  {
+    roles: ["owner", "admin", "waiter"],
+    feature: "orders",
+    body: syncBody,
+    maxBodyBytes: MAX_SYNC_BODY_BYTES,
+  },
   async ({ supabase, body, request, timing }) => {
     const version = syncVersionOf(request.headers.get(SYNC_VERSION_HEADER));
     if (version === null)

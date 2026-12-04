@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { ITEMS_ADMIN, ITEMS_OWNER } from "../../helpers/report-data";
 
@@ -102,7 +103,7 @@ describe("GET /api/reports/items", () => {
       const response = await get("?period=month&date=2026-11-04");
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ ...expected, businessDate: BUSINESS_DATE });
-      expect(client.rpc).toHaveBeenCalledTimes(2);
+      expect(dataRpcCalls(client)).toHaveLength(2);
       expect(client.rpc).toHaveBeenCalledWith("kpi_items", {
         p_period: "month",
         p_date: "2026-11-04",
@@ -115,7 +116,7 @@ describe("GET /api/reports/items", () => {
   it.each(["chef", "waiter"])("%s: 403 before any RPC", async (role) => {
     as(role);
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("the owner's reply carries the fixed-cost keys, the admin's does not", async () => {
@@ -155,7 +156,7 @@ describe("GET /api/reports/items", () => {
     "%s is a 400 without any RPC",
     async (query) => {
       expect((await get(query)).status).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     },
   );
 

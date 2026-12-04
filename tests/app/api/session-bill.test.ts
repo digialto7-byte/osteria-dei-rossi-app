@@ -5,6 +5,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { BILL, BILL_BY_COVERS, BIDS, STEAK_LINE } from "../../helpers/bill-data";
 
@@ -69,7 +70,7 @@ describe("GET /api/table-sessions/:id/bill", () => {
       const response = await get();
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(BILL);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("session_bill", {
         p_session: BIDS.session,
         p_split: null,
@@ -98,7 +99,7 @@ describe("GET /api/table-sessions/:id/bill", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401 and a malformed id is 404, both without an RPC", async () => {
@@ -106,14 +107,14 @@ describe("GET /api/table-sessions/:id/bill", () => {
     expect((await get()).status).toBe(401);
     as("waiter");
     expect((await get("", "x")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([["?parts=1"], ["?parts=100"], ["?parts=2.5"], ["?parts=x"], ["?x=1"], ["?parts=3&x=1"]])(
     "%s is a 400 without any RPC",
     async (query) => {
       expect((await get(query)).status).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     },
   );
 

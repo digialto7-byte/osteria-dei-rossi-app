@@ -9,6 +9,7 @@ import { pushBody } from "@/server/push/schemas";
 export const POST = withApi(
   {
     roles: ["owner", "admin"],
+    feature: "push_forecast",
     params: idParams,
     body: pushBody,
     maxBodyBytes: PUSH_BODY_MAX_BYTES,

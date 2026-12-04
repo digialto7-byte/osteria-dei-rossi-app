@@ -1,6 +1,6 @@
 -- M6 step 5 (migration 20261022150300_alert_ack.sql): public.acknowledge_alert and public.raise_test_alert.
 -- Roles: the owner acknowledges any alert of the tenant; the chef only the non-cost alerts meant for the
--- kitchen; the admin (DigiAlto support) like the owner since the Home redesign (20261209101000); the waiter is refused; a hidden
+-- kitchen; the admin (DigiAlto support) like the owner since the Home redesign (20261209101700); the waiter is refused; a hidden
 -- alert is "not found" to the chef.
 -- Acceptance test AT4 (acknowledge sets at and by; a second acknowledgement is a no-op).
 begin;
@@ -116,7 +116,7 @@ select is(pg_temp.stored(pg_temp.id('owner_only2')), '-', 'which stays unacknowl
 -- Refused roles and tenants --------------------------------------------------------------------------------
 set local role authenticated;
 select pg_temp.act_as('a0000000-0000-4000-8000-0000000000ad', '11111111-1111-4111-8111-111111111111', 'admin');
--- Re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101000): the admin passes the role check like the owner (was: refused);
+-- Re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101700): the admin passes the role check like the owner (was: refused);
 -- an unknown id keeps owner_only2 unacknowledged for the cases below.
 select is(pg_temp.ack('a1e00000-0000-4000-8000-0000000000ff'), 'P0002 not_found', 'the admin may acknowledge (an unknown alert is not found)');
 select pg_temp.act_as('d0000000-0000-4000-8000-00000000000d', '11111111-1111-4111-8111-111111111111', 'waiter');
@@ -135,7 +135,7 @@ reset role;
 select is(pg_temp.stored(pg_temp.id('owner_only2')), '-', 'the refused calls changed nothing');
 select is((select created_at from public.alert where id = pg_temp.id('yesterday')) < now() - interval '23 hours', true,
   'the yesterday alert kept its date');
--- Home redesign (20261209101000): the admin acknowledges an owner-only alert the chef could not find, and is recorded as the one who saw it.
+-- Home redesign (20261209101700): the admin acknowledges an owner-only alert the chef could not find, and is recorded as the one who saw it.
 set local role authenticated;
 select pg_temp.act_as('a0000000-0000-4000-8000-0000000000ad', '11111111-1111-4111-8111-111111111111', 'admin');
 select is(pg_temp.ack_field(pg_temp.id('owner_only2'), 'acknowledgedBy'), 'a1000000-0000-4000-8000-0000000000ad',

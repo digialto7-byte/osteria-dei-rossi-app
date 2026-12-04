@@ -19,7 +19,7 @@ create temp table pin_md5 on commit drop as
 select 'alert_rules_body' as k, md5(pg_get_functiondef('app.alert_rules_body(timestamptz)'::regprocedure)) as h;
 set local search_path = "$user", public, extensions;
 -- Re-pinned on purpose by M16 (20261030100800_alert_rules_body_m16.sql): M9's two blocks verbatim plus the prep, purchase and expiry blocks.
-select is((select h from pin_md5 where k = 'alert_rules_body'), '2ac38ab6a9ae5ef83ccf94d7679ec387',
+select is((select h from pin_md5 where k = 'alert_rules_body'), '4e17ad0d05f3db07e0054b78c4bf9d6a' /* re-pinned on purpose by SP5 (PR 2): 20261209101500_entitlements_cron_skip.sql adds the enforce-only skip of a tenant whose feature is off (SP5 test 7); was 2ac38ab6a9ae5ef83ccf94d7679ec387 */,
   'app.alert_rules_body is the M9 definition of 20261024100300 (md5) with the three M16 rules added; re-pinned by M16, 20261030100800 (md5)');
 select ok(pg_temp.src('app', 'run_alert_rules') ~ 'app\.alert_rules_body\(', 'app.run_alert_rules still calls app.alert_rules_body');
 select ok(pg_temp.src('app', 'run_alert_rules') ~ 'rule_failed', 'and still records rule_failed');

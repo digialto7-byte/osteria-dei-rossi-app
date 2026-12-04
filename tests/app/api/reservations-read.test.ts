@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import {
   PENDING_COUNT,
@@ -59,7 +60,7 @@ describe("GET /api/reservations?date=", () => {
     const response = await list("?date=2026-11-20");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(RESERVATIONS_DAY);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("reservations_day", { p_date: "2026-11-20" });
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
@@ -94,7 +95,7 @@ describe("GET /api/reservations?date=", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await list("?date=2026-11-20")).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -111,7 +112,7 @@ describe("GET /api/reservations?date=", () => {
     "?date=2026-11-20&date=2026-11-21",
   ])("%s is 400 without an RPC", async (query) => {
     expect((await list(query)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a date outside the window (the database's P0001 date_invalid) is 422 date_invalid with an Italian message and no RPC detail", async () => {
@@ -187,7 +188,7 @@ describe("GET /api/reservations/:id", () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(RESERVATION_DETAIL);
       expect(client.rpc).toHaveBeenCalledWith("reservation_detail", { p_id: RESERVATION_1 });
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
     }
   });
 
@@ -254,14 +255,14 @@ describe("GET /api/reservations/:id", () => {
   it("the chef gets 403 before any RPC", async () => {
     as("chef");
     expect((await detail(RESERVATION_1)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["not-a-uuid", "123", "pending-count-x"])(
     "the id %s is 404 without an RPC",
     async (id) => {
       expect((await detail(id)).status).toBe(404);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     },
   );
 
@@ -284,13 +285,13 @@ describe("GET /api/reservations/pending-count", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(PENDING_COUNT);
     expect(client.rpc).toHaveBeenCalledWith("reservations_pending_count");
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
   });
 
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await pending()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a reply with an extra key is a 500", async () => {

@@ -114,7 +114,9 @@ export function reviewClient(
 
 /** The calls to review procedures: the approval preview a reload makes is left out. */
 export const procedureCalls = (client: { rpc: { mock: { calls: unknown[][] } } }) =>
-  client.rpc.mock.calls.filter(([name]) => name !== "invoice_approval_preview");
+  client.rpc.mock.calls.filter(
+    ([name]) => name !== "invoice_approval_preview" && name !== "feature_check",
+  );
 
 export const LOCATION_ID = "10000000-0000-4000-8000-000000000001";
 export const ACTOR_ID = "a0000000-0000-4000-8000-00000000000a";

@@ -16,7 +16,7 @@ import { usePendingRequests } from "@/components/use-pending-requests";
 import { useToday } from "@/components/use-today";
 import { Badge, Button, ErrorAlert, Heading, LedgerList, LedgerRow, Muted } from "@/components/ui";
 import { t } from "@/lib/i18n";
-import { landingFor } from "@/lib/nav/nav-model";
+import { hrefEnabled, landingFor } from "@/lib/nav/nav-model";
 import {
   allStepsDone,
   badgeFor,
@@ -104,7 +104,8 @@ export default function HomePage() {
   }
   if (landing !== "/") return null;
 
-  const actions = todayActions(me.user.role);
+  // SP5: an action whose module the venue's plan lacks is not offered (convenience; the API refuses it anyway).
+  const actions = todayActions(me.user.role).filter((a) => hrefEnabled(a.href, me.features));
   const cards = counts?.cards ?? [];
   const steps = stepStatuses(me.user.role, counts?.setup ?? null);
   const stepsHidden = allStepsDone(steps);

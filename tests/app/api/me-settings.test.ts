@@ -6,6 +6,7 @@ import {
   type FakeResult,
   type FakeSupabase,
 } from "../../helpers/fake-supabase";
+import { ME_FEATURES } from "../../helpers/me-data";
 
 let client: FakeSupabase;
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => client }));
@@ -46,9 +47,12 @@ describe("GET /api/me with settings (SP1 step 9)", () => {
       user: { id: ME_ROW.id, displayName: "Titolare Demo", role: "owner" },
       tenant: { id: OWNER_CLAIMS.tenant_id, name: "Osteria Demo", isDemo: false },
       settings: SETTINGS,
+      features: ME_FEATURES, // re-pinned on purpose by SP5 (PR 1): /api/me gains `features` from my_features
     });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    // re-pinned on purpose by SP5 (PR 1; was 1): tenant_settings, then my_features.
+    expect(client.rpc).toHaveBeenCalledTimes(2);
     expect(client.rpc).toHaveBeenCalledWith("tenant_settings");
+    expect(client.rpc).toHaveBeenCalledWith("my_features");
   });
 
   it.each(["owner", "admin", "waiter"])("stays offline-cacheable for %s", async (role) => {
@@ -86,6 +90,64 @@ describe("GET /api/me with settings (SP1 step 9)", () => {
     expect(response.status).toBe(500);
     expect(JSON.stringify(await response.json())).not.toContain("vatRates");
     expect(reportError).toHaveBeenCalledTimes(1);
+  });
+
+  it("SP5 test 6: a waiter's features are keys only, and the reply carries no money key", async () => {
+    as("waiter", ok(SETTINGS));
+    const json = await (await call()).json();
+    expect(json.features).toEqual(ME_FEATURES);
+    for (const key of json.features as unknown[]) expect(key).toMatch(/^[a-z][a-z0-9_.:-]*$/);
+    // M0 test 10's rule on the payload's keys (the feature names are values, e.g. "costing", not cost fields).
+    const keys: string[] = [];
+    const walk = (v: unknown): void => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object")
+        for (const [k, inner] of Object.entries(v)) {
+          keys.push(k);
+          walk(inner);
+        }
+    };
+    walk(json);
+    expect(keys.filter((k) => /cost|price|margin|amount|limit|total/i.test(k))).toEqual([]);
+  });
+
+  it("passes the features a tenant has, e.g. without costing", async () => {
+    client = fakeSupabase({
+      claims: claimsFor("owner"),
+      meRow: ME_ROW,
+      rpc: { tenant_settings: [ok(SETTINGS)], my_features: [ok(["core", "exports", "orders"])] },
+    });
+    expect((await (await call()).json()).features).toEqual(["core", "exports", "orders"]);
+  });
+
+  it.each([
+    ["an object instead of a key", [{ key: "costing", monthlyLimit: 50 }]],
+    ["a key that is not a key", ["Costing Plus"]],
+    ["no list", null],
+  ])("the strict output refuses %s with a 500", async (_name, bad) => {
+    client = fakeSupabase({
+      claims: claimsFor("owner"),
+      meRow: ME_ROW,
+      rpc: { tenant_settings: [ok(SETTINGS)], my_features: [ok(bad)] },
+    });
+    expect((await call()).status).toBe(500);
+  });
+
+  it("a my_features error is a 500 reported with the code only", async () => {
+    client = fakeSupabase({
+      claims: claimsFor("owner"),
+      meRow: ME_ROW,
+      rpc: {
+        tenant_settings: [ok(SETTINGS)],
+        my_features: [{ data: null, error: { code: "42501", message: "secret Osteria" } }],
+      },
+    });
+    const response = await call();
+    expect(response.status).toBe(500);
+    expect(await response.text()).not.toContain("secret");
+    expect(String((reportError.mock.calls[0]![0] as Error).message)).toBe(
+      "my_features failed: 42501",
+    );
   });
 
   it("does not read the settings for a user without a membership (403 first)", async () => {

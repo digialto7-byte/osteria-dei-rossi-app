@@ -6,6 +6,7 @@ import { updateSession } from "@/server/tables/session";
 export const PATCH = withApi(
   {
     roles: ["owner", "admin", "waiter"],
+    feature: "orders",
     params: idParams,
     body: sessionPatchBody,
     maxBodyBytes: MAX_TABLES_BODY_BYTES,

@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -86,7 +87,7 @@ describe("GET /api/rules/ingredients", () => {
       const response = await route.GET(new Request(URL_));
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(READ_OWNER);
-      expect(client.rpc).toHaveBeenCalledTimes(1);
+      expect(dataRpcCalls(client)).toHaveLength(1);
       expect(client.rpc).toHaveBeenCalledWith("rules_ingredients");
     },
   );
@@ -98,20 +99,20 @@ describe("GET /api/rules/ingredients", () => {
     const json = await response.json();
     expect(json).toEqual(READ_CHEF);
     expect(json).not.toHaveProperty("supplierItems");
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
   });
 
   it("the waiter gets 403 before any RPC", async () => {
     as("waiter");
     expect((await route.GET(new Request(URL_))).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
   it("no session is 401 before any RPC", async () => {
     client = fakeSupabase({ claims: null });
     expect((await route.GET(new Request(URL_))).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an injected last_price never reaches the JSON (strict output: a 500)", async () => {
@@ -149,7 +150,7 @@ describe("PATCH /api/rules/ingredients", () => {
       const response = await patch(BODY);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ ingredientId: ING, changed: true, item: ITEM_JSON });
-      const calls = client.rpc.mock.calls;
+      const calls = dataRpcCalls(client);
       expect(calls).toHaveLength(2);
       expect(calls[0]).toEqual([
         "set_ingredient_rules",
@@ -164,7 +165,7 @@ describe("PATCH /api/rules/ingredients", () => {
 
   it("passes only the keys that were sent, and JSON null as null", async () => {
     await patch({ ingredientId: ING, preferredSupplierItemId: null });
-    expect(client.rpc.mock.calls[0]).toEqual([
+    expect(dataRpcCalls(client)[0]).toEqual([
       "set_ingredient_rules",
       { p_ingredient: ING, p_patch: { preferredSupplierItemId: null } },
     ]);
@@ -191,13 +192,13 @@ describe("PATCH /api/rules/ingredients", () => {
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await patch(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
     client = fakeSupabase({ claims: null });
     expect((await patch(BODY)).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is 415 and a body over 4 KiB is 413, both before any RPC", async () => {
@@ -206,7 +207,7 @@ describe("PATCH /api/rules/ingredients", () => {
       headers: { "content-type": "application/json", "content-length": "4097" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -219,12 +220,12 @@ describe("PATCH /api/rules/ingredients", () => {
     const response = await patch(body);
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe("invalid_request");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("invalid JSON is a 400", async () => {
     expect((await patch("{")).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -242,7 +243,7 @@ describe("PATCH /api/rules/ingredients", () => {
     const json = await response.json();
     expect(json.error.code).toBe(apiCode);
     expect(json.error.message).not.toContain(message === "invalid_request" ? "SQL" : message);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
   });
 
   it("an unexpected database error is a 500 that does not echo its text", async () => {

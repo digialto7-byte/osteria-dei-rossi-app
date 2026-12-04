@@ -6,12 +6,20 @@ import { readTableBooking, saveTableBooking } from "@/server/reservations/tables
 
 const MANAGERS = ["owner", "admin"] as const;
 
-export const GET = withApi({ roles: MANAGERS }, async ({ request, supabase }) => {
-  parseQuery(noQuery, new URL(request.url));
-  return Response.json(await readTableBooking(supabase));
-});
+export const GET = withApi(
+  { roles: MANAGERS, feature: "reservations" },
+  async ({ request, supabase }) => {
+    parseQuery(noQuery, new URL(request.url));
+    return Response.json(await readTableBooking(supabase));
+  },
+);
 
 export const PUT = withApi(
-  { roles: MANAGERS, body: tableBookingBody, maxBodyBytes: MAX_RESERVATION_BODY_BYTES },
+  {
+    roles: MANAGERS,
+    feature: "reservations",
+    body: tableBookingBody,
+    maxBodyBytes: MAX_RESERVATION_BODY_BYTES,
+  },
   async ({ supabase, body }) => Response.json(await saveTableBooking(supabase, body)),
 );

@@ -7,6 +7,7 @@ import { measured, timedJson } from "@/server/orders/timing";
 export const PATCH = withApi(
   {
     roles: ["owner", "admin", "waiter"],
+    feature: "orders",
     params: idParams,
     body: updateLineBody,
     maxBodyBytes: MAX_ORDER_BODY_BYTES,

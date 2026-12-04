@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import { KPI_REPORT } from "../../helpers/report-data";
 
@@ -49,7 +50,7 @@ describe("GET /api/reports/kpis", () => {
       const response = await get("?period=week&date=2026-11-04");
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ ...KPI_REPORT, businessDate: BUSINESS_DATE });
-      expect(client.rpc).toHaveBeenCalledTimes(2);
+      expect(dataRpcCalls(client)).toHaveLength(2);
       expect(client.rpc).toHaveBeenCalledWith("kpi_report", {
         p_period: "week",
         p_date: "2026-11-04",
@@ -99,14 +100,14 @@ describe("GET /api/reports/kpis", () => {
   it.each(["chef", "waiter"])("%s: 403 before any RPC", async (role) => {
     as(role);
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
   it("no session: 401, nothing read", async () => {
     as("none");
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -119,7 +120,7 @@ describe("GET /api/reports/kpis", () => {
     "?period=day&period=week",
   ])("%s is a 400 without any RPC", async (query) => {
     expect((await get(query)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each(["range_invalid", "range_too_long", "date_in_future"])(

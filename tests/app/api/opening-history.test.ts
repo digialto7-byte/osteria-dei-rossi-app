@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 
 // Opening stock step 15: GET /api/stock/opening/history?locationId= (plan 2026-11-18 §3.5). Owner and admin only.
@@ -65,7 +66,7 @@ describe("GET /api/stock/opening/history", () => {
     for (const q of ["", "?locationId=x"]) {
       as("owner");
       expect((await get(q)).status, q).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 
@@ -73,7 +74,7 @@ describe("GET /api/stock/opening/history", () => {
     for (const role of ["chef", "waiter"]) {
       as(role);
       expect((await get()).status, role).toBe(403);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
     as("admin");
     expect((await get()).status).toBe(200);

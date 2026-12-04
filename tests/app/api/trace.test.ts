@@ -7,6 +7,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import {
   IDS,
@@ -59,7 +60,7 @@ describe("GET /api/trace/lots (search)", () => {
     as(role, { trace_lot_search: ok(TRACE_LOT_SEARCH) });
     const response = await call(lots, "/lots?q=L-DEMO&from=1998-11-01");
     expect(response.status).toBe(200);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("trace_lot_search", {
       p_q: "L-DEMO",
       p_ingredient: null,
@@ -85,10 +86,10 @@ describe("GET /api/trace/lots (search)", () => {
   it("a waiter gets 403 and a signed-out caller 401, with no RPC", async () => {
     as("waiter", { trace_lot_search: ok(TRACE_LOT_SEARCH) });
     expect((await call(lots, "/lots?q=x")).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     as("none", { trace_lot_search: ok(TRACE_LOT_SEARCH) });
     expect((await call(lots, "/lots?q=x")).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -103,7 +104,7 @@ describe("GET /api/trace/lots (search)", () => {
   ])("%s is a 400 with no RPC", async (_n, path) => {
     as("owner", { trace_lot_search: ok(TRACE_LOT_SEARCH) });
     expect((await call(lots, path)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -146,7 +147,7 @@ describe("GET /api/trace/capture", () => {
     expect((await call(capture, "/capture?from=x")).status).toBe(400);
     as("waiter", { lot_capture: ok(LOT_CAPTURE) });
     expect((await call(capture, "/capture")).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     as("owner", { lot_capture: failure("P0001", "range_too_long") });
     expect((await call(capture, "/capture")).status).toBe(422);
   });
@@ -188,10 +189,10 @@ describe("GET /api/trace/lots/[id]", () => {
   it("a malformed id is a 404 with no RPC; a waiter a 403 with no RPC", async () => {
     as("owner", { trace_lot: ok(TRACE_LOT_OWNER) });
     expect((await call(lot, "/lots/not-a-uuid", "not-a-uuid")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     as("waiter", { trace_lot: ok(TRACE_LOT_OWNER) });
     expect((await call(lot, `/lots/${IDS.lot}`, IDS.lot)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("P0002 is a 404, 42501 a 403, trace_depth_exceeded a 422", async () => {
@@ -224,7 +225,7 @@ describe("GET /api/trace/batches/[id]", () => {
   it("errors: malformed 404 with no RPC, depth 422, not found 404", async () => {
     as("owner", { trace_batch: failure("P0001", "trace_depth_exceeded") });
     expect((await call(batch, "/batches/x", "x")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect((await call(batch, `/batches/${IDS.batch}`, IDS.batch)).status).toBe(422);
     as("owner", { trace_batch: failure("P0002", "not_found") });
     expect((await call(batch, `/batches/${IDS.batch}`, IDS.batch)).status).toBe(404);
@@ -247,7 +248,7 @@ describe("GET /api/trace/lines", () => {
     async (path) => {
       as("owner", { trace_line_search: ok(TRACE_LINES) });
       expect((await call(lines, path)).status).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     },
   );
 
@@ -256,7 +257,7 @@ describe("GET /api/trace/lines", () => {
     expect((await call(lines, "/lines?date=2999-01-01")).status).toBe(422);
     as("waiter", { trace_line_search: ok(TRACE_LINES) });
     expect((await call(lines, "/lines?date=1998-11-13")).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("a line row with a guest key is a 500", async () => {
@@ -297,7 +298,7 @@ describe("GET /api/trace/lines/[id]", () => {
     expect((await call(line, `/lines/${IDS.line}`, IDS.line)).status).toBe(404);
     as("owner", { trace_order_line: ok(TRACE_ORDER_LINE_OWNER) });
     expect((await call(line, "/lines/q", "q")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 

@@ -95,7 +95,7 @@ insert into seen select 'waiter', (select count(*)::text from public.alert);
 reset role;
 select is((select kinds from seen where who = 'owner'), 'batch_expiring,prep_due,prep_raw_short,purchase_due,raw_lot_expiring', 'the owner reads all five');
 select is((select kinds from seen where who = 'chef'), 'batch_expiring,prep_due,prep_raw_short,raw_lot_expiring', 'the chef reads the four kitchen kinds, not purchase_due (audience)');
-select is((select kinds from seen where who = 'admin'), '8', 'the admin reads every alert like the owner'); -- re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101000): the admin reads alerts like the owner (was '0', M6)
+select is((select kinds from seen where who = 'admin'), '8', 'the admin reads every alert like the owner'); -- re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101700): the admin reads alerts like the owner (was '0', M6)
 select is((select kinds from seen where who = 'waiter'), '0', 'nor does the waiter');
 select is((select count(*)::int from public.alert a where 'chef' = any (a.audience_roles) and not app.chef_payload_allowed(a.payload)), 0,
   'every alert a chef can read has an allow-listed payload');

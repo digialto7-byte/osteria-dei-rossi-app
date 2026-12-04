@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import {
   IDS,
@@ -106,20 +107,20 @@ describe("GET /api/menu/items", () => {
     const response = await route.GET(new Request(URL_));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(MANAGE_MENU);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("menu_items_manage");
   });
 
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await route.GET(new Request(URL_))).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
     client = fakeSupabase({ claims: null });
     expect((await route.GET(new Request(URL_))).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an injected cost key is a 500 that does not echo it", async () => {
@@ -137,7 +138,7 @@ describe("POST /api/menu/items", () => {
     const response = await post(BODY);
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ item: UNMAPPED_ITEM });
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("create_menu_item", { p_body: BODY });
   });
 
@@ -150,7 +151,7 @@ describe("POST /api/menu/items", () => {
   it.each(["chef", "waiter"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await post(BODY)).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -164,7 +165,7 @@ describe("POST /api/menu/items", () => {
       headers: { "content-type": "application/json", "content-length": "4097" },
     });
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -177,12 +178,12 @@ describe("POST /api/menu/items", () => {
     const response = await post(body);
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe("invalid_request");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("invalid JSON is a 400", async () => {
     expect((await post("{")).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([

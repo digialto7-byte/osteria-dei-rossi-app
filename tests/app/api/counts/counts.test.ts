@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -159,14 +160,14 @@ describe("role table", () => {
   it.each(calls)("%s: the waiter gets 403 before any RPC or query", async (_name, call) => {
     as("waiter");
     expect((await call()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     expect(client.from).not.toHaveBeenCalled();
   });
 
   it.each(calls)("%s: no session is 401", async (_name, call) => {
     client = fakeSupabase({ claims: null });
     expect((await call()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is a 415 on every write", async () => {
@@ -193,7 +194,7 @@ describe("role table", () => {
         )
       ).status,
     ).toBe(415);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 
@@ -232,7 +233,7 @@ describe("GET /api/counts", () => {
 
   it.each(["?status=weekly", "?x=1", "?before=nope"])("answers 400 for %s", async (query) => {
     expect((await listRoute.GET(new Request(`${BASE}${query}`))).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 
@@ -240,7 +241,7 @@ describe("POST /api/counts", () => {
   it("calls count_start once with the planned arguments and answers 201", async () => {
     const response = await listRoute.POST(jsonRequest(BASE, { type: "daily" }));
     expect(response.status).toBe(201);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("count_start", { p_type: "daily", p_location: null });
     const body = await response.json();
     expect(body.resumed).toBe(false);
@@ -262,7 +263,7 @@ describe("POST /api/counts", () => {
     [{}, 400],
   ])("%j is a 400 without an RPC", async (body, status) => {
     expect((await listRoute.POST(jsonRequest(BASE, body))).status).toBe(status);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -292,7 +293,7 @@ describe("GET /api/counts/:id", () => {
       const response = await detailRoute.GET(new Request(`${BASE}/${id}`), ctx(id));
       expect(response.status, id).toBe(404);
     }
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("P0002 is a 404", async () => {
@@ -338,7 +339,7 @@ describe("PUT /api/counts/:id/lines", () => {
     { lines: [{ ingredientId: ING, qty: 1, unit: "kg" }], extra: true },
   ])("%j is a 400 without an RPC", async (body) => {
     expect((await put(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it.each([
@@ -392,7 +393,7 @@ describe("close and cancel", () => {
       (await closeRoute.POST(jsonRequest(`${BASE}/${SESSION}/close`, { force: 1 }), ctx())).status,
     ).toBe(400);
     expect((await closeRoute.POST(jsonRequest(`${BASE}/x/close`, {}), ctx("x"))).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 
@@ -407,7 +408,7 @@ describe("/api/counts/critical", () => {
       criticalCount: 1,
     });
     expect(client.from).toHaveBeenCalledWith("ingredient");
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("PATCH calls set_ingredient_critical", async () => {

@@ -6,6 +6,7 @@ import {
   routeContext,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -59,7 +60,7 @@ describe("POST /api/batches/:id/discard", () => {
 
   it("calls discard_batch once with the exact arguments", async () => {
     await post(BODY);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("discard_batch", {
       p_batch: BATCH,
       p_portions: 3,
@@ -70,14 +71,14 @@ describe("POST /api/batches/:id/discard", () => {
   it("the waiter gets 403 before any RPC, and no session is 401", async () => {
     as("waiter");
     expect((await post()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     client = fakeSupabase({ claims: null });
     expect((await post()).status).toBe(401);
   });
 
   it("a malformed id is a 404 without an RPC", async () => {
     expect((await post(BODY, "nope")).status).toBe(404);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("text/plain is a 415, a body over 2 KiB a 413, a bad body a 400; none reaches the RPC", async () => {
@@ -100,7 +101,7 @@ describe("POST /api/batches/:id/discard", () => {
     ]) {
       expect((await post(bad)).status, JSON.stringify(bad)).toBe(400);
     }
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("portions_insufficient is a 409; reason_invalid and portions_invalid are 422", async () => {

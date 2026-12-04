@@ -9,7 +9,7 @@ import { idParams } from "@/server/master/schemas";
  * Cache-Control: no-store is not set here: withApi sets it on every response that has none, the single source.
  */
 export const GET = withApi(
-  { roles: ["owner", "admin"], params: idParams },
+  { roles: ["owner", "admin"], feature: "invoices", params: idParams },
   async ({ supabase, params }) => {
     const { blob, filename } = await getInvoiceOriginal(supabase, params.id);
     return new Response(blob.stream(), {

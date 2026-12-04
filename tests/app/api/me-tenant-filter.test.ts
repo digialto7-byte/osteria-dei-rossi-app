@@ -37,7 +37,7 @@ describe("GET /api/me with memberships in several tenants (SP2 S6)", () => {
 
   it("answers the same keys as before: no tenantCount, no membership list", async () => {
     const json = await (await call()).json();
-    expect(Object.keys(json).sort()).toEqual(["settings", "tenant", "user"]);
+    expect(Object.keys(json).sort()).toEqual(["features", "settings", "tenant", "user"]); // re-pinned on purpose by SP5 (PR 1): features
     expect(json.settings).toEqual(ME_SETTINGS);
     expect(client.rpc).not.toHaveBeenCalledWith("my_memberships");
   });

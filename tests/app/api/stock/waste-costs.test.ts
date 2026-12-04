@@ -4,6 +4,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -163,7 +164,7 @@ describe("GET /api/stock/waste-costs", () => {
     for (const role of ["chef", "waiter"]) {
       as(role);
       expect((await get()).status, role).toBe(403);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
       expect(client.from).not.toHaveBeenCalled();
     }
   });
@@ -171,7 +172,7 @@ describe("GET /api/stock/waste-costs", () => {
   it("no session is 401", async () => {
     client = fakeSupabase({ claims: null });
     expect((await get()).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("defaults to the first of the business month up to the business date (00:30 on 1 November is still 31 October)", async () => {
@@ -236,7 +237,7 @@ describe("GET /api/stock/waste-costs", () => {
     ]) {
       as("owner");
       expect((await get(qs)).status, qs).toBe(400);
-      expect(client.rpc).not.toHaveBeenCalled();
+      expect(dataRpcCalls(client)).toHaveLength(0);
     }
   });
 

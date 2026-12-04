@@ -17,7 +17,7 @@ const ROW_LINK =
  */
 export default function AltroPage() {
   const { status, me, retry } = useMe();
-  const groups = me ? overflowGroups(me.user.role) : [];
+  const groups = me ? overflowGroups(me.user.role, me.features) : [];
   return (
     <>
       <Heading>{t("altro.title")}</Heading>

@@ -5,6 +5,7 @@ import {
   jsonRequest,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 
 let client: FakeSupabase;
@@ -50,20 +51,20 @@ describe("GET /api/settings/weight", () => {
     const response = await route.GET(new Request(URL_));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(READ);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("weight_settings");
   });
 
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await route.GET(new Request(URL_))).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
     client = fakeSupabase({ claims: null });
     expect((await route.GET(new Request(URL_))).status).toBe(401);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("an injected cost key in the reply is a 500, never sent", async () => {
@@ -80,7 +81,7 @@ describe("PUT /api/settings/weight", () => {
     const response = await put({ weightMaxG: 4000 });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(SET);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("set_weight_settings", {
       p_body: { weightMaxG: 4000 },
     });
@@ -98,7 +99,7 @@ describe("PUT /api/settings/weight", () => {
   it.each(["waiter", "chef"])("%s gets 403 before any RPC", async (role) => {
     as(role);
     expect((await put({ weightMaxG: 4000 })).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("no session is 401", async () => {
@@ -113,7 +114,7 @@ describe("PUT /api/settings/weight", () => {
     ["an extra key", { weightMaxG: 4000, defaultWeightMaxG: 1 }],
   ])("%s is a 400 without any RPC", async (_name, body) => {
     expect((await put(body)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("490 and 10010 reach the database, which answers 422 weight_max_invalid", async () => {
@@ -132,6 +133,6 @@ describe("PUT /api/settings/weight", () => {
       { headers: { "content-type": "application/json", "content-length": "4097" } },
     );
     expect(big.status).toBe(413);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });

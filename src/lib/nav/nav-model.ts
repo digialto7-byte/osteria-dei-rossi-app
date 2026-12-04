@@ -1,4 +1,5 @@
 import type { AppRole } from "@/lib/api/with-api";
+import type { FeatureKey } from "@/lib/entitlements/features";
 import { canReadAlerts } from "@/lib/alerts/alert-view";
 import { canProduce } from "@/lib/batches/batch-view";
 import { canReadAudit } from "@/lib/counts/count-view";
@@ -39,6 +40,11 @@ export interface Section {
   group: GroupKey;
   /** Whether the role gets this section. Reuses the screens' own gates. */
   can: (role: string) => boolean;
+  /**
+   * SP5 (plan §3 point 4): the module this screen belongs to; the section is hidden when `/api/me.features` lacks it. Convenience only: the API
+   * (`withApi({ feature })`) and Postgres refuse a switched-off module whatever the menu shows. No key: a core screen, always shown.
+   */
+  feature?: FeatureKey;
   /** Extra path prefixes that also mark this section as current. */
   match?: readonly string[];
 }
@@ -87,29 +93,90 @@ const SECTIONS: readonly Section[] = [
     // The waiter lands on /tavoli instead (landingFor), so Home is not one of their sections.
     can: (role) => ANY_STAFF(role) && role !== "waiter",
   },
-  { href: "/avvisi", labelKey: "nav.alerts", group: "home", can: canReadAlerts },
+  { href: "/avvisi", labelKey: "nav.alerts", group: "home", feature: "alerts", can: canReadAlerts },
   // M23: the push list sits in Home, next to the alerts, for the owner, the admin and the chef (Q217).
-  { href: "/spingere", labelKey: "nav.push", group: "home", can: canReadPushList },
-  { href: "/fatture", labelKey: "nav.invoices", group: "gestione", can: canReadInvoices },
-  { href: "/pagamenti", labelKey: "nav.payables", group: "gestione", can: canReadPayables },
-  { href: "/cucina", labelKey: "nav.tickets", group: "cucina", can: canReadKitchen },
-  { href: "/produzione", labelKey: "nav.production", group: "cucina", can: canProduce },
-  { href: "/magazzino", labelKey: "nav.stock", group: "cucina", can: canReadStock },
-  { href: "/riordino", labelKey: "nav.reorder", group: "cucina", can: canReadRules },
+  {
+    href: "/spingere",
+    labelKey: "nav.push",
+    group: "home",
+    feature: "push_forecast",
+    can: canReadPushList,
+  },
+  {
+    href: "/fatture",
+    labelKey: "nav.invoices",
+    group: "gestione",
+    feature: "invoices",
+    can: canReadInvoices,
+  },
+  {
+    href: "/pagamenti",
+    labelKey: "nav.payables",
+    group: "gestione",
+    feature: "payables",
+    can: canReadPayables,
+  },
+  {
+    href: "/cucina",
+    labelKey: "nav.tickets",
+    group: "cucina",
+    feature: "kitchen",
+    can: canReadKitchen,
+  },
+  {
+    href: "/produzione",
+    labelKey: "nav.production",
+    group: "cucina",
+    feature: "production",
+    can: canProduce,
+  },
+  {
+    href: "/magazzino",
+    labelKey: "nav.stock",
+    group: "cucina",
+    feature: "stock",
+    can: canReadStock,
+  },
+  {
+    href: "/riordino",
+    labelKey: "nav.reorder",
+    group: "cucina",
+    feature: "alerts",
+    can: canReadRules,
+  },
   // Margins in % are the chef's (the owner reads money margins in Report).
-  { href: "/margini", labelKey: "nav.margins", group: "cucina", can: canReadMargins },
+  {
+    href: "/margini",
+    labelKey: "nav.margins",
+    group: "cucina",
+    feature: "costing",
+    can: canReadMargins,
+  },
   // P2-2: where a supplier lot went and where a batch or a served plate came from. Last in Cucina: six pills for the chef, the ADR-030 maximum.
-  { href: "/tracciabilita", labelKey: "nav.trace", group: "cucina", can: canTrace },
-  { href: "/tavoli", labelKey: "nav.tables", group: "sala", can: canUseTables },
+  {
+    href: "/tracciabilita",
+    labelKey: "nav.trace",
+    group: "cucina",
+    feature: "production",
+    can: canTrace,
+  },
+  { href: "/tavoli", labelKey: "nav.tables", group: "sala", feature: "orders", can: canUseTables },
   // Reservations (A13): the day view of bookings, for the roles that serve the room. The chef has no access (the API answers 403 and the database 42501).
-  { href: "/prenotazioni", labelKey: "nav.reservations", group: "sala", can: canUseReservations },
-  { href: "/menu", labelKey: "nav.menu", group: "sala", can: canEditMenu },
+  {
+    href: "/prenotazioni",
+    labelKey: "nav.reservations",
+    group: "sala",
+    feature: "reservations",
+    can: canUseReservations,
+  },
+  { href: "/menu", labelKey: "nav.menu", group: "sala", feature: "orders", can: canEditMenu },
   // Home-menu cleanup: the settings screens had no place in the nav (the Claude connection was reachable only from /tavoli/impostazioni).
   // Both are owner and admin only (the pages' own gates). "Dati di prova" is not listed: it exists only while a demo tenant shows the banner.
   {
     href: "/impostazioni/claude",
     labelKey: "nav.claude",
     group: "impostazioni",
+    feature: "connector",
     // Mirrors GET /api/connector, whose role list is owner and admin.
     can: (role) => role === "owner" || role === "admin",
   },
@@ -117,6 +184,7 @@ const SECTIONS: readonly Section[] = [
     href: "/tavoli/impostazioni",
     labelKey: "nav.tablesSettings",
     group: "impostazioni",
+    feature: "orders",
     can: canConfigureTables,
   },
   // Web push (ADR-051): new-reservation notifications on this device. Mirrors POST /api/push/subscription (owner and admin).
@@ -144,12 +212,14 @@ const SECTIONS: readonly Section[] = [
     href: "/costi/impostazioni",
     labelKey: "nav.fixedCosts",
     group: "impostazioni",
+    feature: "costing",
     can: canReadCosts,
   },
   {
     href: "/anagrafiche/ubicazioni",
     labelKey: "nav.locations",
     group: "anagrafica",
+    feature: "stock",
     can: canEditMasterData,
   },
   // Cost centres: no item of their own since 2026-12-03 (founder): a section of Costi fissi (/costi/impostazioni); the old URL redirects there.
@@ -178,18 +248,63 @@ const SECTIONS: readonly Section[] = [
   { href: "/sicurezza", labelKey: "nav.safety", group: "registro", can: canSeeSafety },
   // P2-1 B5: the owner and the admin manage their own second factor and see the other privileged accounts' device counts here.
   { href: "/doppia-verifica", labelKey: "nav.mfa", group: "registro", can: canManageMfa },
-  { href: "/costi", labelKey: "nav.costs", group: "registro", can: canReadCosts },
-  { href: "/chiusura", labelKey: "nav.dayClose", group: "registro", can: canCloseDay },
-  { href: "/report", labelKey: "nav.reports", group: "registro", can: canReadReports },
+  {
+    href: "/costi",
+    labelKey: "nav.costs",
+    group: "registro",
+    feature: "costing",
+    can: canReadCosts,
+  },
+  {
+    href: "/chiusura",
+    labelKey: "nav.dayClose",
+    group: "registro",
+    feature: "day_close",
+    can: canCloseDay,
+  },
+  {
+    href: "/report",
+    labelKey: "nav.reports",
+    group: "registro",
+    feature: "reports",
+    can: canReadReports,
+  },
   // The change log is "Attività" in the nav so its pill never shares a name with the group "Registro" (Q215).
   { href: "/registro", labelKey: "nav.audit", group: "registro", can: canReadAudit },
 ];
 
-/** The groups a role sees, in the fixed group order; groups with no section for the role are dropped. */
-export function navFor(role: AppRole): NavGroup[] {
+/**
+ * Whether a screen's module is on: `features` is `/api/me.features`. Absent (an old cached reply, a test that does not say) means "show it":
+ * the menu is a convenience, never the gate. A screen with no `feature` is core and always shown.
+ */
+const featureOn = (section: Section, features?: readonly string[]): boolean =>
+  !features || !section.feature || features.includes(section.feature);
+
+/**
+ * Whether the screen at `href` may be offered given `/api/me.features`. The link is matched to the section with the longest href that is a path-segment
+ * prefix of it (query and hash ignored), so /produzione/nuova and /magazzino?azione=spreco follow /produzione and /magazzino; the root "/" matches only itself.
+ * A link under no section is always offered.
+ */
+export function hrefEnabled(href: string, features?: readonly string[]): boolean {
+  const path = href.split(/[?#]/, 1)[0] ?? href;
+  let best: Section | null = null;
+  for (const s of SECTIONS) {
+    const hit = path === s.href || (s.href !== "/" && path.startsWith(`${s.href}/`));
+    if (hit && (!best || s.href.length > best.href.length)) best = s;
+  }
+  return !best || featureOn(best, features);
+}
+
+/**
+ * The groups a role sees, in the fixed group order; groups with no section for the role are dropped. With `features` (SP5), a section whose
+ * module is switched off is dropped too, and so is a group left empty.
+ */
+export function navFor(role: AppRole, features?: readonly string[]): NavGroup[] {
   const groups: NavGroup[] = [];
   for (const group of GROUPS) {
-    const sections = SECTIONS.filter((s) => s.group === group.key && s.can(role));
+    const sections = SECTIONS.filter(
+      (s) => s.group === group.key && s.can(role) && featureOn(s, features),
+    );
     const first = sections[0];
     if (first) groups.push({ ...group, landing: first.href, sections });
   }
@@ -216,11 +331,12 @@ function overflowOf(groups: NavGroup[]): NavGroup[] {
 }
 
 /** The tabs of the phone's bar for a role. */
-export const phoneTabs = (role: AppRole): PhoneTab[] => tabsForGroups(navFor(role));
+export const phoneTabs = (role: AppRole, features?: readonly string[]): PhoneTab[] =>
+  tabsForGroups(navFor(role, features));
 
 /** The groups in the menu drawer (and on /altro) for the role: those with no tab; empty when every group has its own tab. */
-export function drawerGroups(role: AppRole): NavGroup[] {
-  return overflowOf(navFor(role));
+export function drawerGroups(role: AppRole, features?: readonly string[]): NavGroup[] {
+  return overflowOf(navFor(role, features));
 }
 
 /** Same as `drawerGroups`; the name /altro's page and its tests use. */
@@ -230,8 +346,12 @@ const isSectionCurrent = (section: Section, pathname: string): boolean =>
   [section.href, ...(section.match ?? [])].some((href) => isCurrent(pathname, href));
 
 /** The section of the role that `pathname` belongs to, or null (a page outside the role's nav). */
-export function currentSection(role: AppRole, pathname: string): Section | null {
-  for (const group of navFor(role)) {
+export function currentSection(
+  role: AppRole,
+  pathname: string,
+  features?: readonly string[],
+): Section | null {
+  for (const group of navFor(role, features)) {
     const found = group.sections.find((s) => isSectionCurrent(s, pathname));
     if (found) return found;
   }
@@ -239,15 +359,23 @@ export function currentSection(role: AppRole, pathname: string): Section | null 
 }
 
 /** The group of `currentSection`, or null. */
-export function currentGroup(role: AppRole, pathname: string): GroupKey | null {
-  return currentSection(role, pathname)?.group ?? null;
+export function currentGroup(
+  role: AppRole,
+  pathname: string,
+  features?: readonly string[],
+): GroupKey | null {
+  return currentSection(role, pathname, features)?.group ?? null;
 }
 
 /** The tab that holds the current page: its group's tab, or null (a drawer group, /altro or a page outside the nav). */
-export function currentTab(role: AppRole, pathname: string): PhoneTab["key"] | null {
-  const group = currentGroup(role, pathname);
+export function currentTab(
+  role: AppRole,
+  pathname: string,
+  features?: readonly string[],
+): PhoneTab["key"] | null {
+  const group = currentGroup(role, pathname, features);
   if (!group) return null;
-  return phoneTabs(role).find((tab) => tab.groups.includes(group))?.key ?? null;
+  return phoneTabs(role, features).find((tab) => tab.groups.includes(group))?.key ?? null;
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";

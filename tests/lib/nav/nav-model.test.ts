@@ -8,6 +8,7 @@ import {
   landingFor,
   navFor,
   drawerGroups,
+  hrefEnabled,
   overflowGroups,
   phoneTabs,
   tabsForGroups,
@@ -655,5 +656,97 @@ describe("Tracciabilità (P2-2)", () => {
   it("is not a focus route", () => {
     expect(isFocusRoute("/tracciabilita")).toBe(false);
     expect(isFocusRoute(`/tracciabilita/lotto/${ID}`)).toBe(false);
+  });
+});
+
+// SP5 (plan §3 point 4): /api/me.features hides the screens of a switched-off module. Convenience only; the API and Postgres refuse anyway.
+describe("features (SP5)", () => {
+  const hrefs = (groups: NavGroup[]) => groups.flatMap((g) => g.sections.map((s) => s.href));
+  const ALL = [
+    "core",
+    "invoices",
+    "invoices.extraction",
+    "costing",
+    "payables",
+    "stock",
+    "alerts",
+    "production",
+    "orders",
+    "kitchen",
+    "offline",
+    "day_close",
+    "reports",
+    "push_forecast",
+    "exports",
+    "reservations",
+    "weight_sales",
+    "connector",
+    "demo_data",
+    "multi_venue",
+  ];
+
+  it("without a features list nothing is hidden (an old cached /api/me reply)", () => {
+    for (const role of ROLES) expect(navFor(role, undefined)).toEqual(navFor(role));
+  });
+
+  it("with every feature the menu is the same as with none given", () => {
+    for (const role of ROLES) expect(hrefs(navFor(role, ALL))).toEqual(hrefs(navFor(role)));
+  });
+
+  it("hides the screens of a module that is off, and keeps the core ones", () => {
+    const features = ALL.filter((k) => k !== "reservations" && k !== "costing" && k !== "stock");
+    const owner = hrefs(navFor("owner", features));
+    expect(owner).not.toContain("/prenotazioni");
+    expect(owner).not.toContain("/costi");
+    expect(owner).not.toContain("/magazzino");
+    expect(owner).not.toContain("/impostazioni/centri-di-costo");
+    expect(owner).toContain("/tavoli");
+    expect(owner).toContain("/ricette");
+    expect(owner).toContain("/personale");
+  });
+
+  it("drops a group that is left with no screen, and the tabs and drawer follow", () => {
+    const features = ALL.filter((k) => k !== "invoices" && k !== "payables");
+    expect(navFor("owner", features).map((g) => g.key)).not.toContain("gestione");
+    expect(phoneTabs("owner", features).map((t) => t.key)).not.toContain("gestione");
+    expect(hrefs(drawerGroups("owner", features))).not.toContain("/fatture");
+  });
+
+  it("a page of a hidden module is no longer the current section", () => {
+    const features = ALL.filter((k) => k !== "reservations");
+    expect(currentSection("owner", "/prenotazioni", ALL)?.href).toBe("/prenotazioni");
+    expect(currentSection("owner", "/prenotazioni", features)).toBeNull();
+    expect(currentTab("owner", "/prenotazioni", features)).toBeNull();
+  });
+
+  it("the waiter keeps the tables when only the orders-free modules are off", () => {
+    expect(hrefs(navFor("waiter", ["core", "orders"]))).toContain("/tavoli");
+    expect(hrefs(navFor("waiter", ["core"]))).not.toContain("/tavoli");
+  });
+
+  it("hrefEnabled answers for Home's actions: a module link follows its feature, any other link is offered", () => {
+    expect(hrefEnabled("/prenotazioni", ["core"])).toBe(false);
+    expect(hrefEnabled("/prenotazioni", ["reservations"])).toBe(true);
+    expect(hrefEnabled("/prenotazioni")).toBe(true);
+    expect(hrefEnabled("/qualcosa-di-nuovo", ["core"])).toBe(true);
+  });
+
+  it("hrefEnabled matches by section prefix: sub-pages and query strings follow their module", () => {
+    const off = (k: string) => ALL.filter((f) => f !== k);
+    for (const [href, key] of [
+      ["/produzione/nuova", "production"],
+      ["/produzione/personale", "production"],
+      ["/magazzino/conteggi", "stock"],
+      ["/magazzino/avvio", "stock"],
+      ["/magazzino?azione=spreco", "stock"],
+      ["/fatture", "invoices"],
+      ["/tavoli", "orders"],
+      ["/costi/impostazioni", "costing"],
+    ] as const) {
+      expect(hrefEnabled(href, off(key)), href).toBe(false);
+      expect(hrefEnabled(href, ALL), href).toBe(true);
+    }
+    expect(hrefEnabled("/magazzinox", off("stock"))).toBe(true);
+    expect(hrefEnabled("/", ["core"])).toBe(true);
   });
 });

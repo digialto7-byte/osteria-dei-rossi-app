@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   claimsFor,
+  dataRpcCalls,
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
@@ -60,7 +61,8 @@ describe("/api/fixed-costs/months (owner and admin)", () => {
 
   it("a query string is a 400 before any RPC", async () => {
     expect((await getMonths("?from=2026-01-01")).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    // SP5: withApi's own module check (feature_check) runs first; the route's data RPC does not.
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 });
 

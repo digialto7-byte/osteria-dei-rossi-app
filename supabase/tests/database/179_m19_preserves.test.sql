@@ -13,7 +13,7 @@ set local search_path = '';
 create temp table pin_md5 on commit drop as
 select p.k, p.sig, p.want, md5(pg_get_functiondef(p.sig::regprocedure)) as got
   from (values
-  ('alert_rules_body', 'app.alert_rules_body(timestamp with time zone)', '2ac38ab6a9ae5ef83ccf94d7679ec387'),
+  ('alert_rules_body', 'app.alert_rules_body(timestamp with time zone)', '4e17ad0d05f3db07e0054b78c4bf9d6a' /* re-pinned on purpose by SP5 (PR 2): 20261209101500_entitlements_cron_skip.sql adds the enforce-only skip of a tenant whose feature is off (SP5 test 7); was 2ac38ab6a9ae5ef83ccf94d7679ec387 */),
   ('batch_settle_state', 'app.batch_settle_state(uuid,uuid,text)', 'b61fbddb11cc1faf457785379aeee9fe'),
   ('chef_payload_allowed', 'app.chef_payload_allowed(jsonb)', '90cfdc224b67c5092a0f34e2d532ca4f'),
   ('lock_batch_rows', 'app.lock_batch_rows(uuid,uuid[])', '18e8a7177076048f7ecccb3eb3bb4502'),
@@ -29,17 +29,17 @@ select p.k, p.sig, p.want, md5(pg_get_functiondef(p.sig::regprocedure)) as got
   ('remaining_portions', 'app.remaining_portions(uuid,timestamp with time zone)', '101983b31ef237a52ae5abd08cfc8028'),
   ('try_raise_alert', 'app.try_raise_alert(uuid,text,text,uuid,jsonb,public.alert_severity,public.app_role[],timestamp with time zone,date,text)', '5894b65bd641b328301b72a9bc30b282'),
 -- add_order_line: re-pinned on purpose by P2-0b A3 (was 23fdd6661c0658186f3712129f5c58d2)
-  ('add_order_line', 'public.add_order_line(uuid,jsonb)', 'd0d0c30103e73895afa45a534dc90d81' /* re-pinned on purpose by comanda-uscite (step 4; was 73bdd6e8) */),
-  ('adjust_batch', 'public.adjust_batch(uuid,numeric)', '183b24bb94f35ce98cab78be9d266f93'),
-  ('discard_batch', 'public.discard_batch(uuid,numeric,text)', 'ca7a329aa1cc3e74f04d2afebe740c21'),
+  ('add_order_line', 'public.add_order_line(uuid,jsonb)', '1d2a640430976bc20258981f0eb56584' /* re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql adds a `perform app.require_feature('orders', ...)` line right after the role check; was d0d0c30103e73895afa45a534dc90d81 */ /* re-pinned on purpose by comanda-uscite (step 4; was 73bdd6e8) */),
+  ('adjust_batch', 'public.adjust_batch(uuid,numeric)', '2179932756b247481b26417d6be7ae3f' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was 183b24bb94f35ce98cab78be9d266f93 */),
+  ('discard_batch', 'public.discard_batch(uuid,numeric,text)', 'cd7e9fd9b2298b7714f4e653da0bf072' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was ca7a329aa1cc3e74f04d2afebe740c21 */),
   -- menu_list: re-pinned on purpose by P2-0b A2 (weight keys; the main definition was 4cd1832a6da427d9ddee882f85b1b675)
   ('menu_list', 'public.menu_list()', '2fd8eca55d7746d86c705139ed311199'),
   ('order_view', 'public.order_view(uuid)', '79f12c27f923e3173e31f25d62f8aa6a' /* re-pinned on purpose by comanda-uscite (step 17; was 3cf6534d) */), -- earlier re-pinned on purpose by DS-BQ-2 (opener and coperto; was 5678c095d50f989c42357f86c34793a6)
-  ('produce_batch', 'public.produce_batch(uuid,numeric,jsonb,integer,integer,uuid)', 'beb3cb1d11d08cf5093bf79fe1d4d02e'),
-  ('remove_order_line', 'public.remove_order_line(uuid,jsonb)', 'd6c44c8d39bb757783ee8d0fd6077a9f'),
-  ('split_batch', 'public.split_batch(uuid,integer,integer,uuid)', '2b6b097d7e6089bf47f871e08af7e120'),
+  ('produce_batch', 'public.produce_batch(uuid,numeric,jsonb,integer,integer,uuid)', 'd1bdb73532d8485e6842e7ebfe9d91d4' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was beb3cb1d11d08cf5093bf79fe1d4d02e */),
+  ('remove_order_line', 'public.remove_order_line(uuid,jsonb)', 'bc41584d416b3793dfb59965dbd4a2dc' /* re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql adds a `perform app.require_feature('orders', ...)` line right after the role check; was d6c44c8d39bb757783ee8d0fd6077a9f */),
+  ('split_batch', 'public.split_batch(uuid,integer,integer,uuid)', '7edcdd41d74da0d0f26e00a5c3f82b5e' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was 2b6b097d7e6089bf47f871e08af7e120 */),
 -- update_order_line: re-pinned on purpose by P2-0b A3 (was 4f3ca23557c88533eb4478fceb343b41)
-  ('update_order_line', 'public.update_order_line(uuid,jsonb)', '630504589c28cda2966614913a86f52d' /* re-pinned on purpose by comanda-uscite (step 4; was 007bba16) */)
+  ('update_order_line', 'public.update_order_line(uuid,jsonb)', '06bc36841e1ebbed9c7f1d58a5265a79' /* re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql adds a `perform app.require_feature('orders', ...)` line right after the role check; was 630504589c28cda2966614913a86f52d */ /* re-pinned on purpose by comanda-uscite (step 4; was 007bba16) */)
   , ('session_fired_lines', 'app.session_fired_lines(uuid, uuid[])', 'e7b24b2f6af476958641c076de2de9f5')
   ) p (k, sig, want);
 set local search_path = "$user", public, extensions;
@@ -47,7 +47,7 @@ set local search_path = "$user", public, extensions;
 select is((select count(*)::int from pin_md5), 23, 'twenty-three functions are pinned: twenty-two untouched ones and the replaced session_fired_lines');
 select is_empty($$ select k from pin_md5 where got <> want $$,
   'every pinned function still has its main 035c648 definition (md5): produce/discard/adjust/split_batch, add/update/remove_order_line, order_view, menu_list, the stock engine, the alert path, the batch helpers, the M18 helpers and the plates_sold stub');
-select is((select got from pin_md5 where k = 'alert_rules_body'), '2ac38ab6a9ae5ef83ccf94d7679ec387', 'app.alert_rules_body is the main 035c648 definition (md5)');
+select is((select got from pin_md5 where k = 'alert_rules_body'), '4e17ad0d05f3db07e0054b78c4bf9d6a' /* re-pinned on purpose by SP5 (PR 2): 20261209101500_entitlements_cron_skip.sql adds the enforce-only skip of a tenant whose feature is off (SP5 test 7); was 2ac38ab6a9ae5ef83ccf94d7679ec387 */, 'app.alert_rules_body is the main 035c648 definition (md5)');
 select is((select got from pin_md5 where k = 'batch_settle_state'), 'b61fbddb11cc1faf457785379aeee9fe', 'app.batch_settle_state is the main 035c648 definition (md5)');
 select is((select got from pin_md5 where k = 'chef_payload_allowed'), '90cfdc224b67c5092a0f34e2d532ca4f', 'app.chef_payload_allowed is the main 035c648 definition (md5)');
 select is((select got from pin_md5 where k = 'lock_batch_rows'), '18e8a7177076048f7ecccb3eb3bb4502', 'app.lock_batch_rows is the main 035c648 definition (md5)');
@@ -62,15 +62,15 @@ select is((select got from pin_md5 where k = 'post_stock_outflow'), 'b50e1690b47
 select is((select got from pin_md5 where k = 'raise_alert'), '4cb45fc51c5fefa12eaa9945942ceb23', 'app.raise_alert is the main 035c648 definition (md5)');
 select is((select got from pin_md5 where k = 'remaining_portions'), '101983b31ef237a52ae5abd08cfc8028', 'app.remaining_portions is the main 035c648 definition (md5)');
 select is((select got from pin_md5 where k = 'try_raise_alert'), '5894b65bd641b328301b72a9bc30b282', 'app.try_raise_alert is the main 035c648 definition (md5)');
-select is((select got from pin_md5 where k = 'add_order_line'), 'd0d0c30103e73895afa45a534dc90d81' /* re-pinned on purpose by comanda-uscite (step 4; was 73bdd6e8) */, 'public.add_order_line is the P2-0b A3 definition (md5; re-pinned on purpose, main 035c648 was 23fdd6661c0658186f3712129f5c58d2)');
-select is((select got from pin_md5 where k = 'adjust_batch'), '183b24bb94f35ce98cab78be9d266f93', 'public.adjust_batch is the main 035c648 definition (md5)');
-select is((select got from pin_md5 where k = 'discard_batch'), 'ca7a329aa1cc3e74f04d2afebe740c21', 'public.discard_batch is the main 035c648 definition (md5)');
+select is((select got from pin_md5 where k = 'add_order_line'), '1d2a640430976bc20258981f0eb56584' /* re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql adds a `perform app.require_feature('orders', ...)` line right after the role check; was d0d0c30103e73895afa45a534dc90d81 */ /* re-pinned on purpose by comanda-uscite (step 4; was 73bdd6e8) */, 'public.add_order_line is the P2-0b A3 definition (md5; re-pinned on purpose, main 035c648 was 23fdd6661c0658186f3712129f5c58d2)');
+select is((select got from pin_md5 where k = 'adjust_batch'), '2179932756b247481b26417d6be7ae3f' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was 183b24bb94f35ce98cab78be9d266f93 */, 'public.adjust_batch is the main 035c648 definition (md5)');
+select is((select got from pin_md5 where k = 'discard_batch'), 'cd7e9fd9b2298b7714f4e653da0bf072' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was ca7a329aa1cc3e74f04d2afebe740c21 */, 'public.discard_batch is the main 035c648 definition (md5)');
 select is((select got from pin_md5 where k = 'menu_list'), '2fd8eca55d7746d86c705139ed311199', 'public.menu_list is the P2-0b A2 definition (md5; re-pinned on purpose, main 035c648 was 4cd1832a6da427d9ddee882f85b1b675)');
 select is((select got from pin_md5 where k = 'order_view'), '79f12c27f923e3173e31f25d62f8aa6a' /* re-pinned on purpose by comanda-uscite (step 17; was 3cf6534d) */, 'public.order_view is the comanda-uscite M7 definition (md5; re-pinned on purpose, earlier DS-BQ-2, was the main 035c648 one)');
-select is((select got from pin_md5 where k = 'produce_batch'), 'beb3cb1d11d08cf5093bf79fe1d4d02e', 'public.produce_batch is the main 035c648 definition (md5)');
-select is((select got from pin_md5 where k = 'remove_order_line'), 'd6c44c8d39bb757783ee8d0fd6077a9f', 'public.remove_order_line is the main 035c648 definition (md5)');
-select is((select got from pin_md5 where k = 'split_batch'), '2b6b097d7e6089bf47f871e08af7e120', 'public.split_batch is the main 035c648 definition (md5)');
-select is((select got from pin_md5 where k = 'update_order_line'), '630504589c28cda2966614913a86f52d' /* re-pinned on purpose by comanda-uscite (step 4; was 007bba16) */, 'public.update_order_line is the P2-0b A3 definition (md5; re-pinned on purpose, main 035c648 was 4f3ca23557c88533eb4478fceb343b41)');
+select is((select got from pin_md5 where k = 'produce_batch'), 'd1bdb73532d8485e6842e7ebfe9d91d4' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was beb3cb1d11d08cf5093bf79fe1d4d02e */, 'public.produce_batch is the main 035c648 definition (md5)');
+select is((select got from pin_md5 where k = 'remove_order_line'), 'bc41584d416b3793dfb59965dbd4a2dc' /* re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql adds a `perform app.require_feature('orders', ...)` line right after the role check; was d6c44c8d39bb757783ee8d0fd6077a9f */, 'public.remove_order_line is the main 035c648 definition (md5)');
+select is((select got from pin_md5 where k = 'split_batch'), '7edcdd41d74da0d0f26e00a5c3f82b5e' /* re-pinned on purpose by SP5 (PR 2): 20261209100900_entitlements_gate_production.sql adds a `perform app.require_feature('production', ...)` line right after the role check; was 2b6b097d7e6089bf47f871e08af7e120 */, 'public.split_batch is the main 035c648 definition (md5)');
+select is((select got from pin_md5 where k = 'update_order_line'), '06bc36841e1ebbed9c7f1d58a5265a79' /* re-pinned on purpose by SP5 (PR 2): 20261209101000_entitlements_gate_orders.sql adds a `perform app.require_feature('orders', ...)` line right after the role check; was 630504589c28cda2966614913a86f52d */ /* re-pinned on purpose by comanda-uscite (step 4; was 007bba16) */, 'public.update_order_line is the P2-0b A3 definition (md5; re-pinned on purpose, main 035c648 was 4f3ca23557c88533eb4478fceb343b41)');
 
 select is((select got from pin_md5 where k = 'session_fired_lines'), 'e7b24b2f6af476958641c076de2de9f5', 'app.session_fired_lines is the M19 definition (md5; the M17 stub was e2b66c8a53638580f7e085e668431450)');
 -- app.session_fired_lines: what it does (its definition is pinned above, in the table)

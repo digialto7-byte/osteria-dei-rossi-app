@@ -5,11 +5,16 @@ import { MAX_TABLES_BODY_BYTES } from "@/server/tables/constants";
 
 const MANAGERS = ["owner", "admin"] as const;
 
-export const GET = withApi({ roles: MANAGERS }, async ({ supabase }) =>
+export const GET = withApi({ roles: MANAGERS, feature: "weight_sales" }, async ({ supabase }) =>
   Response.json(await readWeightSettings(supabase)),
 );
 
 export const PUT = withApi(
-  { roles: MANAGERS, body: weightSettingsBody, maxBodyBytes: MAX_TABLES_BODY_BYTES },
+  {
+    roles: MANAGERS,
+    feature: "weight_sales",
+    body: weightSettingsBody,
+    maxBodyBytes: MAX_TABLES_BODY_BYTES,
+  },
   async ({ supabase, body }) => Response.json(await setWeightSettings(supabase, body)),
 );

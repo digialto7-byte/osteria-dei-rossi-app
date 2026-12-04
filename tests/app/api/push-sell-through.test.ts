@@ -5,6 +5,7 @@ import {
   fakeSupabase,
   type FakeResult,
   type FakeSupabase,
+  dataRpcCalls,
 } from "../../helpers/fake-supabase";
 import {
   SELL_THROUGH_ATRISK,
@@ -45,7 +46,7 @@ describe("GET /api/reports/push-sell-through", () => {
     as(role);
     const response = await get("?date=1998-11-13");
     expect(response.status).toBe(200);
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(dataRpcCalls(client)).toHaveLength(1);
     expect(client.rpc).toHaveBeenCalledWith("push_sell_through", { p_date: "1998-11-13" });
     const body = (await response.json()) as typeof SELL_THROUGH_OWNER;
     expect(body.pushes[0]).toHaveProperty("pushPrice", 12);
@@ -79,7 +80,7 @@ describe("GET /api/reports/push-sell-through", () => {
   it("a waiter gets 403 with no RPC; a signed-out caller 401", async () => {
     as("waiter");
     expect((await get()).status).toBe(403);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
     as("none");
     expect((await get()).status).toBe(401);
   });
@@ -106,7 +107,7 @@ describe("GET /api/reports/push-sell-through", () => {
     "?date=1998-11-13&role=chef",
   ])("%s is a 400 with no RPC", async (query) => {
     expect((await get(query)).status).toBe(400);
-    expect(client.rpc).not.toHaveBeenCalled();
+    expect(dataRpcCalls(client)).toHaveLength(0);
   });
 
   it("date_in_future is a 422; 42501 a 403; an unexpected error a 500 reported by code only", async () => {

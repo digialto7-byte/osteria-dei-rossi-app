@@ -6,7 +6,7 @@ import { keyParams } from "@/server/recipes/schemas";
 // One plate's cost by line. Owner and admin read euro figures and may ask for a day; the chef reads percentages only
 // (V6) and only for now, so a query from the chef is a 400; the waiter gets 403 before any query.
 export const GET = withApi(
-  { roles: ["owner", "admin", "chef"], params: keyParams },
+  { roles: ["owner", "admin", "chef"], feature: "costing", params: keyParams },
   async ({ request, supabase, session, params, tenantSettings }) => {
     const url = new URL(request.url);
     let at: string | null = null;

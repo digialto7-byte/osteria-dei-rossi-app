@@ -9,6 +9,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { VenueSettings } from "@/lib/venue/settings";
 import { readTenantSettings } from "@/server/venue-settings/read";
 import { membershipsError } from "@/server/tenancy/memberships-error";
+import type { FeatureKey } from "@/lib/entitlements/features";
 
 export const APP_ROLES = ["owner", "chef", "waiter", "admin"] as const;
 export type AppRole = (typeof APP_ROLES)[number];
@@ -73,6 +74,12 @@ type Options<
    * Only an `authenticated` route that must work from console mode says `"allow"`: logout and the switch into console mode.
    */
   consoleSession?: A extends { authenticated: true } ? "allow" : never;
+  /**
+   * SP5 (ADR-039, plan §3 point 2): the module this route belongs to. After the session and role check, and before the body is read, Postgres is
+   * asked (public.feature_check, the tenant from the token): a switched-off feature in enforce mode is a 403 feature_disabled; in observe mode the
+   * would-be refusal is logged and the route runs. Postgres still checks the write procedures itself; this only refuses early and uniformly.
+   */
+  feature?: A extends { roles: readonly AppRole[] } ? FeatureKey : never;
 };
 
 export interface ApiContext<
@@ -313,6 +320,24 @@ async function resolveSession(
   return { authId: claims.data.sub, tenantId, role: role as AppRole } satisfies TenantSession;
 }
 
+/** The observation's entry point: the route's first segment after /api and the method, e.g. `api/costs:get` (no ids, so the log stays small). */
+function featureEntry(request: Request): string {
+  const [, api, segment] = new URL(request.url).pathname.toLowerCase().split("/");
+  return `${api ?? "api"}/${segment ?? ""}:${request.method.toLowerCase()}`.slice(0, 120);
+}
+
+async function checkFeature(supabase: SupabaseClient, feature: FeatureKey, request: Request) {
+  const { data, error } = await supabase.rpc("feature_check", {
+    p_key: feature,
+    p_entry: featureEntry(request),
+  });
+  if (error?.code === "P0001" && error.message === "feature_disabled") {
+    throw new ApiError(403, "feature_disabled", "Questa funzione non è attiva per il tuo locale.");
+  }
+  if (error) throw new Error(`feature_check failed: ${error.code ?? "no code"}`);
+  if (data !== "allowed" && data !== "observed") throw new Error("feature_check failed: answer");
+}
+
 /**
  * Wraps a route handler with the checks every endpoint needs (plan §3.2), in this order:
  * JSON-only writes (CSRF; multipart routes: Origin and Content-Length) → session and role from the token claims → strict body parse.
@@ -351,6 +376,7 @@ export function withApi<
         options.mfa === "exempt",
         options.consoleSession === "allow",
       );
+      if (options.feature) await checkFeature(supabase, options.feature, request);
       const authDoneAt = performance.now();
       const params = options.params ? await readParams(routeContext, options.params) : undefined;
       const body = options.body ? await readBody(request, options.body) : undefined;

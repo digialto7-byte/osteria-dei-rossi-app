@@ -46,6 +46,9 @@ export function mapPublicDbError(error: DbError): ApiError | Error {
       switch (error.message) {
         case "gate_invalid":
           return new Error(GATE_REFUSED);
+        case "feature_disabled":
+          // SP5 (lead note L2): the venue's plan has no reservations (enforce). The public page cannot tell this from an unknown slug: the same «non disponibile».
+          return notFound();
         case "reservations_unconfigured":
           return unconfigured();
         case "rate_limited":
