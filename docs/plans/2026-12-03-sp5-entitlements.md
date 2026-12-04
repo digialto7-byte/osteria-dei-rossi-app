@@ -174,3 +174,20 @@ PR 1 details settled while building:
   `offline` gates nothing server-side today. The connector switch and grant revoke stay ungated, so an owner can always switch off and
   revoke. Open, not changed: `app.extraction_due()` still wakes the extraction cron for a tenant whose `invoices.extraction` is off (the
   claim returns nothing; wasteful only).
+
+## 12. Hand-off note (SP5 builder, 2026-12-04)
+
+- **PR 1 #249** (`feat/sp5-entitlements-core`, head `1cc049ff`): reviewed and fixed; CI green except E2E shard 3/3, an infra timeout in
+  "Install Playwright system dependencies" (run 47235670698). The builder cannot re-run jobs (403); the lead was asked to.
+- **PR 2 #251** (`feat/sp5-entitlements-enforce`, base `feat/sp5-entitlements-core`): built, reviewed (one round, FAIL fixed: sync on
+  `orders`), marked ready. When #249 merges, retarget #251 to `main`. Migrations 20261209100500–101600 must sort after `main`'s newest; if
+  another migration lands first, rename them (and the newest-migration guards in tests/config m25, m25a, m25b, ux-quick-wins).
+- **Open for the lead:** §11 (`connector_booking_commit` and `reservations`), §10 SP11 note (override limit null), `extraction_due` wake.
+- **PR 3 (console), not started:** plan §5. `platform_tenant_entitlements(tenant)` read and `platform_set_plan`,
+  `platform_set_feature_override`, `platform_set_entitlement_mode`, each `app.require_console()` first, one event plus one
+  `platform.audit_event` (new actions `tenant.plan_changed`, `tenant.feature_override_set`, `tenant.entitlement_mode_changed`: extend
+  `platform.audit_actions()` and re-pin 436's count; detail keys must pass `platform.audit_detail_ok` — extend its whitelist for
+  `planKey`, `featureKey`, `mode`, `reasonCode`, `enabled`, `expiresAt` as needed). Routes under `/api/platform/tenants/[id]/entitlements*`
+  with `{ platform: true }`; a «Funzionalità» section on `/console/locali/[id]`; pgTAP, Vitest and one Playwright console flow.
+- **Local DB:** Supabase images cannot be pulled here; `scripts/test-db-native.sh`-style native Postgres 16 + pgTAP (setup script in the
+  builder's scratchpad; 080 #47 fails natively on `main` too, collation).
