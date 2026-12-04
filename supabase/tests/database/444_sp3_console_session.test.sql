@@ -130,8 +130,9 @@ select is((select string_agg(r, ',' order by r) from unnest(array['anon', 'authe
             where has_function_privilege(r, 'public.platform_leave_console()', 'execute')), 'platform_staff', 'platform_leave_console() by platform_staff only');
 select is((select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname in ('public', 'app', 'platform') and has_function_privilege('platform_staff', p.oid, 'execute')),
-  'platform_audit,platform_leave_console,platform_me,platform_notice_mark,platform_notices,platform_open_tenant,platform_tenant,platform_tenants',
-  'platform_staff now executes exactly eight functions');
+  'platform_audit,platform_leave_console,platform_me,platform_notice_mark,platform_notices,platform_open_tenant,platform_set_entitlement_mode,platform_set_feature_override,platform_set_plan,platform_tenant,platform_tenant_entitlements,platform_tenants'
+  /* re-pinned on purpose by SP5 (PR 3; was the eight without the four entitlement functions) */,
+  'platform_staff now executes exactly eight functions, and SP5''s four');
 
 select * from finish();
 rollback;

@@ -4,7 +4,7 @@
 -- session plumbing, GDPR erasure, the demo purge). A new procedure without a decision fails this test; SP6 reuses the pattern. Fake data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 create temp table decision (proc text primary key, key text not null) on commit drop;
 insert into decision (proc, key) values
@@ -100,7 +100,7 @@ insert into decision (proc, key) values
   ('set_ingredient_critical', 'stock'),
   ('set_ingredient_manual_price', 'costing'),
   ('set_ingredient_rules', 'alerts'),
-  -- re-pinned on purpose by fixed costs by cost centre (founder, December 2026): set_invoice_fixed_cost is dropped (20261209101700).
+  -- re-pinned on purpose by fixed costs by cost centre (founder, December 2026): set_invoice_fixed_cost is dropped (20261209101900).
   ('set_payable_status', 'payables'),
   ('set_preferred_supplier_item', 'core'),
   ('set_recipe_active', 'core'),
@@ -141,7 +141,8 @@ select is_empty($$ select d.proc, d.key from decision d join pg_proc p on p.pron
                     where d.key not in ('core', 'none') and position('app.require_feature(''' || d.key || ''', ''' || d.proc || ''')' in p.prosrc) = 0 $$,
   'each gated procedure calls app.require_feature with its own key and its own name');
 select is_empty($$ select d.proc, d.key from decision d join pg_proc p on p.pronamespace = 'public'::regnamespace and p.proname = d.proc
-                    where d.key in ('core', 'none') and position('app.require_feature' in p.prosrc) > 0 and d.proc <> 'feature_check' $$,
+                    where d.key in ('core', 'none') and position('app.require_feature' in p.prosrc) > 0
+                      and d.proc not in ('feature_check', 'connector_booking_prepare', 'connector_booking_commit' /* re-pinned on purpose by SP5 (PR 3, lead §11 a; was feature_check only): the connector token has no tenant role, so they check reservations for the grant's tenant with require_feature_for, below */) $$,
   'and a core or none procedure calls no require_feature (a wrongly listed gate would show here)');
 select is_empty($$ select p.proname from pg_proc p join decision d on d.proc = p.proname
                     where p.pronamespace = 'public'::regnamespace and d.key not in ('core', 'none')
@@ -155,6 +156,10 @@ select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::
             and p.proname in ('reservation_page', 'reservation_slots', 'request_reservation', 'reservation_cancel_view', 'cancel_reservation')
             and position('app.require_feature_for(v_tenant, ''reservations'', ''' || p.proname || ''')' in p.prosrc) > 0), 5,
   'the five public booking procedures check reservations for the slug''s tenant (L2)');
+select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
+            and p.proname in ('connector_booking_prepare', 'connector_booking_commit')
+            and position('app.require_feature_for(g.tenant_id, ''reservations'', ''' || p.proname || ''')' in p.prosrc) > 0), 2,
+  'the connector booking procedures check reservations for the grant''s tenant (SP5 PR 3, lead §11 a)');
 select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'begin_demo_data'
             and position('app.require_feature_for(p_tenant, ''demo_data'', ''begin_demo_data'')' in p.prosrc) > 0), 1, 'begin_demo_data checks demo_data');
 select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'purge_demo_data'

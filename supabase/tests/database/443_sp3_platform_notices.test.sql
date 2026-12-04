@@ -137,7 +137,8 @@ reset role;
 -- 6. Grants and definitions ----------------------------------------------------------------------------------------------------------------------------------------------
 select is((select string_agg(n.nspname || '.' || p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname in ('public', 'app', 'platform') and has_function_privilege('platform_staff', p.oid, 'execute')),
-  'public.platform_audit,public.platform_leave_console,public.platform_me,public.platform_notice_mark,public.platform_notices,public.platform_open_tenant,public.platform_tenant,public.platform_tenants'
+  'public.platform_audit,public.platform_leave_console,public.platform_me,public.platform_notice_mark,public.platform_notices,public.platform_open_tenant,public.platform_set_entitlement_mode,public.platform_set_feature_override,public.platform_set_plan,public.platform_tenant,public.platform_tenant_entitlements,public.platform_tenants'
+  /* re-pinned on purpose by SP5 (PR 3; was the eight without the four entitlement functions) */
   /* re-pinned on purpose by SP3 (step 13; was the seven without platform_leave_console) */,
   'platform_staff now executes exactly eight functions (step 13 adds platform_leave_console)');
 select is((select count(*)::int from pg_proc p where p.oid in ('public.platform_notices()'::regprocedure, 'public.platform_notice_mark(uuid, uuid)'::regprocedure,

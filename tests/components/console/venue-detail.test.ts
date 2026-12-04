@@ -2,6 +2,7 @@
 import { createElement, StrictMode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PLATFORM_API_SCHEMAS } from "@/lib/platform/api";
 import { auditRow, DEMO_TENANT_ID, tenantDetail } from "./console-fixtures";
 import { expectSameFocusedButton, pressRetryHolding } from "./retry-focus";
 
@@ -17,6 +18,13 @@ const apiJson = vi.fn((path: string, init?: { method?: string }) => {
   calls.push({ path, method: init?.method });
   const next = replies[path]?.shift();
   if (next === "pending") return new Promise(() => undefined);
+  // SP5 PR 3: the «Funzionalità» section reads its own path; unless a test says otherwise it answers the documented example.
+  if (next === undefined && path.endsWith("/entitlements"))
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      data: PLATFORM_API_SCHEMAS.tenantEntitlementsResponse.example,
+    });
   return Promise.resolve(next ?? { ok: true, status: 200, data: {} });
 });
 vi.mock("@/lib/api/client", async (importOriginal) => ({
@@ -69,7 +77,13 @@ describe("the venue detail: header", () => {
     replies[PATH] = [detail()];
     mount();
     expect(await screen.findByRole("heading", { level: 1, name: "Osteria Demo A" })).toBeTruthy();
-    expect(calls).toEqual([{ path: PATH, method: undefined }]);
+    // re-pinned on purpose by SP5 (PR 3; was the detail only): the «Funzionalità» section then reads its own path.
+    await screen.findByRole("heading", { level: 2, name: "Funzionalità" });
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls).toEqual([
+      { path: PATH, method: undefined },
+      { path: `${PATH}/entitlements`, method: undefined },
+    ]);
     const back = screen.getByRole("link", { name: "Locali" });
     expect(back.getAttribute("href")).toBe("/");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -203,7 +217,11 @@ describe("the venue detail: Attività di DigiAlto", () => {
     replies[PATH] = [detail({}, [])];
     mount();
     expect(await screen.findByText("Nessuna attività di DigiAlto.")).toBeTruthy();
-    expect(screen.queryAllByRole("listitem")).toEqual([]);
+    // re-pinned on purpose by SP5 (PR 3; was the whole page): the «Funzionalità» section has lists of its own.
+    const section = screen
+      .getByRole("heading", { level: 2, name: "Attività di DigiAlto" })
+      .closest("section")!;
+    expect(within(section).queryAllByRole("listitem")).toEqual([]);
   });
 
   it("«Vedi tutto nel registro ›» goes to /registro?locale=<id>", async () => {
@@ -237,7 +255,14 @@ describe("the venue detail: Impostazioni and order", () => {
     replies[PATH] = [detail({ digialtoAttached: false })];
     mount();
     await screen.findByRole("heading", { level: 1 });
-    expect(h2s()).toEqual(["Salute", "Utilizzo", "Attività di DigiAlto", "Impostazioni"]);
+    // re-pinned on purpose by SP5 (PR 3; was without Funzionalità): the entitlement section comes last.
+    expect(h2s()).toEqual([
+      "Salute",
+      "Utilizzo",
+      "Attività di DigiAlto",
+      "Impostazioni",
+      "Funzionalità",
+    ]);
   });
 
   it("is a two-column grid from lg, settings on the left", async () => {

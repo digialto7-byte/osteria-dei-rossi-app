@@ -209,7 +209,7 @@ select is((select count(*)::int from public.alert where tenant_id <> '11111111-1
 select pg_temp.act_as('c0000000-0000-4000-8000-00000000000c', 'chef');
 select is((select count(*)::int from public.alert where kind = 'payables_weekly_digest'), 0, 'the chef reads no digest');
 select pg_temp.act_as('f0000000-0000-4000-8000-00000000000f', 'admin');
-select is((select count(*)::int from public.alert where kind = 'payables_weekly_digest'), 6, 'the admin reads the digests like the owner'); -- re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101700): the admin reads alerts like the owner (was 0)
+select is((select count(*)::int from public.alert where kind = 'payables_weekly_digest'), 6, 'the admin reads the digests like the owner'); -- re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101900): the admin reads alerts like the owner (was 0)
 reset role;
 
 select is((select count(*)::int from app.alert_refusal), 0, 'no refusal along the way');

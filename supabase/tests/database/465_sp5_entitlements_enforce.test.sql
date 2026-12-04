@@ -313,7 +313,7 @@ select is(app.push_due(), false, 'with only B''s delivery left the push wake sta
 -- Integrity and housekeeping jobs are not skipped: exactly the six expected functions (and the service wrapper) mention feature_skipped.
 select is((select string_agg(n.nspname || '.' || p.proname, ', ' order by n.nspname, p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname in ('app', 'public') and position('feature_skipped' in p.prosrc) > 0),
-  'app.alert_rules_body, app.push_claim_at, app.push_due, app.reservation_mail_claim_at, app.reservation_mail_due, public.extraction_claim, public.feature_skipped',
+  'app.alert_rules_body, app.extraction_due, app.push_claim_at, app.push_due, app.reservation_mail_claim_at, app.reservation_mail_due, public.extraction_claim, public.feature_skipped' /* re-pinned on purpose by SP5 (PR 3, lead §11 b; was without app.extraction_due): the extraction wake skips a tenant whose extraction is off in enforce */,
   'only the alert, mail, push and extraction jobs (and the wrapper of the helper) ask for a feature');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'app' and p.proname in ('rollup_daily_kpi', 'ledger_checks_body', 'run_ledger_invariants', 'purge_auth_data', 'run_reservation_retention', 'run_mfa_failure_retention')), 6,
