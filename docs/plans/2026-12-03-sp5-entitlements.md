@@ -1,0 +1,130 @@
+# SP5 — Entitlements: features, plans, overrides, observe/enforce
+
+- **Source:** `docs/plans/2026-11-13-platform-saas.md` §4, §6.5 (the `release` kind), §8 step 3, §10a SP5 (tests 1–8); ADR-039;
+  MCP connector plan `docs/plans/2026-11-29-mcp-connector.md` §6 ("SP5 mapping").
+- **Status:** draft for the lead's OK (2026-12-03). Founder "go" given in the lead's chat on 2026-12-03.
+- **Fixed by others:** tier names, contents and prices stay placeholders (FD3); tenant #1 starts in `observe` with `legacy-full`
+  and is flipped to `enforce` by SP13, not here.
+
+## 1. Feature catalogue (mapped from today's modules and routes)
+
+`kind`: `module` (on/off), `metered` (on/off plus `monthly_limit`; counting is SP11), `release` (staged rollout, never sold, §6.5).
+`core` and `exports` are **not switchable**: they are in every plan and an override to `false` is refused (`feature_not_switchable`).
+
+| Key | Kind | requires | `/api/*` routes gated | Write procedures gated (`app.require_feature`) |
+|---|---|---|---|---|
+| `core` | module | — | none gated: `admin`, `audit`, `auth`, `devices`, `users`, `mfa`, `settings`, `ingredients`, `suppliers`, `supplier-items`, `recipes`, `today`, `me`, `health`, `push` | none |
+| `invoices` | module | — | `invoices/*` | `approve_invoice`, `reject_invoice`, `review_*`, `invoice_fixed_cost`, `demo_stage_invoice` excluded (demo) |
+| `invoices.extraction` | metered | `invoices` | `invoices/*/extract`; cron `extract` skips | extraction claim procedure |
+| `costing` | module | — | `costs`, `fixed-costs`, `cost-centres` | `cost_centre` direct writes (trigger, §3), `set_ingredient_manual_price` |
+| `payables` | module | `invoices` | `payables` | `set_payable_status`, payment reversal |
+| `stock` | module | — | `stock`, `counts`, `locations` | `count_start`/close, `post_opening_stock`, `reverse_opening_stock`, waste; `location` writes (trigger) |
+| `alerts` | module | — | `alerts`, `rules` | `acknowledge_alert`, `set_ingredient_rules` (rules part); pg_cron `alert-rules` skips |
+| `production` | module | — | `batches`, `staff-meals`, `trace` | `produce_batch`, `adjust_batch`, `split_batch`, `set_staff_meal_rule` |
+| `orders` | module | — | `menu`, `tables`, `dining-tables`, `table-groups`, `table-sessions`, `order-lines` | `open_table`, `add_order_line`, `update_order_line`, `fire_course`, `void_line`, `close_table`, `create_menu_item`, `create_dining_table`, … |
+| `kitchen` | module | `orders` | `kitchen` | `kitchen_mark_line` |
+| `offline` | module | `orders` | `sync` (per op: the op's own feature too) | `apply_op` |
+| `day_close` | module | `orders` | `day-close` | day-close procedures |
+| `reports` | module | — | `reports`, `dashboard` | none (reads only) |
+| `push_forecast` | module | — | push-list / forecast routes under `reports` | `push_menu_item`, `push_claim` |
+| `exports` | module | — | none gated (data portability, §6.2) | none |
+| `reservations` | module | — | `reservations`, `public/reservations` (public 403 → generic «non disponibile») ; cron `reservation-mail` skips | `set_reservation_settings`, `accept_reservation`, `create_staff_reservation`, `split_reservation_tables`, public booking procedure |
+| `weight_sales` | module | `orders` | weight settings route | weight settings write |
+| `connector` | module | — | `connector/*`, `mcp` | see §4 (absorbs the venue switch) |
+| `demo_data` | module | — | `demo` | `begin_demo_data` (only; `purge_demo_data` stays callable so a tenant can always clean up) |
+| `multi_venue` | module | — | catalogue row only (SP2 switcher not gated yet) | none |
+| `release:*` | release | — | none in SP5 (no release exists yet) | none |
+
+The exact procedure list is fixed in PR 2 from `pg_proc` (a pgTAP catalogue test lists every volatile `public` function executable by
+`authenticated` with its feature key or `core`, so a new procedure without a decision fails CI — same pattern SP6 will reuse).
+**Integrity side effects are never gated** (§4.1): `fire_course` checks `orders` only and still writes batch/stock movements and
+`order_line_cost` when `stock` is off (test 4).
+
+## 2. Tables and functions (PR 1)
+
+| Object | Notes |
+|---|---|
+| `platform.feature(key, kind, requires text[], switchable bool)` | catalogue; no `tenant_id`; listed in the SP3 platform catalogue list |
+| `platform.plan(key, label, is_active)` | seeded: `legacy-full` (every feature, no limits) and placeholders `tier-1`, `tier-2`, `tier-3` (labels "Piano 1–3", contents from §4.2 as a starting point) |
+| `platform.plan_feature(plan_key, feature_key, monthly_limit)` | |
+| `public.tenant_subscription_event(tenant_id, plan_key, kind, trial_ends_at, effective_at, created_by_staff)` | append-only, RLS select owner/admin; current plan = newest row with `effective_at <= now()` |
+| `public.tenant_feature_override(tenant_id, feature_key, enabled, monthly_limit, reason_code, expires_at, created_by_staff)` | append-only; newest unexpired row per key wins |
+| `public.tenant_entitlement_mode_event(tenant_id, mode, created_by_staff)` | append-only; newest row wins; **no row = `observe`** (so every tenant, tenant #1 included, starts in observe without a backfill) |
+| `app.entitlement_observation(tenant_id, feature_key, entry, day, hits, first_at, last_at)` | one counter row per tenant × feature × entry point × Rome day (upsert), so a busy service cannot flood it; RLS on, nothing for anon/authenticated; read by the console only |
+| `app.feature_enabled(tenant, key)` | override → plan → false, then every `requires` key enabled (recursive, test 3); STABLE |
+| `app.require_feature(key [, entry])` | role/tenant from the JWT; enabled → return; `enforce` → raise P0001 `feature_disabled` (DETAIL = key); `observe` → upsert observation, return |
+| `app.feature_limit(tenant, key)` | override → plan → null |
+| `app.features(tenant)` | `text[]` of enabled keys (for `/api/me`) |
+| `public.feature_check(key, entry)` | the RPC `withApi({feature})` calls; returns `allowed` / `observed`, or raises; `authenticated` only |
+| `app.gate_feature()` trigger | BEFORE INSERT/UPDATE on the four tables the API writes directly (`cost_centre`, `location`, `invoice`; master tables stay `core`), arg = feature key |
+
+Seeding: every existing tenant gets one `tenant_subscription_event` (`legacy-full`, kind `migrated`); `create_tenant_with_owner` does the
+same for new tenants until SP7 replaces it with the trial plan. All SECURITY DEFINER with `search_path = ''`, role check first, nothing
+for anon.
+
+## 3. Where the checks go
+
+1. **SQL:** `perform app.require_feature('<key>')` right after the role check in each gated procedure (`create or replace` with the
+   current body + one line), and the trigger for direct writes. Reads are not gated in SQL (owner/admin keep their data, §4.1); STABLE
+   functions cannot log observations, so read gating lives in the API.
+2. **API:** `withApi({ roles, feature: '<key>' })` calls `feature_check` after the session and before any work → 403 `feature_disabled`
+   (Italian message). Public reservation routes: same check with the slug's tenant, answering the existing generic "not available".
+3. **Cron:** `alert-rules` and the `reservation-mail`, `extract`, `push` routes skip tenants where the feature is off **only in
+   enforce**; `ledger-invariants`, `kpi-rollup`, retention and purge jobs run for every tenant (test 7).
+4. **UI:** `/api/me` adds `features: string[]` (keys only, no money; waiter fixture extended, test 6); the drawer menu and Home hide
+   switched-off modules. Convenience only.
+
+## 4. The MCP connector switch (absorbed, no data loss)
+
+Per connector plan §6: feature `connector` says what the venue **may** use; `tenant_connector_event` (unchanged, kept, still audited
+`tenant.connector_enabled/disabled`) says what it **wants**. Redefine `app.connector_enabled(t) = app.feature_enabled(t,'connector') and
+<newest event>`; in `observe` the feature half logs and counts as enabled, so tenant #1's behaviour is identical. Every caller (hook,
+`connector_call_begin`, consent) already goes through that one function. `withApi({ feature: 'connector' })` on `connector/*` and `mcp`.
+pgTAP 448–458 stay green unchanged.
+
+## 5. Console (platform admin, SP3 console)
+
+`public.platform_tenant_entitlements(tenant)` (read: plan, mode, overrides, effective features, last 30 days of observations) and three
+writes, each `app.require_console()` first, append one event and one `platform.audit_event`
+(`tenant.plan_changed`, `tenant.feature_override_set`, `tenant.entitlement_mode_changed`, detail = keys/booleans/reason code only):
+`platform_set_plan`, `platform_set_feature_override` (refuses non-switchable keys, past `expires_at`, unknown keys),
+`platform_set_entitlement_mode`. UI: a «Funzionalità» section on `/console/locali/[id]` with plan select, override list/form, mode toggle
+with a confirm, observation table. Routes under `/api/platform/tenants/[id]/entitlements*`, `{ platform: true }`.
+
+## 6. PR split (each mergeable alone)
+
+| PR | Branch | Content | Tests |
+|---|---|---|---|
+| 1 | `feat/sp5-entitlements-core` | §2 migrations, seeding, connector redefinition, `feature_check` RPC, `withApi({feature})` option (no route uses it yet), `/api/me.features` | SP5 tests 2, 3, 5 (SQL), 6, 8; connector pgTAP unchanged; unit tests for `withApi` |
+| 2 | `feat/sp5-entitlements-enforce` | §3: procedures, trigger, route options, cron skips, nav hiding, procedure catalogue test | SP5 tests 1, 4, 5 (API), 7; golden tests unchanged |
+| 3 | `feat/sp5-entitlements-console` | §5 functions, routes, console UI | console pgTAP (require_console, audit rows, refusals), Vitest routes, one Playwright console flow |
+
+Migrations from `20261209100300` (renamed if `main` moves). Nothing is enforced for any tenant before SP13 flips a mode, so PRs 1–2 can
+ship in any week; PR 3 is what lets the founder test enforce on a test tenant.
+
+## 7. Tenant #1 rollout
+
+No mode row → `observe`; `legacy-full` seeded → every feature on → the observation log should stay empty. If it is not, that is a
+mapping bug found without disruption. SP13 later writes `enforce` from the console after the FD23 period. Kill switch: a mode row
+`observe` or an override, effective on the next query, no deploy.
+
+## 8. Risks
+
+- **Missed or wrong procedure mapping** → in `enforce` a module breaks. Mitigation: the PR 2 catalogue test, observe first, SP13 gate.
+- **Gating an integrity side effect** (e.g. `consume_raw_fefo` under `stock`) → ledgers incomplete. Mitigation: only entry procedures are
+  gated; test 4; `consume_raw_fefo`, `recipe_cost_at`, ledger writers stay ungated.
+- **Extra round trip per request** (`feature_check`). Mitigation: one STABLE-ish lookup, measured with the perf workflow; routes without
+  `feature` pay nothing.
+- **Observation writes inside a rolled-back transaction are lost.** Accepted: the API-side `feature_check` logs in its own call.
+- **`create or replace` of ~40 procedures** can silently drop a later change if `main` moves. Mitigation: bodies copied from the newest
+  migration at PR time; the full pgTAP suite in CI.
+
+## 9. Design choices for the lead (not fixed by the platform plan)
+
+1. **Mode as an append-only event table, no row = `observe`** (plan says only "`entitlement_mode` per tenant"). Chosen for ADR-039's
+   append-only rule and zero backfill.
+2. **`core` and `exports` not switchable** (plan implies it: needed by everything / data portability).
+3. **New tenants get `legacy-full`** until SP7 (otherwise every feature resolves off and the observe log fills).
+4. **Observation as daily counter rows** rather than one row per call (test 5 still sees exactly one row).
+
+No architect run: none of these changes ADR-039.
