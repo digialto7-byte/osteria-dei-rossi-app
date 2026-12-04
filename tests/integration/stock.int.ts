@@ -386,8 +386,10 @@ describe.skipIf(!env)("raw stock on the real stack", () => {
       }
     });
 
-    it("the admin has no access to alerts at all (403)", async () => {
-      expect((await call(a.admin, alertsRoute.GET as Handler, "/api/alerts")).status).toBe(403);
+    // Re-pinned on purpose by the Home redesign (founder, December 2026): the admin reads alerts like the owner (was: 403); the chef is unchanged.
+    it("the admin reads the 'Scorta negativa' alert like the owner", async () => {
+      expect((await call(a.admin, alertsRoute.GET as Handler, "/api/alerts")).status).toBe(200);
+      expect(await negativeAlerts(a.admin)).toHaveLength(1);
     });
 
     it("a second shortfall the same day raises no second alert", async () => {

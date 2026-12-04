@@ -189,7 +189,7 @@ test.describe("the shell on a phone (360 px)", () => {
     });
   }
 
-  test("the owner's ☰ drawer holds the 18 links of Impostazioni, Anagrafica and Registro, closes on Esc and on a followed link", async ({
+  test("the owner's ☰ drawer holds the 17 links of Impostazioni, Anagrafica and Registro, closes on Esc and on a followed link", async ({
     page,
   }) => {
     await signInAs(page, "owner");
@@ -197,11 +197,12 @@ test.describe("the shell on a phone (360 px)", () => {
     const menu = page.getByRole("banner").getByRole("button", { name: "Apri il menu" });
     await menu.click();
     const drawer = page.getByRole("dialog", { name: "Menu", exact: true });
-    await expect(drawer.getByRole("link")).toHaveCount(ALTRO_HREFS.length);
+    // Re-pinned on purpose by the Home redesign (founder 2026-12-03): plus «Imposta o cambia password» by «Esci».
+    await expect(drawer.getByRole("link")).toHaveCount(ALTRO_HREFS.length + 1);
     const links = await drawer
       .getByRole("link")
       .evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href") ?? ""));
-    expect(links).toEqual(ALTRO_HREFS);
+    expect(links).toEqual([...ALTRO_HREFS, "/password"]);
     await expectPhoneFriendly(page);
     // Esc closes it and gives the focus back to the button.
     await page.keyboard.press("Escape");
@@ -536,8 +537,7 @@ test.describe("the shell on a laptop (1280 px)", () => {
         "Dispositivi",
         "Costi fissi",
         "Ubicazioni",
-        // Re-pinned on purpose by approval-location and cost centres: «Centri di costo» after Ubicazioni.
-        "Centri di costo",
+        // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» is a section of Costi fissi.
         "Ricette",
         "Fornitori",
         "Ingredienti",
@@ -548,6 +548,8 @@ test.describe("the shell on a laptop (1280 px)", () => {
         "Chiusura",
         "Report",
         "Attività",
+        // Re-pinned on purpose by the Home redesign (founder, December 2026): the password link sits by «Esci» at the sidebar's foot.
+        "Imposta o cambia password",
       ]);
       await expect(bottomBar(page)).toBeHidden();
     }
@@ -662,8 +664,7 @@ const OWNER_HREFS = [
   "/dispositivi",
   "/costi/impostazioni",
   "/anagrafiche/ubicazioni",
-  // Re-pinned on purpose by approval-location and cost centres: «Centri di costo» in Anagrafica, after Ubicazioni (owner and admin).
-  "/impostazioni/centri-di-costo",
+  // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» is a section of /costi/impostazioni, no drawer item.
   "/ricette",
   "/anagrafiche/fornitori",
   "/anagrafiche/ingredienti",
@@ -675,13 +676,14 @@ const OWNER_HREFS = [
   "/report",
   "/registro",
 ];
-// The 18 links (17 before «Centri di costo», re-pinned on purpose) of the owner's drawer and Altro page (Impostazioni, Anagrafica, then Registro), in page order. They start after the 13 of Home, Gestione, Cucina and Sala
+// The 17 links (18 with «Centri di costo», re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» is a section of Costi fissi) of the owner's drawer and Altro page (Impostazioni, Anagrafica, then Registro), in page order. They start after the 13 of Home, Gestione, Cucina and Sala
 // (Sala has Tavoli, Prenotazioni and Menu since the reservations; Cucina has Tracciabilità since P2-2).
 const ALTRO_HREFS = OWNER_HREFS.slice(13);
 const SIDEBAR_HREFS: Record<Role, string[]> = {
-  owner: OWNER_HREFS,
-  // The admin has no Avvisi (the API gives alerts to owner and chef).
-  admin: OWNER_HREFS.filter((href) => href !== "/avvisi"),
+  // Re-pinned on purpose by the Home redesign (founder 2026-12-03): «Imposta o cambia password» sits by «Esci» at the foot of the sidebar (owner and admin).
+  owner: [...OWNER_HREFS, "/password"],
+  // Re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads alerts like the owner, so Avvisi too (was: OWNER_HREFS without /avvisi).
+  admin: [...OWNER_HREFS, "/password"],
   chef: [
     "/",
     "/avvisi",
@@ -763,7 +765,7 @@ test.describe("every visible link opens (A9)", () => {
           }
         }
         if (role === "owner") {
-          // The drawer: the 18 links of Impostazioni, Anagrafica and Registro, in order, each opening without a role error.
+          // The drawer: the 17 links of Impostazioni, Anagrafica and Registro, in order, each opening without a role error.
           for (const href of ALTRO_HREFS) {
             await page.goto("/");
             await page.getByRole("banner").getByRole("button", { name: "Apri il menu" }).click();

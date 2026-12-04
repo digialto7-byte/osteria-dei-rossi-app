@@ -239,7 +239,8 @@ test.describe("the laptop (1280 x 800)", () => {
 });
 
 test.describe("an empty tenant", () => {
-  // The empty texts are the collapsed tiles' headlines, so they are read without opening anything.
+  // Re-pinned on purpose by the Home redesign (founder, December 2026): an empty tile prints no «Nessun…» line; it shows its title and
+  // «Dettagli ▾», and the explanation is read after opening it (was: the collapsed tile's headline).
   test("every tile shows its empty text, and no placeholder tile is left", async ({ page }) => {
     await signInWithMagicLink(page, createOwner(), "/");
     await expect(tiles(page)).toBeVisible();
@@ -256,7 +257,12 @@ test.describe("an empty tenant", () => {
       ["fixedCosts", "Costi fissi non inseriti."],
       ["pushList", "Niente in scadenza entro domani."],
     ];
-    for (const [key, text] of empty) await expect(tile(page, key)).toContainText(text);
+    for (const [key, text] of empty) {
+      await expect(tile(page, key).locator("[data-headline]")).toHaveCount(0);
+      await expect(tile(page, key)).not.toContainText(text);
+      await openTile(page, key);
+      await expect(tile(page, key)).toContainText(text);
+    }
     await expect(tile(page, "comingSoon")).toHaveCount(0);
     // M25c: with no table closed yesterday the Ieri tile holds no service line.
     await expect(tile(page, "yesterday").locator("[data-service-key]")).toHaveCount(0);

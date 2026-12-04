@@ -293,8 +293,9 @@ select is((select count(*)::int from replies where t = 'B' and position('ba00000
 
 -- 059: the cost-named public function list is still 13 -------------------------------------------------------------------------------------------------
 select is((select array_agg(proname::text order by proname::text collate "C") from pg_proc where pronamespace = 'public'::regnamespace and proname ~* '(cost|margin|price)'),
-          array['batch_costs', 'cost_settings', 'count_variance_costs', 'enter_fixed_costs', 'fixed_cost_months', 'fixed_cost_status', 'ingredient_costs', 'invoice_fixed_cost', 'plate_costs', 'plate_margins_pct', 'raw_waste_costs',
-                'recipe_cost_at', 'recipe_costs', 'set_ingredient_cost_basis', 'set_ingredient_manual_price', 'set_invoice_fixed_cost', 'update_cost_settings', 'waste_costs'],
+          array['batch_costs', 'cost_settings', 'count_variance_costs', 'enter_fixed_costs', 'fixed_cost_months', 'fixed_cost_status', 'ingredient_costs', 'plate_costs', 'plate_margins_pct', 'raw_waste_costs',
+-- re-pinned on purpose by fixed costs by cost centre (founder, December 2026): invoice_fixed_cost and set_invoice_fixed_cost dropped.
+                'recipe_cost_at', 'recipe_costs', 'set_ingredient_cost_basis', 'set_ingredient_manual_price', 'update_cost_settings', 'waste_costs'],
           'the cost, margin or price named public functions are still the 13 of 059 plus plate_margins_pct (no M23 function name matches)');
 
 select * from finish();

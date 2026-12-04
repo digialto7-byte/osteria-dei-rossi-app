@@ -173,7 +173,7 @@ select is((select string_agg(p.proname::text, ',' order by p.proname::text colla
   'the public functions and the app.* functions that read tables are definers with search_path = ''''');
 select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname in ('session_bill', 'close_table', 'enter_day_close', 'app_vs_register')
              and proname ~* '(cost|margin|price)'), 0, 'none of the four public names is cost-named');
-select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname ~* '(cost|margin|price)'), 18 /* re-pinned on purpose by invoice fixed costs (December 2026); was 15: fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost */ /* re-pinned on purpose by the manual ingredient price: set_ingredient_manual_price */,
+select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname ~* '(cost|margin|price)'), 16 /* re-pinned on purpose by fixed costs by cost centre (founder, December 2026): invoice_fixed_cost and set_invoice_fixed_cost dropped; was 18 */ /* re-pinned on purpose by invoice fixed costs (December 2026); was 15: fixed_cost_months, invoice_fixed_cost, set_invoice_fixed_cost */ /* re-pinned on purpose by the manual ingredient price: set_ingredient_manual_price */,
   'the cost-named public functions are still the 14 that 059 and 214 pin');
 select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname in ('session_bill', 'close_table', 'enter_day_close', 'app_vs_register')), 4,
   'exactly one definition of each public function');

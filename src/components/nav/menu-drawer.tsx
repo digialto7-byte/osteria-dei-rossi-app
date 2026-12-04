@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useLogout } from "@/components/logout-button";
+import { PasswordLink, showsPasswordLink } from "@/components/nav/password-link";
 import { NavLink } from "@/components/nav/nav-link";
 import { useRequestLeave } from "@/components/nav/leave-guard";
 import { SubHeading } from "@/components/ui";
@@ -14,7 +15,8 @@ const ROW_LINK =
 
 /**
  * The phone's side menu (founder 2026-12-03): a ☰ button at the top-left of the header band opens a drawer with the groups that have no
- * tab (`drawerGroups`: Impostazioni, Anagrafica, Registro for the owner and the admin) and «Esci» at the bottom. Replaces the «Altro» tab.
+ * tab (`drawerGroups`: Impostazioni, Anagrafica, Registro for the owner and the admin) and, at the bottom, «Imposta/Cambia password»
+ * (owner and admin, founder 2026-12-03) and «Esci». Replaces the «Altro» tab.
  * Modal dialog: focus moves in, Tab stays inside, Esc, the backdrop, the close button and a page change close it, and focus returns to
  * the ☰ button. The button carries aria-expanded and aria-controls; every target is 44 px; the panel is at most 20 rem wide (fits 360 px).
  * Laptops have the sidebar, so the whole control is `lg:hidden`. `pathname` closes the drawer when a link was followed.
@@ -23,10 +25,13 @@ export function MenuDrawer({
   groups,
   pathname,
   currentHref,
+  role = null,
 }: {
   groups: NavGroup[];
   pathname: string;
   currentHref: string | null;
+  /** The signed-in role: «Imposta o cambia password» is for the owner and the admin. */
+  role?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [seenPath, setSeenPath] = useState(pathname);
@@ -144,6 +149,12 @@ export function MenuDrawer({
                 </nav>
               ))}
               <div className="mt-auto flex flex-col gap-2 border-t border-rule pt-3">
+                {role !== null && showsPasswordLink(role) && (
+                  <PasswordLink
+                    live
+                    className="inline-flex min-h-tap w-full items-center justify-center gap-2 rounded-lg px-3 text-base font-bold text-accent-ink underline underline-offset-4"
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => requestLeave(() => void logout())}

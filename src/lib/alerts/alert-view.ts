@@ -38,7 +38,10 @@ export function alertMeta(createdAt: string, locale: Locale = DEFAULT_LOCALE): s
   return t("alerts.meta", { date: formatDateTime(new Date(createdAt), locale) }, locale);
 }
 
-/** Roles that read alerts (founder, 2026-10-23): the owner, and the chef for kitchen alerts. */
+/**
+ * Roles that read alerts (founder, 2026-10-23): the owner, and the chef for kitchen alerts; the admin like the owner since the Home
+ * redesign (founder 2026-12-03: the «Notifiche» box for owner and admin).
+ */
 export function canReadAlerts(role: string): boolean {
-  return role === "owner" || role === "chef";
+  return role === "owner" || role === "admin" || role === "chef";
 }

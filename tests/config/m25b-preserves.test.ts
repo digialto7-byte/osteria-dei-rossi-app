@@ -310,6 +310,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   // SP5 PR 3, added on purpose: the console functions and the lead's §11 decisions.
   "20261209101700_entitlements_console.sql",
   "20261209101800_entitlements_connector_booking_extraction.sql",
+  // Fixed costs by cost centre (founder, December 2026), on purpose.
+  "20261209101900_fixed_costs_by_cost_centre.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

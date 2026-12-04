@@ -40,8 +40,7 @@ const OWNER_GROUPS: Record<string, string[]> = {
   ],
   anagrafica: [
     "/anagrafiche/ubicazioni",
-    // Re-pinned on purpose by approval-location and cost centres: «Centri di costo» (founder 2026-12-03), owner and admin, after Ubicazioni.
-    "/impostazioni/centri-di-costo",
+    // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» is a section of /costi/impostazioni, no drawer item.
     "/ricette",
     "/anagrafiche/fornitori",
     "/anagrafiche/ingredienti",
@@ -52,7 +51,8 @@ const OWNER_GROUPS: Record<string, string[]> = {
 
 const EXPECTED: Record<(typeof ROLES)[number], Record<string, string[]>> = {
   owner: OWNER_GROUPS,
-  admin: { ...OWNER_GROUPS, home: ["/", "/spingere"] },
+  // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads alerts like the owner (was home: ["/", "/spingere"]).
+  admin: OWNER_GROUPS,
   chef: {
     home: ["/", "/avvisi", "/spingere"],
     cucina: ["/cucina", "/produzione", "/magazzino", "/riordino", "/margini", "/tracciabilita"],
@@ -87,7 +87,8 @@ const BEFORE_M25B_OWNER = [
 ];
 const BEFORE_M25B: Record<(typeof ROLES)[number], string[]> = {
   owner: BEFORE_M25B_OWNER,
-  admin: BEFORE_M25B_OWNER.filter((h) => h !== "/avvisi"),
+  // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads alerts like the owner (was: without /avvisi).
+  admin: BEFORE_M25B_OWNER,
   chef: [
     "/",
     "/avvisi",
@@ -152,7 +153,7 @@ describe("navFor", () => {
               "/impostazioni/notifiche",
               "/costi/impostazioni",
               "/dispositivi",
-              "/impostazioni/centri-di-costo",
+              // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» is a section of /costi/impostazioni, no drawer item.
             ]
           : []),
         ...(role === "waiter" ? [] : ["/tracciabilita"]),
@@ -162,10 +163,11 @@ describe("navFor", () => {
     },
   );
 
-  it("gives the owner 31 links in seven groups", () => {
+  it("gives the owner 30 links in seven groups", () => {
     // Re-pinned on purpose by web push PR B (was 27): «Notifiche» and «Costi fissi» in Impostazioni; again (was 29) by the menu drawer's «Dispositivi».
     // Re-pinned on purpose by approval-location and cost centres (was 30): «Centri di costo» in Anagrafica.
-    expect(Object.values(asTable("owner")).flat()).toHaveLength(31);
+    // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» left the drawer for a section of Costi fissi (was 31).
+    expect(Object.values(asTable("owner")).flat()).toHaveLength(30);
     expect(Object.keys(asTable("owner"))).toHaveLength(7);
   });
 
@@ -278,11 +280,12 @@ describe("navFor", () => {
     expect(currentSection("waiter", "/report")).toBeNull();
   });
 
-  it("gives Margini to the chef only, and Avvisi to owner and chef only", () => {
+  // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads alerts like the owner.
+  it("gives Margini to the chef only, and Avvisi to everyone but the waiter", () => {
     for (const role of ROLES) {
       const hrefs = Object.values(asTable(role)).flat();
       expect(hrefs.includes("/margini")).toBe(role === "chef");
-      expect(hrefs.includes("/avvisi")).toBe(role === "owner" || role === "chef");
+      expect(hrefs.includes("/avvisi")).toBe(role !== "waiter");
     }
   });
 

@@ -21,6 +21,8 @@ export function WasteTile({ tile }: { tile: Waste }) {
   return (
     <Tile
       tileKey="waste"
+      icon="trash"
+      empty={empty !== null}
       title={t("dashboard.tile.waste")}
       href={tile.href}
       linkLabel={t("dashboard.link.waste")}

@@ -227,9 +227,11 @@ describe("Oggi: Primi passi from the server", () => {
     todayReply = () => new Promise(() => {});
     await open("owner");
     const summary = screen.getByText(/^Primi passi · /);
-    expect(summary.parentElement!.querySelectorAll("a")).toHaveLength(7);
-    expect(screen.queryByText("Da fare")).toBeNull();
-    expect(screen.queryByText("Fatto")).toBeNull();
+    const list = summary.closest("details")!;
+    expect(list.querySelectorAll("a")).toHaveLength(7);
+    // Re-pinned on purpose by the Home redesign (founder 2026-12-03): «Da fare» is now also the title of the actions panel, so the step states are looked for inside the list.
+    expect(within(list as HTMLElement).queryByText("Da fare")).toBeNull();
+    expect(within(list as HTMLElement).queryByText("Fatto")).toBeNull();
   });
 });
 
@@ -356,7 +358,8 @@ describe("Home order (M25b)", () => {
     Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
   // QW4 (ADR-041): the actions come before the dashboard for owner and admin; the alert strip stays first.
-  it("owner: h1, Notifiche, Carica una fattura, the last action, the dashboard, Primi passi, the account card", async () => {
+  // Re-pinned on purpose by the Home redesign (founder 2026-12-03): the venue line under the greeting replaces the account card at the bottom.
+  it("owner: h1 and venue, Notifiche, Carica una fattura, the last action, the dashboard, Primi passi", async () => {
     alertsReply = reply(alertList(3));
     const { container } = await open("owner");
     await screen.findByTestId("dashboard-tiles");
@@ -368,8 +371,8 @@ describe("Home order (M25b)", () => {
     const firstAction = screen.getByRole("link", { name: /^Carica una fattura/ });
     const lastAction = screen.getByRole("link", { name: /^Comande/ });
     const steps = screen.getByText(/^Primi passi · /);
-    const card = screen.getByTestId("role");
-    const chain = [h1, strip, firstAction, lastAction, dashboard, steps, card];
+    const venue = screen.getByTestId("role");
+    const chain = [h1, venue, strip, firstAction, lastAction, dashboard, steps];
     for (let i = 0; i < chain.length - 1; i++) {
       expect(before(chain[i]!, chain[i + 1]!), `step ${i}`).toBe(true);
     }
@@ -378,7 +381,8 @@ describe("Home order (M25b)", () => {
   });
 
   // Re-pinned on purpose (menu drawer, founder 2026-12-03): «Personale e dispositivi» left Home; the admin's first action is Prenotazioni.
-  it("admin: h1, Prenotazioni, the last action, the dashboard, Primi passi, the account card, and no Personale card", async () => {
+  // Re-pinned on purpose by the Home redesign (founder 2026-12-03): the venue line under the greeting replaces the account card at the bottom.
+  it("admin: h1 and venue, Prenotazioni, the last action, the dashboard, Primi passi, and no Personale card", async () => {
     const { container } = await open("admin");
     await screen.findByTestId("dashboard-tiles");
     const dashboard = container.querySelector("[data-dashboard]")!;
@@ -388,11 +392,11 @@ describe("Home order (M25b)", () => {
     const steps = screen.getByText(/^Primi passi · /);
     const chain = [
       container.querySelector("h1")!,
+      screen.getByTestId("role"),
       firstAction,
       lastAction,
       dashboard,
       steps,
-      screen.getByTestId("role"),
     ];
     for (let i = 0; i < chain.length - 1; i++) {
       expect(before(chain[i]!, chain[i + 1]!), `step ${i}`).toBe(true);
@@ -417,13 +421,33 @@ describe("Home order (M25b)", () => {
     expect(paths).not.toContain("/api/today");
   });
 
-  it("admin: one /api/dashboard, zero /api/alerts, no Notifiche box", async () => {
+  // Re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin gets the Notifiche box too (was: zero /api/alerts, no box).
+  it("admin: one /api/dashboard and one /api/alerts?filter=open&limit=5, and the Notifiche box", async () => {
+    alertsReply = reply(alertList(2));
     await open("admin");
     await screen.findByTestId("dashboard-tiles");
+    await screen.findByText("Avviso 2");
     const paths = apiJson.mock.calls.map(([p]) => p);
     expect(paths.filter((p) => p === "/api/dashboard")).toHaveLength(1);
-    expect(paths.some((p) => p.startsWith("/api/alerts"))).toBe(false);
-    expect(screen.queryByRole("heading", { level: 2, name: "Notifiche" })).toBeNull();
+    expect(paths.filter((p) => p === "/api/alerts?filter=open&limit=5")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Notifiche" })).toBeTruthy();
+  });
+
+  it("the Notifiche box shows an icon per alert kind", async () => {
+    alertsReply = reply({
+      alerts: [
+        { ...alertItem(1), kind: "payable_due_today" },
+        { ...alertItem(2), kind: "raw_lot_expiring" },
+      ],
+      nextCursor: null,
+      canRaiseTest: true,
+    });
+    await open("owner");
+    await screen.findByText("Avviso 2");
+    const strip = screen.getByRole("heading", { level: 2, name: "Notifiche" }).closest("section")!;
+    expect(
+      [...strip.querySelectorAll("li svg")].map((svg) => svg.getAttribute("data-icon")),
+    ).toEqual(["euro", "clock"]);
   });
 
   it("chef: one /api/today and one alerts read, no tiles, no euro sign", async () => {
@@ -506,40 +530,17 @@ describe("Home order (M25b)", () => {
   });
 });
 
-describe("the password link in the account card (M25a)", () => {
-  it("offers an owner who came in by link to set a password", async () => {
-    passwordMethod = "link";
-    render(createElement(HomePage));
-    const link = await screen.findByRole("link", { name: "Imposta una password" });
-    expect(link.getAttribute("href")).toBe("/password");
-    expect(screen.queryByRole("link", { name: "Cambia password" })).toBeNull();
-  });
-
-  it("offers an admin who signed in with a password to change it", async () => {
-    role = "admin";
-    todayReply = reply(OWNER_TODAY);
-    render(createElement(HomePage));
-    const link = await screen.findByRole("link", { name: "Cambia password" });
-    expect(link.getAttribute("href")).toBe("/password");
-  });
-
-  it("asks the status exactly once for the owner", async () => {
-    render(createElement(HomePage));
-    await screen.findByRole("link", { name: "Cambia password" });
-    expect(apiJson.mock.calls.filter(([path]) => path === "/api/me/password")).toHaveLength(1);
-  });
-
-  it("does not ask for a chef and shows no link", async () => {
-    role = "chef";
-    todayReply = reply({ cards: [], setup: null });
-    render(createElement(HomePage));
-    await screen.findByText("Osteria Demo");
-    // The mock's wrapper passes `init` through, so the spy records a trailing undefined: a plain GET with no options.
-    await waitFor(() => expect(apiJson).toHaveBeenCalledWith("/api/today", undefined));
-    expect(apiJson.mock.calls.map(([path]) => path)).not.toContain("/api/me/password");
-    expect(screen.queryByRole("link", { name: "Cambia password" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Imposta una password" })).toBeNull();
-  });
+// Re-pinned on purpose by the Home redesign (founder 2026-12-03): the account card is gone; «Imposta o cambia password» is in the ☰ drawer and the laptop sidebar (tests/components/app-shell.test.ts).
+describe("the password link left Home", () => {
+  it.each(["owner", "admin", "chef"])(
+    "the %s's Home shows no password link and never asks the status",
+    async (who) => {
+      await open(who);
+      await waitFor(() => expect(apiJson.mock.calls.length).toBeGreaterThan(1));
+      expect(apiJson.mock.calls.map(([path]) => path)).not.toContain("/api/me/password");
+      expect(screen.queryByRole("link", { name: /password/i })).toBeNull();
+    },
+  );
 });
 
 // QW3 (docs/plans/2026-11-13-ux-quick-wins.md): "Prenotazioni da confermare · n" on the Home of the owner and the admin.

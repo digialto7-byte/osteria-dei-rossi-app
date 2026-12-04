@@ -150,8 +150,9 @@ describe("GET /api/alerts", () => {
     },
   );
 
-  it("admin and waiter get 403 with limit, before any query", async () => {
-    for (const role of ["admin", "waiter"]) {
+  // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads and acknowledges like the owner.
+  it("the waiter gets 403 with limit, before any query", async () => {
+    for (const role of ["waiter"]) {
       as(role);
       expect((await get("?filter=open&limit=3")).status).toBe(403);
       noQueries();
@@ -174,7 +175,15 @@ describe("GET /api/alerts", () => {
     ]);
   });
 
-  it.each(["admin", "waiter"])("%s gets 403 before any query", async (role) => {
+  it("the admin reads every alert like the owner, a cost-bearing one too, but may not raise the test alert", async () => {
+    as("admin", { alert: [ok([{ ...ROW, cost_bearing: true }])] });
+    const body = await (await get()).json();
+    expect(body.canRaiseTest).toBe(false);
+    expect(body.alerts).toHaveLength(1);
+  });
+
+  // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads and acknowledges like the owner.
+  it.each(["waiter"])("%s gets 403 before any query", async (role) => {
     as(role);
     const response = await get();
     expect(response.status).toBe(403);
@@ -258,7 +267,14 @@ describe("POST /api/alerts/:id/ack", () => {
     expect((await ack()).status).toBe(403);
   });
 
-  it.each(["admin", "waiter"])("%s gets 403 before the procedure runs", async (role) => {
+  it("the admin may acknowledge too", async () => {
+    as("admin", { alert: [ok(ACKED_ROW)], rpc: ackRpc() });
+    expect((await ack()).status).toBe(200);
+    expect(client.rpc).toHaveBeenCalledWith("acknowledge_alert", { p_alert: ALERT_ID });
+  });
+
+  // re-pinned on purpose by the Home redesign (founder 2026-12-03): the admin reads and acknowledges like the owner.
+  it.each(["waiter"])("%s gets 403 before the procedure runs", async (role) => {
     as(role);
     expect((await ack()).status).toBe(403);
     noQueries();

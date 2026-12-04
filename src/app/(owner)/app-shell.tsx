@@ -92,6 +92,7 @@ export function AppShellView({
                 groups={drawerGroups(me.user.role, me.features)}
                 pathname={pathname}
                 currentHref={section?.href ?? null}
+                role={me.user.role}
               />
             )}
             <ShellBrandLink venue={VENUE_LAYER_DEFAULT} />
@@ -125,6 +126,7 @@ export function AppShellView({
             currentHref={section?.href ?? null}
             userName={me.user.displayName}
             roleLabel={t(`role.${me.user.role}`)}
+            role={me.user.role}
           />
         ) : (
           state.status === "loading" && (

@@ -63,6 +63,8 @@ export function YesterdayTile({ tile }: { tile: Yesterday }) {
   return (
     <Tile
       tileKey="yesterday"
+      icon="chart"
+      empty={empty !== null}
       title={yesterdayTitle(tile.businessDate)}
       href={tile.href}
       linkLabel={t("dashboard.link.yesterday")}

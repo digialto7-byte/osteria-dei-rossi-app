@@ -243,7 +243,8 @@ set local role authenticated;
 select pg_temp.act_as('a0000000-0000-4000-8000-00000000000a', '11111111-1111-4111-8111-111111111111', 'owner');
 select is((select coalesce(string_agg(right(id::text, 1), '' order by id), '-') from public.alert where entity_type = 'rls_case'), '123', 'the owner reads all three');
 select pg_temp.act_as('a0000000-0000-4000-8000-0000000000ad', '11111111-1111-4111-8111-111111111111', 'admin');
-select is((select count(*)::int from public.alert), 0, 'the admin reads none (the owner is the recipient)');
+-- Re-pinned on purpose by the Home redesign (founder, December 2026, 20261209101900): the admin reads what the owner reads (was: none).
+select is((select coalesce(string_agg(right(id::text, 1), '' order by id), '-') from public.alert where entity_type = 'rls_case'), '123', 'the admin reads all three, like the owner');
 select pg_temp.act_as('c0000000-0000-4000-8000-00000000000c', '11111111-1111-4111-8111-111111111111', 'chef');
 select is((select coalesce(string_agg(right(id::text, 1), '' order by id), '-') from public.alert where entity_type = 'rls_case'), '2', 'the chef reads only the chef-audience, non-cost alert');
 select is((select count(*)::int from public.alert where cost_bearing), 0, 'and never a cost-bearing one');

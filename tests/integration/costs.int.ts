@@ -381,8 +381,10 @@ describe.skipIf(!env)("food cost on the real stack", () => {
       expect(alerts[0]!.body).toContain("Spezzatino con polenta (demo)");
     });
 
-    it("the admin cannot read alerts (403) and the chef's list holds no price alert", async () => {
-      expect((await getAlerts(a.admin)).status).toBe(403);
+    // Re-pinned on purpose by the Home redesign (founder, December 2026): the admin reads alerts like the owner (was: 403); the chef is unchanged.
+    it("the admin reads the owner's price alert and the chef's list holds none", async () => {
+      expect((await getAlerts(a.admin)).status).toBe(200);
+      expect(await priceAlerts(a.admin)).toHaveLength(1);
       expect(await priceAlerts(a.chef)).toEqual([]);
       expect(await priceAlerts(b.owner)).toEqual([]);
     });

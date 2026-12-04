@@ -40,6 +40,8 @@ export function TodayListsTile({ tile }: { tile: TodayLists }) {
   return (
     <Tile
       tileKey="todayLists"
+      icon="list"
+      empty={empty !== null}
       title={t("dashboard.tile.todayLists")}
       href={tile.href}
       linkLabel={t("dashboard.link.todayLists")}

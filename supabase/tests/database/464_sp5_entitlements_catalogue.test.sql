@@ -100,7 +100,7 @@ insert into decision (proc, key) values
   ('set_ingredient_critical', 'stock'),
   ('set_ingredient_manual_price', 'costing'),
   ('set_ingredient_rules', 'alerts'),
-  ('set_invoice_fixed_cost', 'invoices'),
+  -- re-pinned on purpose by fixed costs by cost centre (founder, December 2026): set_invoice_fixed_cost is dropped (20261209101900).
   ('set_payable_status', 'payables'),
   ('set_preferred_supplier_item', 'core'),
   ('set_recipe_active', 'core'),
