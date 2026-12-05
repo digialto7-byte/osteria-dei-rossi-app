@@ -3,7 +3,8 @@
 --
 --  * residual = net_total − Σ line_amount of the invoice's live lines (split_at and superseded_at null). It is allocated pro rata to
 --    the live lines by line_amount; a line's share is its amount × net_total / Σ live line_amount. Only the non-stock lines' share
---    counts, per centre that counts as fixed, exactly where the lines already count; the stock lines' share stays food cost.
+--    counts, per centre that counts as fixed, exactly where the lines already count; the stock lines' share is not a fixed
+--    cost (it is not added to ingredient prices either, as before).
 --  * The residual is taken against the invoiced line_amount, not the net-of-credit amount: credit_qty records a short delivery after
 --    the fact and is not in net_total, so subtracting it would turn every credit into a charge. A credited line counts its
 --    net-of-credit amount scaled by the same factor (its share of the charge is credited in the same proportion).
