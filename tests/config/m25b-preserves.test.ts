@@ -312,6 +312,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261209101800_entitlements_connector_booking_extraction.sql",
   // Fixed costs by cost centre (founder, December 2026), on purpose.
   "20261209101900_fixed_costs_by_cost_centre.sql",
+  // Invoice-level charges in the fixed costs (founder 2026-12-05), on purpose.
+  "20261209102000_fixed_cost_invoice_charges.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

@@ -69,7 +69,8 @@ const ROOT = new URL("../../", import.meta.url);
 // Re-pinned on purpose by SP5 (PR 2; was 20261209100400_entitlements_functions.sql): the feature checks, the trigger, the cron skips and the demo check (20261209100500 to 20261209101600).
 // Re-pinned on purpose by SP5 (PR 3; was 20261209101600_entitlements_gate_demo.sql): the console functions and the §11 connector booking and extraction wake (20261209101700, 20261209101800).
 // Re-pinned on purpose by fixed costs by cost centre (was 20261209101800_entitlements_connector_booking_extraction.sql).
-const LAST_MIGRATION = "20261209101900_fixed_costs_by_cost_centre.sql";
+// Re-pinned on purpose: invoice-level charges in the fixed costs (founder 2026-12-05).
+const LAST_MIGRATION = "20261209102000_fixed_cost_invoice_charges.sql";
 // md5 of src/lib/nav/nav-model.ts: main after M25b's navigation by job (ADR-030) plus the one Prenotazioni link of the reservations (A13), then P2-1 B5's /doppia-verifica entry (on purpose), then P2-2's /tracciabilita in Cucina (on purpose); M25 itself changes no navigation.
 // Re-pinned on purpose by home-menu cleanup (was 2c9f55e8cd55ef3f1cc5a2a46c1795ff): the seventh nav group "impostazioni" (Claude connection, table settings), inside Altro.
 // Re-pinned on purpose by web push PR B (was 37c832241491ce83ecdf2b164a0b6117): Impostazioni gains «Notifiche» (ADR-051) and «Costi fissi» (founder 2026-12-02).
