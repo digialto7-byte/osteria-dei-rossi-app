@@ -36,7 +36,7 @@ export function CodeForm({ onCreated }: { onCreated: (code: NewCode) => void }) 
     <Card>
       <form method="post" onSubmit={submit} className="flex flex-col gap-4">
         <SubHeading>{t("devices.newCode")}</SubHeading>
-        <Field hintAsTip label={t("devices.label")} hint={t("devices.labelHint")}>
+        <Field label={t("devices.label")} hint={t("devices.labelHint")}>
           <TextInput name="label" type="text" autoComplete="off" maxLength={60} required />
         </Field>
         <ErrorAlert message={message} />

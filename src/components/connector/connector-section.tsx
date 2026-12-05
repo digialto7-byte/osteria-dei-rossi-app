@@ -5,7 +5,6 @@ import { grantStatus, sortGrants } from "@/lib/connector/connector-view";
 import { t } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/time/format";
 import type { ConnectorState } from "@/server/connector/output";
-import { InfoTip } from "@/components/info-tip";
 
 /**
  * Impostazioni › «Collegamento a Claude» (MCP plan §6 and §8): the venue's switch, the connections made on the consent page with «Revoca», and how
@@ -29,7 +28,7 @@ export function ConnectorSection({
     <div className="flex flex-col gap-4">
       <Card role="group" aria-label={t("connector.switch.title")} className="flex flex-col gap-3">
         <SubHeading>{t("connector.switch.title")}</SubHeading>
-        <InfoTip>{t("connector.intro")}</InfoTip>
+        <Muted>{t("connector.intro")}</Muted>
         <Checkbox
           name="connectorEnabled"
           label={t("connector.switch.label")}

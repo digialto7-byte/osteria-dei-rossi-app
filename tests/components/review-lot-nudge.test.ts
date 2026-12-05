@@ -96,7 +96,7 @@ describe("the hint under the Lotto field", () => {
     );
     const field = screen.getByLabelText(/^Lotto/);
     // The hint sits behind the (i) next to the field: closed first, then opened.
-    const tip = field.closest("[data-info-tip]") ?? field.closest("label")!.parentElement!;
+    const tip = field.closest("label")!.parentElement!;
     fireEvent.click(within(tip as HTMLElement).getByRole("button", { name: "Informazioni" }));
     expect(
       within(tip as HTMLElement).getByText(
