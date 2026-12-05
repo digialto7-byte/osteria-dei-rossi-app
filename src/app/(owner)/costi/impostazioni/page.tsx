@@ -18,6 +18,7 @@ import {
 import { t } from "@/lib/i18n";
 import type { CostSettings, FixedCostPeriod } from "@/server/costing/types";
 import { CostCentresSection } from "./cost-centres-section";
+import { FixedCostMonthCard } from "../fixed-cost-month-card";
 import { CostRulesForm } from "./cost-rules-form";
 import { FixedCostForm } from "./fixed-cost-form";
 
@@ -123,6 +124,8 @@ export default function CostSettingsPage() {
       <Heading>{t("costs.settings.title")}</Heading>
       <ErrorAlert message={periodsError} />
       <ErrorAlert message={error} />
+      {/* Founder 2026-12-05: «Costi fissi» opens this page, so the month browser lives here too (owner/admin; others get 403 and the card renders nothing). */}
+      <FixedCostMonthCard />
       {periods !== null && (
         <FixedCostForm
           state={fixed}
