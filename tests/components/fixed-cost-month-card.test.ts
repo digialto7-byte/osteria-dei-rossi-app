@@ -38,7 +38,7 @@ describe("FixedCostMonthCard month picker", () => {
     months = [DECEMBER, NOVEMBER];
     render(createElement(FixedCostMonthCard));
     await waitFor(() => expect(screen.getByText("Dicembre 2026")).toBeTruthy());
-    expect(screen.getByText("Nessun costo fisso questo mese.")).toBeTruthy();
+    expect(screen.getByText("Nessun costo fisso in questo mese.")).toBeTruthy();
     expect(screen.queryByText(/Consulenze/)).toBeNull();
 
     const prev = screen.getByRole("button", { name: /mese precedente/i }) as HTMLButtonElement;

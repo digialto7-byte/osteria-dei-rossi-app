@@ -1597,7 +1597,7 @@ export const en: Record<MessageKey, string> = {
   "fixedCost.month.fromInvoices": "from invoices",
   "fixedCost.month.typed": "typed",
   "fixedCost.month.total": "Total",
-  "fixedCost.month.empty": "No fixed cost this month.",
+  "fixedCost.month.empty": "No fixed cost in this month.",
   "fixedCost.month.previous": "‹ previous month",
   "fixedCost.month.next": "next month ›",
   "costs.fixed.title": "Fixed costs",

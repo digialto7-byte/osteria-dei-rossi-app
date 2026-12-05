@@ -1618,7 +1618,7 @@ export const it = {
   "fixedCost.month.fromInvoices": "da fatture", // (da approvare)
   "fixedCost.month.typed": "inserito a mano", // (da approvare)
   "fixedCost.month.total": "Totale", // (da approvare)
-  "fixedCost.month.empty": "Nessun costo fisso questo mese.", // (da approvare)
+  "fixedCost.month.empty": "Nessun costo fisso in questo mese.", // (da approvare)
   "fixedCost.month.previous": "‹ mese precedente", // (da approvare)
   "fixedCost.month.next": "mese successivo ›", // (da approvare)
   "costs.fixed.title": "Costi fissi",

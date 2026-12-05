@@ -10,7 +10,7 @@ import { t } from "@/lib/i18n";
 import type { FixedCostMonth } from "@/server/costing/fixed-cost-months";
 
 /**
- * This month's fixed costs (founder 2026-12-03): one row per cost centre «da fatture», the typed figures «inserito a mano»
+ * Fixed costs by month, starting on the current one with a previous/next picker (founder 2026-12-05) (founder 2026-12-03): one row per cost centre «da fatture», the typed figures «inserito a mano»
  * and the total. Owner and admin; anyone else gets 403 from /api/fixed-costs/months and sees nothing.
  */
 export function FixedCostMonthCard() {
