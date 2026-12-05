@@ -18,9 +18,9 @@ import {
 import { t } from "@/lib/i18n";
 import type { CostSettings, FixedCostPeriod } from "@/server/costing/types";
 import { CostCentresSection } from "./cost-centres-section";
-import { FixedCostMonthCard } from "../fixed-cost-month-card";
 import { CostRulesForm } from "./cost-rules-form";
 import { FixedCostForm } from "./fixed-cost-form";
+import { FixedCostMonthCard } from "../fixed-cost-month-card";
 
 const FORBIDDEN = 403;
 
@@ -41,6 +41,8 @@ export default function CostSettingsPage() {
   // Kept apart from `error`: a later save must not clear the reason the fixed-cost form is missing.
   const [periodsError, setPeriodsError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Bumped after a save so the month card (which loads once) shows the new figures.
+  const [monthsVersion, setMonthsVersion] = useState(0);
 
   const loadPeriods = useCallback(async () => {
     const result = await apiJson<{ periods: FixedCostPeriod[] }>("/api/fixed-costs");
@@ -106,6 +108,7 @@ export default function CostSettingsPage() {
     setError(null);
     setFixedErrors({});
     setFixedSaved(true);
+    setMonthsVersion((v) => v + 1);
     await loadPeriods();
   }
 
@@ -125,7 +128,7 @@ export default function CostSettingsPage() {
       <ErrorAlert message={periodsError} />
       <ErrorAlert message={error} />
       {/* Founder 2026-12-05: «Costi fissi» opens this page, so the month browser lives here too (owner/admin; others get 403 and the card renders nothing). */}
-      <FixedCostMonthCard />
+      {periods !== null && <FixedCostMonthCard key={monthsVersion} />}
       {periods !== null && (
         <FixedCostForm
           state={fixed}
