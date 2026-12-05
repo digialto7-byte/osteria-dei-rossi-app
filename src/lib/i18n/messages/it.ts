@@ -1614,11 +1614,13 @@ export const it = {
   "fixedCost.typed.rent": "Affitto", // (da approvare)
   "fixedCost.typed.utilities": "Utenze", // (da approvare)
   "fixedCost.typed.labour": "Personale", // (da approvare)
-  "fixedCost.month.title": "Costi fissi di questo mese", // (da approvare)
+  "fixedCost.month.title": "Costi fissi per mese", // (da approvare)
   "fixedCost.month.fromInvoices": "da fatture", // (da approvare)
   "fixedCost.month.typed": "inserito a mano", // (da approvare)
   "fixedCost.month.total": "Totale", // (da approvare)
   "fixedCost.month.empty": "Nessun costo fisso questo mese.", // (da approvare)
+  "fixedCost.month.previous": "‹ mese precedente", // (da approvare)
+  "fixedCost.month.next": "mese successivo ›", // (da approvare)
   "costs.fixed.title": "Costi fissi",
   "costs.fixed.month": "Costi fissi del mese",
   "costs.fixed.sold": "Piatti venduti negli ultimi 30 giorni",
