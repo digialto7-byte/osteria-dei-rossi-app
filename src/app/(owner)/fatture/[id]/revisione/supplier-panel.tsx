@@ -146,6 +146,7 @@ function CreateForm({
         />
       </Field>
       <Field
+        hintAsTip
         label={t("suppliers.vatNumber")}
         hint={foreign ? t("review.xml.foreignVat") : t("suppliers.vatHint")}
       >

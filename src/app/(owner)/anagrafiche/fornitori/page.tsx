@@ -85,7 +85,7 @@ export default function SuppliersPage() {
                   maxLength={200}
                 />
               </Field>
-              <Field label={t("suppliers.vatNumber")} hint={t("suppliers.vatHint")}>
+              <Field hintAsTip label={t("suppliers.vatNumber")} hint={t("suppliers.vatHint")}>
                 <TextInput
                   value={form.vatNumber}
                   onChange={(e) => edit({ ...form, vatNumber: e.target.value })}

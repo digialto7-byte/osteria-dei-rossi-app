@@ -150,7 +150,7 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void | Promise<vo
         aria-label={t("invoices.uploadTitle")}
       >
         <SubHeading>{t("invoices.uploadTitle")}</SubHeading>
-        <Field label={t("invoices.chooseFile")} hint={t("invoices.fileHint", { max })}>
+        <Field hintAsTip label={t("invoices.chooseFile")} hint={t("invoices.fileHint", { max })}>
           <FilePicker
             key={inputKey}
             multiple

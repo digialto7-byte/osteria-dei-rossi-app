@@ -284,6 +284,7 @@ test.describe("costs on a phone (360 px)", () => {
   test("the owner compares the chef's sheet with the app (AT9 on screen)", async ({ page }) => {
     await seedCosts(page);
     await page.goto("/costi/verifica");
+    await page.getByRole("button", { name: "Informazioni" }).first().click();
     await expect(page.getByText("Colonne: piatto;costo_cibo")).toBeVisible();
     await page
       .getByLabel("Foglio dello chef (CSV)")

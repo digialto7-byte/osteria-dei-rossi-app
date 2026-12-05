@@ -121,14 +121,14 @@ function ImportForm() {
       <Heading>{t("import.title")}</Heading>
       <Card>
         <form method="post" onSubmit={submit} className="flex flex-col gap-4">
-          <Field label={t("import.kind")} hint={templateHint(kind)}>
+          <Field hintAsTip label={t("import.kind")} hint={templateHint(kind)}>
             <Select value={kind} onChange={(e) => changeKind(e.target.value as Kind)}>
               <option value="suppliers">{t("nav.suppliers")}</option>
               <option value="ingredients">{t("nav.ingredients")}</option>
               <option value="recipes">{t("import.kind.recipes")}</option>
             </Select>
           </Field>
-          <Field label={t("import.file")} hint={RULES[kind]}>
+          <Field hintAsTip label={t("import.file")} hint={RULES[kind]}>
             <FilePicker
               fileName={file?.name}
               accept=".csv,text/csv"

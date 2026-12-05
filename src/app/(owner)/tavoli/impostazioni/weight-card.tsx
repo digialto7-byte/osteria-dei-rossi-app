@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, ErrorAlert, Field, Muted, SubHeading, TextInput } from "@/components/ui";
+import { Button, Card, ErrorAlert, Field, SubHeading, TextInput } from "@/components/ui";
 import { formatCount } from "@/lib/format/count";
 import { t } from "@/lib/i18n";
 import { weightBodyFromForm, weightFormFromRead } from "@/lib/tables/weight-form";
 import type { WeightSettings } from "@/server/menu/output";
 import type { WeightSettingsBody } from "@/server/menu/schemas";
+import { InfoTip } from "@/components/info-tip";
 
 /**
  * The largest weight one line may carry, in grams (P2-0b). The value, the default and the limits are the server's;
@@ -42,6 +43,7 @@ export function WeightCard({
     <Card role="group" aria-label={t("tables.weight.title")} className="flex flex-col gap-3">
       <SubHeading>{t("tables.weight.title")}</SubHeading>
       <Field
+        hintAsTip
         label={t("tables.weight.field")}
         hint={t("tables.weight.hint", {
           default: formatCount(settings.defaultWeightMaxG),
@@ -59,7 +61,7 @@ export function WeightCard({
           onChange={(event) => setForm({ value: event.target.value })}
         />
       </Field>
-      <Muted>{t("tables.weight.note")}</Muted>
+      <InfoTip>{t("tables.weight.note")}</InfoTip>
       <ErrorAlert message={localError ?? error} />
       <div className="flex flex-wrap gap-3">
         <Button onClick={save} disabled={busy}>

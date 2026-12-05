@@ -22,6 +22,7 @@ import { useSuccessNote } from "@/components/use-success-note";
 import { apiJson } from "@/lib/api/client";
 import { t } from "@/lib/i18n";
 import { canEditMasterData } from "@/lib/master/master-access";
+import { InfoTip } from "@/components/info-tip";
 
 interface CostCentre {
   id: string;
@@ -88,8 +89,8 @@ export function CostCentresSection() {
       className="flex scroll-mt-4 flex-col gap-3"
     >
       <SubHeading id="centri-di-costo-title">{t("costCentres.title")}</SubHeading>
-      <Muted>{t("costCentres.intro")}</Muted>
-      <Muted>{t("costCentres.countsAsFixedHint")}</Muted>
+      <InfoTip>{t("costCentres.intro")}</InfoTip>
+      <InfoTip>{t("costCentres.countsAsFixedHint")}</InfoTip>
       {canEdit && (
         <CollapsibleAdd label={t("costCentres.addButton")} open={add.open} onShow={add.show}>
           <Card>

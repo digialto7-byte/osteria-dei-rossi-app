@@ -15,6 +15,7 @@ import { t, tn, type MessageKey } from "@/lib/i18n";
 import { newGroupBody } from "@/lib/reservations/settings-view";
 import type { TableBooking } from "@/server/reservations/output";
 import type { TableGroupBody } from "@/server/reservations/schemas";
+import { InfoTip } from "@/components/info-tip";
 
 /** The key of the error and the busy state of the "Nuovo gruppo" form. */
 export const NEW_GROUP_KEY = "new-group";
@@ -54,7 +55,7 @@ export function TableGroupsCard({
   return (
     <Card role="group" aria-label={t("tableGroups.title")} className="flex flex-col gap-3">
       <SubHeading>{t("tableGroups.title")}</SubHeading>
-      <Muted>{t("tableGroups.hint")}</Muted>
+      <InfoTip>{t("tableGroups.hint")}</InfoTip>
       {booking.groups.length === 0 ? (
         <Muted>{t("tableGroups.none")}</Muted>
       ) : (

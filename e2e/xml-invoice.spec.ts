@@ -58,6 +58,7 @@ test("owner uploads an .xml, reads what the file said, copies the lot, creates t
   const field = form.getByLabel("Carica PDF, foto, XML o ZIP");
   await expect(field).toHaveAttribute("accept", /\.xml/);
   await expect(field).toHaveAttribute("accept", /\.p7m/);
+  await form.getByRole("button", { name: "Informazioni" }).click();
   await expect(form.getByText(/fattura elettronica \(\.xml, \.p7m\)/)).toBeVisible();
 
   // Picking the file shows its name and the chip (by extension, a hint only); nothing is sent before "Carica".

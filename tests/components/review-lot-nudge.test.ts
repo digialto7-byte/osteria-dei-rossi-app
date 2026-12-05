@@ -95,9 +95,14 @@ describe("the hint under the Lotto field", () => {
       }),
     );
     const field = screen.getByLabelText(/^Lotto/);
-    expect(field.closest("label")!.textContent).toContain(
-      "Copia il lotto dall'etichetta della confezione, se c'è.",
-    );
+    // The hint sits behind the (i) next to the field: closed first, then opened.
+    const tip = field.closest("label")!.parentElement!;
+    fireEvent.click(within(tip as HTMLElement).getByRole("button", { name: "Informazioni" }));
+    expect(
+      within(tip as HTMLElement).getByText(
+        "Copia il lotto dall'etichetta della confezione, se c'è.",
+      ).hidden,
+    ).toBe(false);
   });
 
   it("puts the cursor in the Lotto field when asked to", () => {

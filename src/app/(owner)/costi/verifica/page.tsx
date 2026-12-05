@@ -49,7 +49,7 @@ export default function CostCheckPage() {
       <Heading>{t("costs.check.title")}</Heading>
       <Card>
         <form method="post" onSubmit={submit} className="flex flex-col gap-4">
-          <Field label={t("costs.check.sheet")} hint={t("costs.check.hint")}>
+          <Field hintAsTip label={t("costs.check.sheet")} hint={t("costs.check.hint")}>
             <FilePicker
               fileName={fileName}
               accept=".csv,text/csv"

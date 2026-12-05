@@ -210,7 +210,7 @@ export function RecipeForm(props: RecipeFormProps) {
               </Select>
               <FieldError text={errors[`lines.${index}.unit`]} />
             </Field>
-            <Field label={t("recipes.form.lineYield")} hint={t("recipes.form.yieldHint")}>
+            <Field hintAsTip label={t("recipes.form.lineYield")} hint={t("recipes.form.yieldHint")}>
               <TextInput
                 {...decimal}
                 value={line.yieldFactor}

@@ -60,6 +60,7 @@ export const it = {
   "common.add": "Aggiungi",
   "common.cancel": "Annulla",
   "common.loading": "Caricamento…",
+  "common.info": "Informazioni", // (da approvare)
   "common.empty": "Nessun elemento.",
   "common.showInactive": "Mostra anche i disattivati",
   "common.deactivate": "Disattiva",

@@ -34,7 +34,7 @@ export function CostRulesForm({
         <SubHeading>{t("costs.rules.title")}</SubHeading>
         {fields.map(([field, label, hint]) => (
           <div key={field} className="flex flex-col gap-1.5">
-            <Field label={t(label)} hint={hint ? t(hint) : undefined}>
+            <Field hintAsTip label={t(label)} hint={hint ? t(hint) : undefined}>
               <TextInput
                 type="text"
                 inputMode="decimal"

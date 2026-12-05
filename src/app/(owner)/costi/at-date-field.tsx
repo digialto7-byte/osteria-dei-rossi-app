@@ -53,7 +53,7 @@ export function AtDateField({
   onChange: (next: string) => void;
 }) {
   return (
-    <Field label={t("costs.date.label")} hint={t("costs.date.hint")}>
+    <Field hintAsTip label={t("costs.date.label")} hint={t("costs.date.hint")}>
       <TextInput
         type="date"
         value={value}

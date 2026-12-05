@@ -1,16 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Button,
-  Card,
-  ErrorAlert,
-  Field,
-  Muted,
-  Select,
-  SubHeading,
-  TextInput,
-} from "@/components/ui";
+import { Button, Card, ErrorAlert, Field, Select, SubHeading, TextInput } from "@/components/ui";
 import { useFocusIntoView } from "@/components/use-focus-into-view";
 import { t } from "@/lib/i18n";
 import {
@@ -21,6 +12,7 @@ import {
   TIME_PATTERN,
 } from "@/server/reservations/constants";
 import type { StaffReservationBody } from "@/server/reservations/schemas";
+import { InfoTip } from "@/components/info-tip";
 
 /**
  * "Nuova prenotazione": a booking taken by phone. Name, phone, party, date and time are required; the e-mail is optional (with one, the customer gets the
@@ -84,7 +76,7 @@ export function NewReservationSheet({
       <SubHeading ref={heading} tabIndex={-1} className="[overflow-wrap:anywhere]">
         {t("reservations.new.title")}
       </SubHeading>
-      <Muted>{t("reservations.new.hint")}</Muted>
+      <InfoTip>{t("reservations.new.hint")}</InfoTip>
       <Field label={t("reservations.field.name")}>
         <TextInput
           name="newName"

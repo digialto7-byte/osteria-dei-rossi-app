@@ -128,6 +128,8 @@ test.describe("recipes on a phone (360 px)", () => {
     // Ingredients first (the recipes name them).
     await page.goto("/anagrafiche/importa");
     await page.getByLabel("Cosa importi").selectOption({ label: "Ingredienti" });
+    // The import rules sit behind the (i) next to the file field (second tip on the page).
+    await page.getByRole("button", { name: "Informazioni" }).nth(1).click();
     await expect(page.getByText(/«nessuno»/)).toBeVisible();
     await page.getByLabel("File CSV").setInputFiles(fixturePath("ingredienti-ricette-demo.csv"));
     await page.getByRole("button", { name: "Importa", exact: true }).click();

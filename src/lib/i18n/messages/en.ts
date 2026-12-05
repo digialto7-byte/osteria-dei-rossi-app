@@ -61,6 +61,7 @@ export const en: Record<MessageKey, string> = {
   "common.add": "Add",
   "common.cancel": "Cancel",
   "common.loading": "Loading…",
+  "common.info": "Information", // (da approvare)
   "common.empty": "Nothing here yet.",
   "common.showInactive": "Show deactivated too",
   "common.deactivate": "Deactivate",
