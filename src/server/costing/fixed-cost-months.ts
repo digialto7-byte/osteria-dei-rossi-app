@@ -6,7 +6,10 @@ import { unwrapCost } from "./errors";
 export const TYPED_FIXED_COSTS = ["rent", "utilities", "labour"] as const;
 export type TypedFixedCost = (typeof TYPED_FIXED_COSTS)[number];
 
-/** One cost centre that counts as fixed: Σ net of its live non-stock lines of the month's approved invoices. */
+/**
+ * One cost centre that counts as fixed: its live non-stock lines of the month's approved invoices, net of credits, plus their pro
+ * rata share of the invoice-level charges (net_total − Σ lines, e.g. the 4% rivalsa INPS; founder 2026-12-05).
+ */
 export interface FixedCostCentreMonth {
   costCentreId: string;
   name: string;
