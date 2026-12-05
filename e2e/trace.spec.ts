@@ -226,7 +226,8 @@ test.describe("receiving", () => {
 
     // "Mostra la prima" opens the first marked line with the cursor in its Lotto field, and the hint is under it.
     await panel.getByRole("button", { name: "Mostra la prima", exact: true }).click();
-    await expect(page.getByRole("textbox", { name: /^Lotto\s.*Copia il lotto/ })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: /^Lotto/ })).toBeFocused();
+    await main(page).getByRole("button", { name: "Informazioni" }).last().click();
     await expect(main(page)).toContainText(
       "Copia il lotto dall'etichetta della confezione, se c'è.",
     );

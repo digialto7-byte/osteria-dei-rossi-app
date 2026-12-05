@@ -4,6 +4,7 @@ import { Muted } from "@/components/ui";
 import { formatPct, tileEmpty, tileHeadline } from "@/lib/dashboard/dashboard-view";
 import { t, tn } from "@/lib/i18n";
 import type { OwnerDashboard } from "@/server/dashboard/output";
+import { InfoTip } from "@/components/info-tip";
 
 type FoodCost = OwnerDashboard["tiles"]["foodCost"];
 
@@ -26,7 +27,7 @@ export function FoodCostTile({ tile }: { tile: FoodCost }) {
       ) : (
         <>
           <Meter value={tile.overallPct} valueText={formatPct(tile.overallPct)} label={title} />
-          <Muted>{t("dashboard.foodCost.hint")}</Muted>
+          <InfoTip>{t("dashboard.foodCost.hint")}</InfoTip>
           <p className="text-ink-muted">
             {tn("dashboard.foodCost.basis", tile.platesCounted)}
             {tile.platesIncomplete > 0

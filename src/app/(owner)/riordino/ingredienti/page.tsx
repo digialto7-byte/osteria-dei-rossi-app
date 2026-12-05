@@ -9,6 +9,7 @@ import { canEditRules } from "@/lib/rules/rules-view";
 import type { IngredientRulesResponse } from "@/server/rules/output";
 import { IngredientRuleCard, type IngredientRulesPatch } from "../ingredient-rule-card";
 import { useRules } from "../use-rules";
+import { InfoTip } from "@/components/info-tip";
 
 /**
  * The reorder rules of every stock ingredient. Reads /api/rules/ingredients and writes /api/rules/ingredients and
@@ -31,7 +32,7 @@ export default function RuleIngredientsPage() {
     <>
       <BackLink href="/riordino">{t("rules.back")}</BackLink>
       <Heading>{t("rules.ingredients.title")}</Heading>
-      <Muted>{t("rules.ingredients.hint")}</Muted>
+      <InfoTip>{t("rules.ingredients.hint")}</InfoTip>
       <ErrorAlert message={rules.error} />
       {rules.saved && <SuccessNote role="status">{t("rules.saved")}</SuccessNote>}
       {rules.data === null ? (

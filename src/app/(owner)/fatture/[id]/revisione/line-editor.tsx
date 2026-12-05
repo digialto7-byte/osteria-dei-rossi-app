@@ -170,7 +170,11 @@ export function LineEditor({
                   ))}
                 </Select>
               </Field>
-              <Field label={t("review.newCostCentre")} hint={t("review.newCostCentreHint")}>
+              <Field
+                hintAsTip
+                label={t("review.newCostCentre")}
+                hint={t("review.newCostCentreHint")}
+              >
                 <TextInput
                   value={newCentre}
                   maxLength={60}
@@ -276,7 +280,11 @@ export function LineEditor({
                   onChange={(event) => set("supplierCode", event.target.value)}
                 />
               </Field>
-              <Field label={t("review.label.creditQty")} hint={t("review.label.creditHint")}>
+              <Field
+                hintAsTip
+                label={t("review.label.creditQty")}
+                hint={t("review.label.creditHint")}
+              >
                 <TextInput
                   {...numberInput}
                   value={form.creditQty}
@@ -299,7 +307,7 @@ export function LineEditor({
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-bold">{t("review.editor.lot")}</legend>
-          <Field label={t("review.label.lotCode")} hint={t("review.lotHint")}>
+          <Field hintAsTip label={t("review.label.lotCode")} hint={t("review.lotHint")}>
             <TextInput
               ref={lotRef}
               value={form.lotCode}

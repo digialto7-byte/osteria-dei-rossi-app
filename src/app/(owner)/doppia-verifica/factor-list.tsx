@@ -11,6 +11,7 @@ import { t, tn } from "@/lib/i18n";
 import { formatCalendarDate } from "@/lib/time/format";
 import { venueDate } from "@/lib/time/venue-date";
 import type { MfaAccounts, MfaStatus } from "@/server/auth/mfa-schemas";
+import { InfoTip } from "@/components/info-tip";
 
 type Adding = { slot: MfaSlot } | null;
 type Read = { self: ApiResult<MfaStatus>; others: ApiResult<MfaAccounts> };
@@ -121,7 +122,7 @@ function OtherAccounts({ accounts }: { accounts: MfaAccounts["accounts"] }) {
           </LedgerList>
         </>
       )}
-      <Muted>{t("mfa.accounts.digialto")}</Muted>
+      <InfoTip>{t("mfa.accounts.digialto")}</InfoTip>
     </section>
   );
 }

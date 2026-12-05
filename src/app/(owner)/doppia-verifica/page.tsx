@@ -6,6 +6,7 @@ import { Heading, Muted } from "@/components/ui";
 import { canManageMfa } from "@/lib/auth/mfa-access";
 import { t } from "@/lib/i18n";
 import { FactorList } from "./factor-list";
+import { InfoTip } from "@/components/info-tip";
 
 /**
  * "Verifica in due passaggi" (P2-1 B5): the owner and the admin manage their own authenticator factors and see the other privileged accounts' device counts.
@@ -21,7 +22,7 @@ export default function MfaPage() {
       {me !== null &&
         (canManageMfa(me.user.role) ? (
           <>
-            <Muted>{t("mfa.page.intro")}</Muted>
+            <InfoTip>{t("mfa.page.intro")}</InfoTip>
             <FactorList />
           </>
         ) : (

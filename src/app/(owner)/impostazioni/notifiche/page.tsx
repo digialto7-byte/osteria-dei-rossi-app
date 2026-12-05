@@ -11,6 +11,7 @@ import {
   subscriptionBody,
   type PushSupport,
 } from "@/lib/web-push/client";
+import { InfoTip } from "@/components/info-tip";
 
 type State = { support: PushSupport | "loading"; subscribed: boolean };
 
@@ -116,7 +117,7 @@ export default function NotificationsPage() {
     <>
       <Heading>{t("webPush.title")}</Heading>
       <Card>
-        <Muted>{t("webPush.intro")}</Muted>
+        <InfoTip>{t("webPush.intro")}</InfoTip>
         <div
           className="mt-3 flex flex-wrap gap-2"
           data-testid="web-push-card"

@@ -19,6 +19,7 @@ import {
 } from "@/lib/reservations/settings-view";
 import type { TableBooking } from "@/server/reservations/output";
 import type { TableBookingBody } from "@/server/reservations/schemas";
+import { InfoTip } from "@/components/info-tip";
 
 /**
  * "Tavoli prenotabili": per table, a switch (the table can be given to a booking) and "Posti". Tables that are not switched on are never suggested. It sends only the
@@ -61,7 +62,7 @@ export function BookingTablesCard({
   return (
     <Card role="group" aria-label={t("bookingTables.title")} className="flex flex-col gap-3">
       <SubHeading>{t("bookingTables.title")}</SubHeading>
-      <Muted>{t("bookingTables.hint")}</Muted>
+      <InfoTip>{t("bookingTables.hint")}</InfoTip>
       {booking.tables.length === 0 ? (
         <Muted>{t("bookingTables.none")}</Muted>
       ) : (

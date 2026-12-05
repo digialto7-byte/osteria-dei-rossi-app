@@ -29,6 +29,7 @@ import {
 } from "@/lib/reservations/settings-view";
 import type { ReservationSettings } from "@/server/reservations/output";
 import type { ReservationSettingsBody } from "@/server/reservations/schemas";
+import { InfoTip } from "@/components/info-tip";
 
 const LIMIT_FIELDS = [
   ["coversPerSlot", "reservations.service.coversPerSlot"],
@@ -85,7 +86,7 @@ export function ReservationsCard({
   return (
     <Card role="group" aria-label={t("reservations.title")} className="flex flex-col gap-3">
       <SubHeading>{t("reservations.title")}</SubHeading>
-      <Muted>{t("reservations.hint")}</Muted>
+      <InfoTip>{t("reservations.hint")}</InfoTip>
       <Checkbox
         name="reservationsEnabled"
         label={t("reservations.enabled")}
@@ -120,7 +121,7 @@ export function ReservationsCard({
           {preview}
         </p>
       ) : (
-        <Muted>{t("reservations.slug.hint")}</Muted>
+        <InfoTip>{t("reservations.slug.hint")}</InfoTip>
       )}
       <Field label={t("reservations.venuePhone")}>
         <TextInput
@@ -131,7 +132,7 @@ export function ReservationsCard({
           onChange={(event) => change({ venuePhone: event.target.value })}
         />
       </Field>
-      <Muted>{t("reservations.venuePhone.hint")}</Muted>
+      <InfoTip>{t("reservations.venuePhone.hint")}</InfoTip>
 
       {NUMBER_FIELDS.map((field) =>
         field.key === "slotMinutes" ? (
@@ -222,7 +223,7 @@ export function ReservationsCard({
 
       <div className="flex flex-col gap-3 border-t border-rule pt-3">
         <p className="font-bold">{t("reservations.services")}</p>
-        <Muted>{t("reservations.service.limitHint")}</Muted>
+        <InfoTip>{t("reservations.service.limitHint")}</InfoTip>
         {draft.services.map((service, index) => (
           <div key={service.key} className="flex flex-col gap-3 rounded-lg bg-sunk p-3">
             <Checkbox

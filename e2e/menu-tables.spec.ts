@@ -102,6 +102,7 @@ test.describe("menu and tables on a phone (360 px)", () => {
     ]);
     expect(saved.status()).toBe(200);
     await expect(page.locator("main").getByRole("status")).toHaveText("Salvato.");
+    await coperto.getByRole("button", { name: "Informazioni" }).last().click();
     await expect(coperto).toContainText("Si applica ai tavoli aperti da ora in poi.");
     await expectPhoneFriendlyBothThemes(page);
 

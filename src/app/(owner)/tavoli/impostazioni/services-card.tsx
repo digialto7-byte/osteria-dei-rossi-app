@@ -1,16 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Badge,
-  Button,
-  Card,
-  ErrorAlert,
-  Field,
-  Muted,
-  SubHeading,
-  TextInput,
-} from "@/components/ui";
+import { Badge, Button, Card, ErrorAlert, Field, SubHeading, TextInput } from "@/components/ui";
 import { t } from "@/lib/i18n";
 import {
   rowsFromPeriods,
@@ -22,6 +13,7 @@ import {
 import { SERVICE_MAX_PERIODS } from "@/server/services/constants";
 import type { ServicePeriods } from "@/server/services/output";
 import type { ServicesBody } from "@/server/services/schemas";
+import { InfoTip } from "@/components/info-tip";
 
 /**
  * The service periods (Pranzo, Cena, ...): a name and a start time per service. A service runs until the next one starts and the last one until
@@ -59,7 +51,7 @@ export function ServicesCard({
       <p data-services-preview className="num">
         {servicesPreview(services.periods)}
       </p>
-      <Muted>{servicesHint(services.periods)}</Muted>
+      <InfoTip>{servicesHint(services.periods)}</InfoTip>
       {rows.map((row, index) => (
         <div key={index} className="flex flex-col gap-3 border-t border-rule pt-3">
           <Field label={t("services.field.name", { n: index + 1 })}>

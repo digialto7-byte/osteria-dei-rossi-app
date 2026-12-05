@@ -10,6 +10,7 @@ import type {
 import Link from "next/link";
 import { useId } from "react";
 import { t } from "@/lib/i18n";
+import { InfoTip } from "@/components/info-tip";
 
 // Small presentational building blocks for the phone-first screens, in the Osteria Dei Rossi
 // house style (docs/design/ui-foundation.md): every control is at least 44 px tall (the `tap`
@@ -34,18 +35,30 @@ export const primaryLinkClass =
 export function Field({
   label,
   hint,
+  hintAsTip = false,
   children,
 }: {
   label: string;
   hint?: string;
+  /** Show the hint behind an «i» (InfoTip) instead of under the field. */
+  hintAsTip?: boolean;
   children: ReactNode;
 }) {
-  return (
+  const field = (
     <label className="flex flex-col gap-1.5">
       <span className="text-[0.9375rem] font-bold text-ink">{label}</span>
       {children}
-      {hint && <span className="text-sm leading-snug text-ink-muted">{hint}</span>}
+      {hint && !hintAsTip && <span className="text-sm leading-snug text-ink-muted">{hint}</span>}
     </label>
+  );
+  if (!hint || !hintAsTip) return field;
+  return (
+    <div className="flex flex-col gap-1">
+      {field}
+      <InfoTip>
+        <span className="text-sm leading-snug">{hint}</span>
+      </InfoTip>
+    </div>
   );
 }
 

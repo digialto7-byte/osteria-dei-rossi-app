@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card, Muted, SubHeading } from "@/components/ui";
+import { Badge, Button, Card, SubHeading } from "@/components/ui";
 import { t } from "@/lib/i18n";
 import { formatEuro } from "@/lib/money/format";
 import { dayServiceRowParts, daySessionLine } from "@/lib/services/services-view";
 import type { DayServices } from "@/server/services/output";
 import { ServiceSwitch } from "./service-switch";
+import { InfoTip } from "@/components/info-tip";
 
 /**
  * The app's day split by service (M25c): one row per service with tables, covers and the frozen total, the day total, and a list of the day's
@@ -56,7 +57,7 @@ export function DayServicesCard({
       <p className="text-lg font-bold tabular-nums">
         {t("dayClose.services.total", { amount: formatEuro(data.total.totalEur) })}
       </p>
-      <Muted>{t("dayClose.services.note")}</Muted>
+      <InfoTip>{t("dayClose.services.note")}</InfoTip>
       <Button
         variant="secondary"
         aria-expanded={listOpen}

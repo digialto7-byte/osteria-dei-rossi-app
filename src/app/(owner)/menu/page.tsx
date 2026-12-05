@@ -16,6 +16,7 @@ import { groupByCategory } from "@/lib/menu/menu-view";
 import type { ManageMenu } from "@/server/menu/output";
 import { MenuItemCard } from "./menu-item-card";
 import { MenuItemForm, type RecipeChoice } from "./menu-item-form";
+import { InfoTip } from "@/components/info-tip";
 
 const FORBIDDEN = 403;
 
@@ -119,7 +120,7 @@ export default function MenuPage() {
   return (
     <>
       <Heading>{t("menu.title")}</Heading>
-      <Muted>{t("menu.hint")}</Muted>
+      <InfoTip>{t("menu.hint")}</InfoTip>
       <ErrorAlert message={message} />
       {saved && <SuccessNote role="status">{t("menu.saved")}</SuccessNote>}
       {menu === null ? (

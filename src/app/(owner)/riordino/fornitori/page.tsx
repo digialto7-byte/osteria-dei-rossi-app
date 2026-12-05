@@ -9,6 +9,7 @@ import { canEditRules } from "@/lib/rules/rules-view";
 import type { SupplierRulesItem } from "@/server/rules/output";
 import { SupplierRuleCard, type SupplierRulesPatch } from "../supplier-rule-card";
 import { useRules } from "../use-rules";
+import { InfoTip } from "@/components/info-tip";
 
 /** The delivery rules of every supplier. Reads and writes /api/rules/suppliers; the next window is the server's. */
 export default function RuleSuppliersPage() {
@@ -28,7 +29,7 @@ export default function RuleSuppliersPage() {
     <>
       <BackLink href="/riordino">{t("rules.back")}</BackLink>
       <Heading>{t("rules.suppliers.title")}</Heading>
-      <Muted>{t("rules.suppliers.hint")}</Muted>
+      <InfoTip>{t("rules.suppliers.hint")}</InfoTip>
       <ErrorAlert message={rules.error} />
       {rules.saved && <SuccessNote role="status">{t("rules.saved")}</SuccessNote>}
       {rules.data === null ? (

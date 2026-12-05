@@ -162,7 +162,11 @@ export function MenuItemForm({
         <FieldError message={errors.price} />
         {state.byWeight && (
           <>
-            <Field label={t("menu.form.portionWeight")} hint={t("menu.form.portionWeightHint")}>
+            <Field
+              hintAsTip
+              label={t("menu.form.portionWeight")}
+              hint={t("menu.form.portionWeightHint")}
+            >
               <TextInput
                 name="portionWeightG"
                 type="text"

@@ -1,20 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Button,
-  Card,
-  ErrorAlert,
-  Field,
-  Muted,
-  Select,
-  SubHeading,
-  TextInput,
-} from "@/components/ui";
+import { Button, Card, ErrorAlert, Field, Select, SubHeading, TextInput } from "@/components/ui";
 import { t } from "@/lib/i18n";
 import { vatRateOptions } from "@/lib/menu/menu-form";
 import { copertoBodyFromForm, copertoFormFromRead } from "@/lib/tables/coperto-form";
 import type { CopertoBody } from "@/server/tables/schemas";
+import { InfoTip } from "@/components/info-tip";
 
 /**
  * The coperto per person and its VAT rate. An empty amount means no coperto. The rate is pre-filled from the coperto
@@ -48,7 +40,7 @@ export function CopertoCard({
   return (
     <Card role="group" aria-label={t("tables.coperto.title")} className="flex flex-col gap-3">
       <SubHeading>{t("tables.coperto.title")}</SubHeading>
-      <Field label={t("tables.coperto.amount")} hint={t("tables.coperto.amountHint")}>
+      <Field hintAsTip label={t("tables.coperto.amount")} hint={t("tables.coperto.amountHint")}>
         <TextInput
           name="copertoAmount"
           type="text"
@@ -73,7 +65,7 @@ export function CopertoCard({
           ))}
         </Select>
       </Field>
-      <Muted>{t("tables.coperto.note")}</Muted>
+      <InfoTip>{t("tables.coperto.note")}</InfoTip>
       <ErrorAlert message={localError ?? error} />
       <Button onClick={save} disabled={busy} className="self-start">
         {t("common.save")}

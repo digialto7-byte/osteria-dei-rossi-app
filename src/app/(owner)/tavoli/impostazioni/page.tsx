@@ -29,6 +29,7 @@ import { ReservationsCard } from "./reservations-card";
 import { ServicesCard } from "./services-card";
 import { WeightCard } from "./weight-card";
 import { NEW_GROUP_KEY, TableGroupsCard } from "./table-groups-card";
+import { InfoTip } from "@/components/info-tip";
 
 const FORBIDDEN = 403;
 const COPERTO_ID = "coperto";
@@ -173,7 +174,7 @@ export default function DiningTablesPage() {
     <>
       <BackLink href="/tavoli">{t("tables.settings.back")}</BackLink>
       <Heading>{t("tables.settings.title")}</Heading>
-      <Muted>{t("tables.settings.hint")}</Muted>
+      <InfoTip>{t("tables.settings.hint")}</InfoTip>
       {/* MCP connector PR 1 (lead 2026-11-29): the Claude connection is reached from here, not from the nav (ADR-030). */}
       <Link href="/impostazioni/claude" className={`${linkClass} self-start`}>
         {t("connector.settingsLink")}

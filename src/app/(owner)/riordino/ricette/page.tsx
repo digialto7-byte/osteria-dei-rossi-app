@@ -7,6 +7,7 @@ import { canEditRules } from "@/lib/rules/rules-view";
 import type { RecipeRulesItem } from "@/server/rules/output";
 import { RecipeRuleCard, type RecipeRulesPatch } from "../recipe-rule-card";
 import { useRules } from "../use-rules";
+import { InfoTip } from "@/components/info-tip";
 
 /** The prep rules of every batch recipe. Reads and writes /api/rules/recipes; where a value comes from is the server's. */
 export default function RuleRecipesPage() {
@@ -25,7 +26,7 @@ export default function RuleRecipesPage() {
     <>
       <BackLink href="/riordino">{t("rules.back")}</BackLink>
       <Heading>{t("rules.recipes.title")}</Heading>
-      <Muted>{t("rules.recipes.hint")}</Muted>
+      <InfoTip>{t("rules.recipes.hint")}</InfoTip>
       <ErrorAlert message={rules.error} />
       {rules.saved && <SuccessNote role="status">{t("rules.saved")}</SuccessNote>}
       {rules.data === null ? (
