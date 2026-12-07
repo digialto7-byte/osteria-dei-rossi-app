@@ -34,6 +34,7 @@ vi.mock("@/components/use-me", () => ({
 }));
 
 let dayReply: Result;
+let pendingReply: Result;
 let writeReply: Result;
 let detailReply: Result;
 let tablesReply: Result;
@@ -45,6 +46,7 @@ const apiJson = vi.fn((path: string, init?: Init): Promise<Result> => {
   if (path.startsWith("/api/reservations/pending-count")) {
     return Promise.resolve({ ok: true, status: 200, data: PENDING_COUNT });
   }
+  if (path === "/api/reservations/pending") return Promise.resolve(pendingReply);
   if (path.startsWith("/api/reservations?") || path === "/api/reservations")
     return Promise.resolve(dayReply);
   if (path.startsWith("/api/reservations/")) return Promise.resolve(detailReply);
@@ -70,6 +72,7 @@ const fail = (status: number, code: string, message: string): Result => ({
 beforeEach(() => {
   state.role = "owner";
   state.search = "";
+  pendingReply = ok({ reservations: [] });
   dayReply = ok(RESERVATIONS_DAY);
   writeReply = ok({});
   detailReply = ok(RESERVATION_DETAIL);
@@ -899,5 +902,77 @@ describe("polling", () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     expect(dayReads().length).toBe(hiddenAt + 1);
+  });
+});
+
+describe("Da confermare (the requests of every date, at the top)", () => {
+  const SECOND = "23000000-0000-4000-8000-000000000003";
+  const request = (id: string, date: string, time: string, createdAt: string) => ({
+    ...RESERVATIONS_DAY.services[1]!.reservations[0]!,
+    id,
+    businessDate: date,
+    startsAt: `${date}T${time}:00+00:00`,
+    time,
+    createdAt,
+  });
+  const NEAR = request(RESERVATION_1, "2026-11-20", "20:00", "2026-11-19T08:00:00+00:00");
+  const FAR = request(
+    SECOND,
+    "2026-11-25",
+    "13:00",
+    new Date(Date.now() - 3 * 86_400_000 - 60_000).toISOString(),
+  );
+  const inList = (id: string) => document.querySelector(`[data-pending-id="${id}"]`) as HTMLElement;
+
+  it("shows the requests of two different days at the top, soonest first, without changing day", async () => {
+    pendingReply = ok({ reservations: [NEAR, FAR] });
+    await draw();
+    const section = await screen.findByRole("region", { name: /Da confermare/ });
+    expect(
+      [...section.querySelectorAll("[data-pending-id]")].map((n) =>
+        n.getAttribute("data-pending-id"),
+      ),
+    ).toEqual([RESERVATION_1, SECOND]);
+    // above the day picker, and the day was not changed
+    expect(section.compareDocumentPosition(screen.getByLabelText("Giorno"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(within(inList(SECOND)).getByText(/Online · in attesa da 3 giorni/)).toBeTruthy();
+    expect(within(inList(SECOND)).getByText(/13:00 · 4 persone · Cliente Demo/)).toBeTruthy();
+  });
+
+  it("is hidden when nothing is waiting", async () => {
+    await draw();
+    expect(screen.queryByRole("region", { name: /Da confermare/ })).toBeNull();
+  });
+
+  it("tapping the date jumps the day view to that day", async () => {
+    pendingReply = ok({ reservations: [FAR] });
+    await draw();
+    fireEvent.click(within(inList(SECOND)).getAllByRole("button")[0]!);
+    expect(router.replace).toHaveBeenCalledWith("/prenotazioni?data=2026-11-25");
+  });
+
+  it("accepting from the list posts to the same accept API, and the row is gone after the re-read", async () => {
+    pendingReply = ok({ reservations: [NEAR, FAR] });
+    await draw();
+    fireEvent.click(within(inList(RESERVATION_1)).getByRole("button", { name: "Accetta" }));
+    await screen.findByText("Consigliato: Tavolo 2 (demo), 4 posti");
+    pendingReply = ok({ reservations: [FAR] });
+    fireEvent.click(screen.getByRole("button", { name: "Conferma" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]!.path).toBe(`/api/reservations/${RESERVATION_1}/accept`);
+    await waitFor(() => expect(inList(RESERVATION_1)).toBeNull());
+    expect(inList(SECOND)).not.toBeNull();
+  });
+
+  it("the waiter never reads the list", async () => {
+    state.role = "waiter";
+    dayReply = ok(WAITER_RESERVATIONS_DAY);
+    pendingReply = ok({ reservations: [NEAR] });
+    await draw();
+    expect(calls.some((c) => c.path === "/api/reservations/pending")).toBe(false);
+    expect(screen.queryByRole("region", { name: /Da confermare/ })).toBeNull();
   });
 });

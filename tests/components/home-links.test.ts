@@ -91,7 +91,7 @@ describe("Oggi, the home page", () => {
     "%s keeps bookings, day close and kitchen tickets on Home, nothing else",
     async (who) => {
       await open(who);
-      expect(link("Prenotazioni")?.getAttribute("href")).toBe("/prenotazioni");
+      expect(link("Prenotazioni")?.getAttribute("href")).toBe("/prenotazioni?filter=da-confermare");
       expect(link("Chiusura del giorno")?.getAttribute("href")).toBe("/chiusura");
       expect(link("Comande")?.getAttribute("href")).toBe("/cucina");
       for (const moved of [
@@ -109,7 +109,7 @@ describe("Oggi, the home page", () => {
   it("gives the admin the bookings first, no staff card (it is in the drawer) and no alerts", async () => {
     // Re-pinned on purpose (menu drawer, founder 2026-12-03): «Personale e dispositivi» left Home.
     await open("admin");
-    expect(link("Prenotazioni")?.getAttribute("href")).toBe("/prenotazioni");
+    expect(link("Prenotazioni")?.getAttribute("href")).toBe("/prenotazioni?filter=da-confermare");
     expect(link("Personale e dispositivi")).toBeNull();
     expect(link("Avvisi")).toBeNull();
   });

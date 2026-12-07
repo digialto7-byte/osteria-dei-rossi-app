@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  sourceWord,
+  waitingWord,
   actionLabel,
   dateFromQuery,
   dayHeading,
@@ -129,5 +131,31 @@ describe("dates", () => {
   });
   it("dayHeading is the short weekday and the date", () => {
     expect(dayHeading("2026-11-20")).toBe("ven 20/11/2026");
+  });
+});
+
+describe("waitingWord and sourceWord", () => {
+  const now = new Date("2026-12-07T12:00:00Z");
+  const ago = (seconds: number) => new Date(now.getTime() - seconds * 1000).toISOString();
+  it.each([
+    [0, "in attesa da meno di un minuto"],
+    [59, "in attesa da meno di un minuto"],
+    [60, "in attesa da 1 minuto"],
+    [59 * 60, "in attesa da 59 minuti"],
+    [60 * 60, "in attesa da 1 ora"],
+    [23 * 3600 + 59 * 60, "in attesa da 23 ore"],
+    [24 * 3600, "in attesa da 1 giorno"],
+    [3 * 86400, "in attesa da 3 giorni"],
+    [-120, "in attesa da meno di un minuto"],
+  ])("%i s waited reads «%s»", (seconds, word) => {
+    expect(waitingWord(ago(seconds), now, "it")).toBe(word);
+  });
+  it("words it in English too", () => {
+    expect(waitingWord(ago(7200), now, "en")).toBe("waiting 2 hours");
+  });
+  it("names the source, and leaves out one it does not know", () => {
+    expect(sourceWord("online", "it")).toBe("Online");
+    expect(sourceWord("claude", "en")).toBe("Claude");
+    expect(sourceWord("import", "it")).toBeNull();
   });
 });
