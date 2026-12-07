@@ -70,8 +70,10 @@ function ReservationsScreen({
   date,
   view,
   setView,
+  focusPending,
 }: {
   date: string | null;
+  focusPending: boolean;
   view: "list" | "board";
   setView: (view: "list" | "board") => void;
 }) {
@@ -118,7 +120,7 @@ function ReservationsScreen({
     setLoadError(null);
     setDay(read.data);
     if (count?.ok) setPending(count.data.pending);
-    if (list?.ok) setRequests(list.data.reservations);
+    if (list) setRequests(list.ok ? list.data.reservations : []);
   }, [date, manager, start]);
 
   useEffect(() => {
@@ -152,6 +154,12 @@ function ReservationsScreen({
       live = false;
     };
   }, [view, day]);
+
+  // Home's «Prenotazioni da confermare» opens /prenotazioni?filter=da-confermare: bring the section into view once it is there.
+  const hasRequests = requests.length > 0;
+  useEffect(() => {
+    if (focusPending && hasRequests) document.getElementById("da-confermare")?.scrollIntoView?.();
+  }, [focusPending, hasRequests]);
 
   const rows = day?.services.flatMap((service) => service.reservations) ?? [];
   const rowOf = (id: string): RowView | null =>
@@ -461,10 +469,20 @@ function ReservationsScreen({
 }
 
 function ReservationsRoute() {
-  const data = dateFromQuery(useSearchParams().get("data"));
+  const params = useSearchParams();
+  const data = dateFromQuery(params.get("data"));
+  const focusPending = params.get("filter") === "da-confermare";
   // Kept above the screen (which is keyed by the day) so the choice of Lista or Schema survives a change of day.
   const [view, setView] = useState<"list" | "board">("list");
-  return <ReservationsScreen key={data ?? "today"} date={data} view={view} setView={setView} />;
+  return (
+    <ReservationsScreen
+      key={data ?? "today"}
+      date={data}
+      view={view}
+      setView={setView}
+      focusPending={focusPending}
+    />
+  );
 }
 
 export default function ReservationsPage() {

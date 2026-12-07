@@ -103,6 +103,18 @@ describe("GET /api/reservations/pending", () => {
     expect(body.reservations.map((r: { id: string }) => r.id)).toEqual([ROW_PENDING.id]);
   });
 
+  it("a pending request the day lists but the select did not give (created between the two reads) is left out", async () => {
+    as(
+      "owner",
+      [ok([selected[1]])],
+      [ok(day("2026-11-20", [ROW_PENDING, { ...ROW_PENDING, id: LATER.id }]))],
+    );
+    const response = await get();
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.reservations.map((r: { id: string }) => r.id)).toEqual([ROW_PENDING.id]);
+  });
+
   it.each(["waiter", "chef"])("%s gets 403 before any read", async (role) => {
     as(role);
     expect((await get()).status).toBe(403);
