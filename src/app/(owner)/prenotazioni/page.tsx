@@ -19,6 +19,8 @@ import {
 } from "@/server/reservations/constants";
 import type {
   PendingCount,
+  PendingRequestRow,
+  PendingRequests,
   ReservationBoard,
   ReservationDetail,
   ReservationsDay,
@@ -34,6 +36,7 @@ import { DeclineSheet } from "./decline-sheet";
 import { EraseSheet } from "./erase-sheet";
 import { MoveSheet } from "./move-sheet";
 import { NewReservationSheet } from "./new-reservation-sheet";
+import { PendingList } from "./pending-list";
 import { ReservationRow } from "./reservation-row";
 import { SeatSheet } from "./seat-sheet";
 
@@ -77,6 +80,8 @@ function ReservationsScreen({
   const manager = role === "owner" || role === "admin";
   const [day, setDay] = useState<Day | null>(null);
   const [pending, setPending] = useState<number | null>(null);
+  // «Da confermare»: the open requests of every future date (owner and admin), read with the day and again after every action.
+  const [requests, setRequests] = useState<PendingRequestRow[]>([]);
   const [forbidden, setForbidden] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -99,9 +104,10 @@ function ReservationsScreen({
   const load = useCallback(async () => {
     const isNewest = start();
     const query = date ? `?date=${date}` : "";
-    const [read, count] = await Promise.all([
+    const [read, count, list] = await Promise.all([
       apiJson<Day>(`/api/reservations${query}`),
       manager ? apiJson<PendingCount>("/api/reservations/pending-count") : Promise.resolve(null),
+      manager ? apiJson<PendingRequests>("/api/reservations/pending") : Promise.resolve(null),
     ]);
     if (!isNewest()) return;
     if (!read.ok) {
@@ -112,6 +118,7 @@ function ReservationsScreen({
     setLoadError(null);
     setDay(read.data);
     if (count?.ok) setPending(count.data.pending);
+    if (list?.ok) setRequests(list.data.reservations);
   }, [date, manager, start]);
 
   useEffect(() => {
@@ -147,7 +154,8 @@ function ReservationsScreen({
   }, [view, day]);
 
   const rows = day?.services.flatMap((service) => service.reservations) ?? [];
-  const rowOf = (id: string): RowView | null => rows.find((row) => row.id === id) ?? null;
+  const rowOf = (id: string): RowView | null =>
+    rows.find((row) => row.id === id) ?? requests.find((row) => row.id === id) ?? null;
   const services = (day?.services ?? []).map((service) => ({
     key: service.key,
     name: service.name,
@@ -345,6 +353,14 @@ function ReservationsScreen({
   return (
     <>
       <Heading>{t("reservations.page.title")}</Heading>
+      <PendingList
+        rows={requests}
+        now={new Date()}
+        busyId={busy}
+        errors={rowErrors}
+        onAction={(row, action) => void onAction(row, action)}
+        onGoToDay={goTo}
+      />
       <div className="flex flex-wrap items-end gap-3">
         <Button variant="secondary" onClick={() => goTo(null)}>
           {t("reservations.today")}
@@ -378,7 +394,9 @@ function ReservationsScreen({
       </div>
       {shownDate && <p className="num font-bold">{dayHeading(shownDate)}</p>}
       {pending !== null && pending > 0 && (
-        <Badge tone="warning">{tn("reservations.pendingBadge", pending)}</Badge>
+        <a href="#da-confermare" className="self-start">
+          <Badge tone="warning">{tn("reservations.pendingBadge", pending)}</Badge>
+        </a>
       )}
       <Button
         variant="primary"

@@ -39,7 +39,7 @@ describe("todayActions", () => {
     // M25b: the "Avvisi" action is gone (Home opens with the alert strip); the others keep their order.
     expect(todayActions("owner").map((a) => a.href)).toEqual([
       "/fatture",
-      "/prenotazioni",
+      "/prenotazioni?filter=da-confermare",
       "/chiusura",
       "/cucina",
     ]);
@@ -49,7 +49,11 @@ describe("todayActions", () => {
     // Re-pinned on purpose (menu drawer, founder 2026-12-03): «Personale e dispositivi» left Home; the bookings are the admin's primary.
     const actions = todayActions("admin");
     expect(t(actions[0]!.labelKey)).toBe("Prenotazioni");
-    expect(actions.map((a) => a.href)).toEqual(["/prenotazioni", "/chiusura", "/cucina"]);
+    expect(actions.map((a) => a.href)).toEqual([
+      "/prenotazioni?filter=da-confermare",
+      "/chiusura",
+      "/cucina",
+    ]);
   });
 
   it("starts the chef with a new production and keeps the kitchen jobs", () => {
@@ -81,7 +85,7 @@ describe("todayActions", () => {
     for (const role of ["owner", "admin"] as const) {
       // The admin's primary IS the bookings (index 0); the owner's row follows the primary.
       const row = todayActions(role)[role === "owner" ? 1 : 0]!;
-      expect(row.href).toBe("/prenotazioni");
+      expect(row.href).toBe("/prenotazioni?filter=da-confermare");
       expect(t(row.labelKey)).toBe("Prenotazioni");
       expect(t(row.labelKey, {}, "en")).toBe("Reservations");
     }
@@ -221,7 +225,10 @@ describe("requestsBadge", () => {
         .filter((a) => a.counts === "requests")
         .map((a) => a.href),
     );
-    expect(carriers).toEqual(["/prenotazioni", "/prenotazioni"]);
+    expect(carriers).toEqual([
+      "/prenotazioni?filter=da-confermare",
+      "/prenotazioni?filter=da-confermare",
+    ]);
   });
 });
 

@@ -8,6 +8,7 @@ import {
   seedCustomerRequest,
   tomorrowOf,
 } from "./helpers/reservations";
+import { addDays } from "@/lib/time/venue-date";
 import { tenantIdOf } from "./helpers/seed-invoice";
 import { seedTables } from "./helpers/seed-menu-tables";
 import { businessDateOf } from "./helpers/services";
@@ -27,7 +28,8 @@ requireSupabaseStack();
 // The customer's own request (the public page) is PR2; here it is seeded through psql (helpers/reservations.ts).
 
 const group = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
-const rowOf = (page: Page, id: string) => page.locator(`[data-reservation-id="${id}"]`);
+// A pending request is listed twice on its own day (under "Da confermare" and in the day), so the day's row is the last one.
+const rowOf = (page: Page, id: string) => page.locator(`[data-reservation-id="${id}"]`).last();
 
 /** A new browser context at phone size: a second, independent session. */
 async function phoneContext(browser: Browser, baseURL: string | undefined) {
@@ -195,5 +197,51 @@ test.describe("reservations on a phone (360 px)", () => {
 
     await waiter.context.close();
     await chef.context.close();
+  });
+
+  test("Da confermare lists the requests of two different days at the top; one is accepted from the list", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await signInWithMagicLink(page, createOwner());
+    const tenantId = await tenantIdOf(page);
+    await seedTables(page, ["Tavolo 1 (demo)", "Tavolo 2 (demo)"]);
+    const tomorrow = await tomorrowOf(page);
+    const later = await tomorrowOf(page).then((d) => addDays(d, 2));
+    seedCustomerRequest(tenantId, tomorrow, { name: "Cliente Uno Demo", time: "20:00" });
+    seedCustomerRequest(tenantId, later, {
+      name: "Cliente Due Demo",
+      time: "13:00",
+      serviceKey: "pranzo",
+    });
+
+    // Today's day view is open: both requests are at the top anyway, soonest first, without changing day.
+    await page.goto("/prenotazioni");
+    const list = page.getByRole("region", { name: /^Da confermare/ });
+    await expect(list).toBeVisible();
+    const items = list.locator("[data-pending-id]");
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(0)).toContainText("Cliente Uno Demo");
+    await expect(items.nth(1)).toContainText("Cliente Due Demo");
+    await expect(items.nth(0)).toContainText("in attesa da");
+    await expect(page).toHaveURL((url) => url.search === "");
+    await expectPhoneFriendly(page);
+
+    // Accept the second one from the list (the same sheet and API as the day view).
+    await items.nth(1).getByRole("button", { name: "Accetta", exact: true }).click();
+    const [accepted] = await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          /\/api\/reservations\/[^/]+\/accept$/.test(new URL(r.url()).pathname) &&
+          r.request().method() === "POST",
+      ),
+      group(page, "Accetta la richiesta")
+        .getByRole("button", { name: "Conferma", exact: true })
+        .click(),
+    ]);
+    expect(accepted.status()).toBe(200);
+    await expect(items).toHaveCount(1);
+    await expect(items.nth(0)).toContainText("Cliente Uno Demo");
+    await expect(list).toContainText("Da confermare · 1");
   });
 });

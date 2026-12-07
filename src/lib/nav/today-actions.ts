@@ -43,7 +43,7 @@ const TICKETS = action("nav.tickets", "today.hint.tickets", "/cucina");
 const RESERVATIONS = action(
   "today.reservations",
   "today.hint.reservations",
-  "/prenotazioni",
+  "/prenotazioni?filter=da-confermare",
   false,
   undefined,
   "requests",

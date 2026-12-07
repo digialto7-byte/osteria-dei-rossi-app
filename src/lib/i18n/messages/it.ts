@@ -2907,6 +2907,21 @@ export const it = {
   "reservations.board.joined": "con {lead}", // (da approvare)
   "reservations.board.empty": "Nessuna prenotazione con un tavolo.", // (da approvare)
   "reservations.board.error": "Lo schema dei tavoli non è disponibile.", // (da approvare)
+  // Da confermare: the open requests of every date at the top of Prenotazioni (founder 2026-12-07; Italian wording da approvare).
+  "reservations.pending.title": "Da confermare", // (da approvare)
+  "reservations.pending.hint":
+    "Le richieste in attesa di una risposta, da oggi in poi, dalla più vicina. Accetta o rifiuta qui, senza cercare il giorno.", // (da approvare)
+  "reservations.pending.goToDay": "Vai al giorno", // (da approvare)
+  "reservations.pending.source.online": "Online", // (da approvare)
+  "reservations.pending.source.staff": "Staff", // (da approvare)
+  "reservations.pending.source.claude": "Claude", // (da approvare)
+  "reservations.pending.waiting.now": "in attesa da meno di un minuto", // (da approvare)
+  "reservations.pending.waiting.minutes.one": "in attesa da {count} minuto", // (da approvare)
+  "reservations.pending.waiting.minutes.other": "in attesa da {count} minuti", // (da approvare)
+  "reservations.pending.waiting.hours.one": "in attesa da {count} ora", // (da approvare)
+  "reservations.pending.waiting.hours.other": "in attesa da {count} ore", // (da approvare)
+  "reservations.pending.waiting.days.one": "in attesa da {count} giorno", // (da approvare)
+  "reservations.pending.waiting.days.other": "in attesa da {count} giorni", // (da approvare)
   "reservations.pendingBadge.one": "{count} richiesta da confermare",
   "reservations.pendingBadge.other": "{count} richieste da confermare",
   "reservations.new.button": "Nuova prenotazione",

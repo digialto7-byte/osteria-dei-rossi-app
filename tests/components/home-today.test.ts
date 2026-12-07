@@ -552,7 +552,7 @@ describe("Home: booking requests (QW3)", () => {
     async (who) => {
       await open(who);
       const row = link("Prenotazioni");
-      expect(row.getAttribute("href")).toBe("/prenotazioni");
+      expect(row.getAttribute("href")).toBe("/prenotazioni?filter=da-confermare");
       // The admin's primary action is the bookings (menu drawer, founder 2026-12-03): its badge sits next to the link, not inside it.
       const holder = who === "admin" ? row.parentElement! : row;
       expect(await within(holder).findByText("Prenotazioni da confermare · 2")).toBeTruthy();

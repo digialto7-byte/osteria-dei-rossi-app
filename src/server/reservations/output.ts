@@ -195,6 +195,9 @@ export const waiterReservationActionOutput = z.strictObject({
   changed: z.boolean(),
 });
 
+// GET /api/reservations/pending: every request still to answer, from now on, with when it arrived. Owner and admin only, so the row is the owner's shape (with emailStatus).
+export const pendingRequestRow = z.strictObject({ ...reservationRow.shape, createdAt: z.string() });
+export const pendingRequestsOutput = z.strictObject({ reservations: z.array(pendingRequestRow) });
 export const pendingCountOutput = z.strictObject({ pending: z.number().int() });
 
 // The booked covers per service for the chef too (P2-2 plan §3.5, D-P9): counts only. Exactly these keys: a name, a phone, an e-mail or any other
@@ -221,4 +224,6 @@ export type WaiterReservationDetail = z.infer<typeof waiterReservationDetailOutp
 export type Suggestion = z.infer<typeof suggestionOutput>;
 export type SuggestionOption = z.infer<typeof suggestionOption>;
 export type ReservationsCovers = z.infer<typeof reservationsCoversOutput>;
+export type PendingRequestRow = z.infer<typeof pendingRequestRow>;
+export type PendingRequests = z.infer<typeof pendingRequestsOutput>;
 export type PendingCount = z.infer<typeof pendingCountOutput>;

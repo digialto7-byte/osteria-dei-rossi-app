@@ -117,3 +117,19 @@ export function dateFromQuery(value: string | null): string | null {
 /** "ven 20/11/2026": the short weekday and the date, as a calendar date (no zone moves it). */
 export const dayHeading = (date: string, locale: Locale = DEFAULT_LOCALE): string =>
   `${formatWeekday(date, locale)} ${formatCalendarDate(date, locale)}`;
+
+/** "in attesa da 3 ore": how long a request has waited, in the largest whole unit (minutes, hours, days). `now` is passed in so the word is a pure function of its inputs. */
+export function waitingWord(createdAt: string, now: Date, locale: Locale = DEFAULT_LOCALE): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(createdAt).getTime()) / 60000));
+  if (minutes < 1) return t("reservations.pending.waiting.now", {}, locale);
+  if (minutes < 60) return tn("reservations.pending.waiting.minutes", minutes, locale);
+  if (minutes < 60 * 24)
+    return tn("reservations.pending.waiting.hours", Math.floor(minutes / 60), locale);
+  return tn("reservations.pending.waiting.days", Math.floor(minutes / (60 * 24)), locale);
+}
+
+/** "Online", "Staff", "Claude"; a source this screen does not know is left out. */
+export function sourceWord(source: string, locale: Locale = DEFAULT_LOCALE): string | null {
+  const key = `reservations.pending.source.${source}`;
+  return isMessageKey(key) ? t(key, {}, locale) : null;
+}
