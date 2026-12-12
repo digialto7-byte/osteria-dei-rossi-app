@@ -194,6 +194,11 @@ insert into p27_objs values ('app_fn', 'fixed_cost_centres'), ('column', 'cost_c
 -- Approval location (20261209100200_approval_location_stock_only.sql), left out on purpose: the app helper that says whether an
 -- invoice has a live stock line (approve_invoice, approval_blockers and invoice_approval_preview ask the location only then).
 insert into p27_objs values ('app_fn', 'invoice_has_live_stock');
+-- Utility bills, credit notes and the competence month (20261212100000), left out on purpose: the competence-month procedure, the two invoice columns
+-- and the competence month check.
+insert into p27_objs values
+  ('public_fn', 'set_invoice_competence_month'), ('column', 'invoice.utility_bill'), ('column', 'invoice.competence_month'),
+  ('constraint', 'invoice.invoice_competence_month_ck');
 -- SP5 PR 1 (20261209100300_entitlements_catalogue.sql, 20261209100400_entitlements_functions.sql), left out on purpose: the three append-only entitlement tables
 -- and the observation log (app_table), the tenant insert trigger, the resolution and check helpers, and the two public RPCs (connector_enabled keeps its line above).
 insert into p27_objs values

@@ -45,7 +45,9 @@ select columns_are('public', 'invoice', array[
   'supplier_id', 'supplier_suggestion_id', 'header_corrected_fields', 'duplicate_override_by',
   'duplicate_override_at', 'duplicate_override_of',
   -- P2-7 S1 (20261204100000, changed on purpose): the XML e-invoice metadata
-  'document_type', 'xml_format', 'xml_sha256', 'xml_body_index', 'xml_body_count', 'xml_notes'
+  'document_type', 'xml_format', 'xml_sha256', 'xml_body_index', 'xml_body_count', 'xml_notes',
+  -- 20261212100000 (changed on purpose): the utility-bill flag and the competence month
+  'utility_bill', 'competence_month'
 ], 'invoice has the M2, founder-answers, M3, M4, M5 and P2-7 columns');
 select col_default_is('public', 'invoice', 'attempts', '0', 'attempts starts at 0');
 select col_not_null('public', 'invoice', 'gate_flags', 'gate_flags is not null');
