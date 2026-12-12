@@ -101,6 +101,11 @@ const PROCEDURE_ERRORS: Record<string, [status: number, code: ErrorCode, message
     "Una riga con reso non ha l'aliquota IVA.",
   ],
   payable_negative: [422, "payable_negative", "I resi superano il totale della fattura."],
+  credit_note_unsupported: [
+    409,
+    "credit_note_unsupported",
+    "È una nota di credito: non si registra come acquisto. Rifiutala.",
+  ],
   no_location: [422, "no_location", "Crea prima un'ubicazione in Anagrafiche."],
   location_required: [422, "location_required", "Scegli l'ubicazione del carico."],
   location_not_found: [422, "location_not_found", "Ubicazione non valida."],

@@ -43,6 +43,10 @@ export function validExtraction(): ExtractionData {
     net_total: 30,
     vat_total: 3,
     gross_total: 33,
+    is_credit_note: false,
+    is_utility_bill: false,
+    period_start: "",
+    period_end: "",
     lines: [
       {
         description: "Prodotto di prova A",

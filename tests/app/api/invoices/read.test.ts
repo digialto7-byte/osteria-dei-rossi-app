@@ -64,6 +64,7 @@ const ITEM = {
   attempts: 1,
   extractedAt: "2026-10-22T08:01:00.5+00:00",
   createdAt: "2026-10-22T08:00:00.123456+00:00",
+  competenceMonth: null,
 };
 /** Columns that must never leave the server, even if a query selected them by mistake. */
 const PRIVATE_COLUMNS = ["extraction_json", "claim_token", "field_confidence", "file_path"];
@@ -236,12 +237,25 @@ describe("GET /api/invoices/:id", () => {
     const response = await item.GET(new Request(`${BASE}/${ID}`), routeContext({ id: ID }));
     expect(response.status).toBe(200);
     const text = await response.text();
-    expect(JSON.parse(text)).toEqual({ invoice: ITEM });
+    // The detail adds whether a live non-stock line exists (the «Mese di competenza» field is shown then).
+    expect(JSON.parse(text)).toEqual({ invoice: { ...ITEM, hasNonStockLines: false } });
     expect(text).not.toMatch(/file_?path|secret\.pdf/i);
     expect(client.query.eq).toHaveBeenCalledWith("id", ID);
     const columns = client.query.select.mock.calls[0]![0] as string;
     for (const column of PRIVATE_COLUMNS) expect(columns).not.toContain(column);
     expect(text).not.toMatch(/extraction_?json|claim_?token/i);
+  });
+
+  it("says whether a live non-stock line exists (live: not split, not superseded)", async () => {
+    client = fakeSupabase({
+      claims: claimsFor("owner"),
+      results: { invoice: [ok(ROW)], invoice_line: [ok([{ id: "l1" }])] },
+    });
+    const response = await item.GET(new Request(`${BASE}/${ID}`), routeContext({ id: ID }));
+    expect((await response.json()).invoice.hasNonStockLines).toBe(true);
+    expect(client.query.eq).toHaveBeenCalledWith("is_stock", false);
+    expect(client.query.is).toHaveBeenCalledWith("split_at", null);
+    expect(client.query.is).toHaveBeenCalledWith("superseded_at", null);
   });
 
   it("answers 404 for a missing or other-tenant id (RLS returns no row)", async () => {

@@ -61,7 +61,10 @@ describe("i18n catalogues", () => {
     );
     // The gate flag list was extended by a later migration; the newest definition wins.
     const flagSql = readFileSync(
-      join(process.cwd(), "supabase/migrations/20261022120300_gate_flag_supplier_is_buyer.sql"),
+      join(
+        process.cwd(),
+        "supabase/migrations/20261212100000_extraction_credit_note_and_error_detail.sql",
+      ),
       "utf8",
     );
     const listAfter = (constraint: string, source = sql) =>
@@ -74,7 +77,7 @@ describe("i18n catalogues", () => {
     const codes = listAfter("invoice_extraction_error_ck");
     const flags = listAfter("add constraint invoice_gate_flags_ck", flagSql);
     expect(codes).toHaveLength(12);
-    expect(flags).toEqual(["total_mismatch", "low_confidence", "supplier_is_buyer"]);
+    expect(flags).toEqual(["total_mismatch", "low_confidence", "supplier_is_buyer", "credit_note"]);
     for (const code of codes) expect(isMessageKey(`extractionError.${code}`), code).toBe(true);
     for (const flag of flags) expect(isMessageKey(`gateFlag.${flag}`), flag).toBe(true);
     expect(t("gateFlag.total_mismatch")).toBe("Il totale non corrisponde");

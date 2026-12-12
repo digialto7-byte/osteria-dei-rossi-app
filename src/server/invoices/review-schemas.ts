@@ -105,3 +105,15 @@ export function checkLinePatchRules(
     throw procedureError("credit_qty_exceeds_qty");
   }
 }
+
+/** «Mese di competenza»: the first day of a month (YYYY-MM-01), or null to fall back to the invoice date. */
+export const competenceMonthBody = z.strictObject({
+  competenceMonth: z
+    .string()
+    .regex(
+      /^\d{4}-(0[1-9]|1[0-2])-01$/,
+      "competenceMonth: il primo giorno di un mese (AAAA-MM-01).",
+    )
+    .nullable(),
+});
+export type CompetenceMonthBody = z.infer<typeof competenceMonthBody>;

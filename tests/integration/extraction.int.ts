@@ -193,22 +193,26 @@ describe.skipIf(!env)("invoice extraction on the real stack", () => {
   });
 
   describe("AT3: an invalid response is rejected and nothing is stored", () => {
-    it.each(["extra-key", "negative-qty", "long-description", "not-json"])(
-      "%s -> extraction_failed / schema_invalid, no lines",
-      async (name) => {
-        const reply: FakeReply =
-          name === "not-json" ? { fixture: name } : fixtureWith(name, { invoice_number: number() });
-        const { id, fake } = await uploadAndRun([reply]);
-        expect(fake.fetchImpl).toHaveBeenCalledTimes(1);
-        expect(await row(id)).toMatchObject({
-          status: "extraction_failed",
-          extraction_error: "schema_invalid",
-          attempts: 1,
-          extraction_json: null,
-        });
-        expect(await lines(id)).toEqual([]);
-      },
-    );
+    // The stored error names the rule that failed (schema paths and codes only, never document content).
+    // A negative quantity still fails: negatives are accepted only on a document marked as a credit note.
+    it.each([
+      ["extra-key", "schema_invalid:root=unrecognized_keys"],
+      ["negative-qty", "schema_invalid:lines.0.qty=negative_not_credit_note"],
+      ["long-description", "schema_invalid:lines.0.description=too_big"],
+      ["not-json", "schema_invalid:json"],
+    ])("%s -> extraction_failed / %s, no lines", async (name, error) => {
+      const reply: FakeReply =
+        name === "not-json" ? { fixture: name } : fixtureWith(name, { invoice_number: number() });
+      const { id, fake } = await uploadAndRun([reply]);
+      expect(fake.fetchImpl).toHaveBeenCalledTimes(1);
+      expect(await row(id)).toMatchObject({
+        status: "extraction_failed",
+        extraction_error: error,
+        attempts: 1,
+        extraction_json: null,
+      });
+      expect(await lines(id)).toEqual([]);
+    });
   });
 
   describe("AT4: text inside the document stays data", () => {

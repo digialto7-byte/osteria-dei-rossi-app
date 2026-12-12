@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import { readExtractionEnv, type ExtractionEnv } from "@/lib/env";
 import { reportError } from "@/lib/observability/report";
 import type { ExtractionClient } from "@/server/extraction/client";
-import type { CheckedExtraction } from "@/server/extraction/checks";
+import { suggestedCompetenceMonth, type CheckedExtraction } from "@/server/extraction/checks";
 import {
   EXTRACTION_BACKOFF_SECONDS,
   EXTRACTION_LEASE_SECONDS,
@@ -50,6 +50,8 @@ function buildResult(checked: CheckedExtraction) {
       net_total: data.net_total,
       vat_total: data.vat_total,
       gross_total: data.gross_total,
+      competence_month: suggestedCompetenceMonth(data),
+      utility_bill: data.is_utility_bill,
     },
     lines: data.lines.map(({ confidence, ...line }, index) => ({
       raw_description: line.description,
@@ -180,7 +182,11 @@ export async function runExtractionJob(deps: ExtractionJobDeps): Promise<Extract
         }),
       };
     }
-    return fail(outcome.code, outcome.retryable);
+    // schema_invalid carries which rule failed (paths and codes only), e.g. schema_invalid:lines.0.qty=invalid_type.
+    return fail(
+      outcome.detail ? `${outcome.code}:${outcome.detail}` : outcome.code,
+      outcome.retryable,
+    );
   }
 
   const stored = await admin.rpc("extraction_complete", {

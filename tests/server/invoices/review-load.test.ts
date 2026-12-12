@@ -306,3 +306,42 @@ describe("loadInvoiceReview approval data", () => {
 function previewData() {
   return previewRpc().invoice_approval_preview![0]!.data as Record<string, unknown>;
 }
+
+describe("loadInvoiceReview: «Utenze» for a utility bill (founder 2026-12-12)", () => {
+  const UTENZE = { id: "cc000000-0000-4000-8000-0000000000c1", name: "Utenze" };
+
+  it("suggests the active centre named exactly «Utenze» for a utility bill", async () => {
+    const client = reviewClient("owner", {
+      tables: {
+        invoice: [ok({ ...INVOICE_ROW, utility_bill: true })],
+        invoice_line: [ok([{ ...LINE_ROW, cost_centre_id: null }])],
+        cost_centre: [ok([UTENZE])],
+      },
+    });
+    const review = await loadInvoiceReview(client as unknown as SupabaseClient, INVOICE_ID);
+    expect(review.suggestedCostCentre).toEqual(UTENZE);
+    expect(client.query.eq).toHaveBeenCalledWith("name", "Utenze");
+    expect(client.query.eq).toHaveBeenCalledWith("is_active", true);
+  });
+
+  it("suggests nothing when the tenant has no such centre (never creates one)", async () => {
+    const client = reviewClient("owner", {
+      tables: {
+        invoice: [ok({ ...INVOICE_ROW, utility_bill: true })],
+        invoice_line: [ok([{ ...LINE_ROW, cost_centre_id: null }])],
+        cost_centre: [ok([])],
+      },
+    });
+    const review = await loadInvoiceReview(client as unknown as SupabaseClient, INVOICE_ID);
+    expect(review.suggestedCostCentre).toBeNull();
+  });
+
+  it("does not look one up for other invoices", async () => {
+    const client = reviewClient("owner", {
+      tables: { invoice_line: [ok([{ ...LINE_ROW, cost_centre_id: null }])] },
+    });
+    const review = await loadInvoiceReview(client as unknown as SupabaseClient, INVOICE_ID);
+    expect(review.suggestedCostCentre).toBeNull();
+    expect(client.from.mock.calls.map(([table]) => table)).not.toContain("cost_centre");
+  });
+});

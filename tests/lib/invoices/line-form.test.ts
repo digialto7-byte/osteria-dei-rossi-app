@@ -165,3 +165,26 @@ describe("buildLinePatch", () => {
     });
   });
 });
+
+describe("initialLineForm with a suggested centre («Utenze», utility bills)", () => {
+  it("preselects it for a line without a centre and keeps a line's own centre", async () => {
+    const { makeLine } = await import("../../helpers/review-line");
+    expect(initialLineForm(makeLine(), "c-utenze").costCentreId).toBe("c-utenze");
+    const own = makeLine({ isStock: false, costCentre: { id: "c-own", name: "Sala" } });
+    expect(initialLineForm(own, "c-utenze").costCentreId).toBe("c-own");
+    expect(initialLineForm(makeLine()).costCentreId).toBe("");
+  });
+
+  it("sends the suggestion only when the line is booked as non-stock", async () => {
+    const { makeLine } = await import("../../helpers/review-line");
+    const line = makeLine();
+    const form = initialLineForm(line, "c-utenze");
+    const stock = buildLinePatch(line, form);
+    expect(stock.ok && stock.patch).not.toHaveProperty("costCentreId");
+    const nonStock = buildLinePatch(line, { ...form, isStock: false });
+    expect(nonStock).toMatchObject({
+      ok: true,
+      patch: { isStock: false, costCentreId: "c-utenze" },
+    });
+  });
+});
