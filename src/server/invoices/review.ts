@@ -40,8 +40,8 @@ export interface ReviewInvoiceRow
   supplier_id: string | null;
   supplier_suggestion_id: string | null;
   header_corrected_fields: string[];
-  /** extraction_json.is_utility_bill (the model read a utility or service bill); absent for XML and older rows. */
-  is_utility_bill?: boolean | null;
+  /** The model read a utility or service bill (false for XML and older rows). */
+  utility_bill?: boolean | null;
   payment_terms: string | null;
   /** Header confidence per field (server side only: used for the highlights, never returned). */
   field_confidence: Record<string, unknown> | null;
@@ -567,7 +567,7 @@ export function buildReview(source: ReviewSource): InvoiceReview {
   };
 }
 
-const INVOICE_REVIEW_COLUMNS = `${INVOICE_COLUMNS}, supplier_id, supplier_suggestion_id, header_corrected_fields, payment_terms, field_confidence, document_type, xml_format, xml_body_index, xml_body_count, xml_notes, is_utility_bill:extraction_json->is_utility_bill`;
+const INVOICE_REVIEW_COLUMNS = `${INVOICE_COLUMNS}, supplier_id, supplier_suggestion_id, header_corrected_fields, payment_terms, field_confidence, document_type, xml_format, xml_body_index, xml_body_count, xml_notes, utility_bill`;
 // Explicit list: nothing from the extraction baseline (`extracted`) leaves the database.
 const LINE_COLUMNS =
   "id, position, sub_position, parent_line_id, split_at, superseded_at, raw_description, supplier_code, qty, unit_raw, unit, unit_price, line_amount, vat_rate, lot_code, expiry, is_stock, cost_centre_id, credit_qty, ingredient_id, supplier_item_id, mapping_source, suggested_ingredient_id, field_confidence, checks, corrected_fields, reviewed_at, vat_nature, xml_details";
@@ -710,11 +710,6 @@ async function loadPosting(
   return { payable, locationName: location?.name ?? null, lots };
 }
 
-/**
- * Reads one invoice with its lines and everything the review screen shows, through the user's
- * session (RLS: owner and admin of the tenant only). Sequential on purpose: a handful of indexed
- * queries, and each result is needed to decide which ids to look up next.
- */
 /** The cost centre suggested for a utility bill's lines, by exact name. */
 export const UTILITY_CENTRE_NAME = "Utenze";
 
@@ -733,6 +728,11 @@ async function findCentreNamed(
   return rows?.[0] ?? null;
 }
 
+/**
+ * Reads one invoice with its lines and everything the review screen shows, through the user's
+ * session (RLS: owner and admin of the tenant only). Sequential on purpose: a handful of indexed
+ * queries, and each result is needed to decide which ids to look up next.
+ */
 export async function loadInvoiceReview(
   supabase: SupabaseClient,
   invoiceId: string,
@@ -788,7 +788,7 @@ export async function loadInvoiceReview(
 
   // Founder 2026-12-12: suggest «Utenze» for a utility bill's lines, only if the tenant has a centre with that exact name (never created).
   const suggestedCostCentre =
-    invoice.is_utility_bill === true ? await findCentreNamed(supabase, UTILITY_CENTRE_NAME) : null;
+    invoice.utility_bill === true ? await findCentreNamed(supabase, UTILITY_CENTRE_NAME) : null;
 
   const preview = PREVIEW_STATUSES.includes(invoice.status)
     ? await loadPreview(supabase, invoiceId)

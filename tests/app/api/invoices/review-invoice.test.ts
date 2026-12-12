@@ -24,6 +24,7 @@ const supplierRoute = await import("@/app/api/invoices/[id]/supplier/route");
 const invoiceRoute = await import("@/app/api/invoices/[id]/route");
 const notDuplicate = await import("@/app/api/invoices/[id]/not-duplicate/route");
 const retryRoute = await import("@/app/api/invoices/[id]/retry/route");
+const competenceRoute = await import("@/app/api/invoices/[id]/competence-month/route");
 
 const BASE = `http://localhost:3000/api/invoices/${INVOICE_ID}`;
 const context = routeContext({ id: INVOICE_ID });
@@ -59,6 +60,9 @@ const clear = (body: unknown = { partnerId: PARTNER_ID }, init?: RequestInit) =>
   call(notDuplicate.POST as Handler, "POST", "/not-duplicate", body, init);
 const retry = (body: unknown = {}, init?: RequestInit) =>
   call(retryRoute.POST as Handler, "POST", "/retry", body, init);
+
+const setMonth = (body: unknown, init?: RequestInit) =>
+  call(competenceRoute.PUT as Handler, "PUT", "/competence-month", body, init);
 
 function as(
   role: string,
@@ -305,7 +309,55 @@ describe("POST /api/invoices/:id/retry", () => {
   });
 });
 
+describe("PUT /api/invoices/:id/competence-month", () => {
+  it("sets the month through the audited procedure and answers with the invoice", async () => {
+    as("owner", {}, { invoice: [ok({ ...INVOICE_ROW, competence_month: "2026-11-01" })] });
+    const response = await setMonth({ competenceMonth: "2026-11-01" });
+    expect(response.status).toBe(200);
+    expect(client.rpc).toHaveBeenCalledWith("set_invoice_competence_month", {
+      p_invoice: INVOICE_ID,
+      p_month: "2026-11-01",
+    });
+    const { invoice } = await response.json();
+    expect(invoice).toMatchObject({ id: INVOICE_ID, competenceMonth: "2026-11-01" });
+  });
+
+  it("clears it with null", async () => {
+    const response = await setMonth({ competenceMonth: null });
+    expect(response.status).toBe(200);
+    expect(client.rpc).toHaveBeenCalledWith("set_invoice_competence_month", {
+      p_invoice: INVOICE_ID,
+      p_month: null,
+    });
+  });
+
+  it.each([
+    [{ competenceMonth: "2026-11-15" }],
+    [{ competenceMonth: "2026-13-01" }],
+    [{ competenceMonth: "novembre" }],
+    [{}],
+    [{ competenceMonth: "2026-11-01", extra: true }],
+  ])("answers 400 for %j without calling the database", async (body) => {
+    const response = await setMonth(body);
+    expect(response.status).toBe(400);
+    expect(procedureCalls(client)).toHaveLength(0);
+  });
+
+  it("answers 409 for an invoice that is neither in review nor approved", async () => {
+    as("owner", { set_invoice_competence_month: dbError("P0001", "invoice_not_in_review") });
+    const response = await setMonth({ competenceMonth: "2026-11-01" });
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe("invoice_not_in_review");
+  });
+
+  it("answers 404 for another tenant's invoice", async () => {
+    as("owner", { set_invoice_competence_month: dbError("P0002", "not_found") });
+    expect((await setMonth({ competenceMonth: "2026-11-01" })).status).toBe(404);
+  });
+});
+
 describe.each([
+  ["competence-month", () => setMonth({ competenceMonth: "2026-11-01" })],
   ["supplier", () => setSupplier({ supplierId: SUPPLIER_ID })],
   ["not-duplicate", () => clear()],
   ["retry", () => retry()],

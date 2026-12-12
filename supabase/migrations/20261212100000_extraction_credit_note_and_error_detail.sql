@@ -14,7 +14,9 @@
 --                             printed billing period of a utility bill ends in; null when none is printed). Owner and admin change it
 --                             with public.set_invoice_competence_month while the invoice is in review or approved; every change is an
 --                             audit_event (invoice.competence_month_set, before and after). No column grant: the procedure writes it.
---   public.extraction_complete  the 20261022130300 body with competence_month stored from the header.
+--   invoice.utility_bill      the model read a utility or service bill (stored by extraction_complete; read by the review screen to
+--                             preselect a centre named exactly «Utenze», never created).
+--   public.extraction_complete  the 20261022130300 body with competence_month and utility_bill stored from the header.
 --   app.fixed_cost_centres    the 20261209102000 body with the month test on coalesce(competence_month, invoice_date); every other rule
 --                             (approved only, live lines, residual pro rata, counts_as_fixed) is unchanged.
 --
@@ -145,6 +147,8 @@ $$;
 -- Competence month.
 
 alter table public.invoice
+  -- The model read a utility or service bill: the review screen preselects the «Utenze» centre (if one exists) for its lines.
+  add column utility_bill boolean not null default false,
   add column competence_month date,
   add constraint invoice_competence_month_ck
     check (competence_month = date_trunc('month', competence_month)::date);
@@ -278,6 +282,7 @@ begin
          gross_total = (h ->> 'gross_total')::numeric,
          -- 20261212100000: the suggested competence month (null when none was read).
          competence_month = nullif(h ->> 'competence_month', '')::date,
+         utility_bill = coalesce((h ->> 'utility_bill')::boolean, false),
          totals_diff = (p_result ->> 'totals_diff')::numeric,
          gate_flags = coalesce(
            array(select jsonb_array_elements_text(p_result -> 'gate_flags')), '{}'::text[]),

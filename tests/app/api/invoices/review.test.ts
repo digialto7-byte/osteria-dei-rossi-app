@@ -45,6 +45,7 @@ describe("GET /api/invoices/:id/review", () => {
         "lines",
         "posting",
         "replaceWithXml",
+        "suggestedCostCentre",
         "summary",
         "supplier",
         "supplierSuggestion",

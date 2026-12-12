@@ -51,6 +51,7 @@ function buildResult(checked: CheckedExtraction) {
       vat_total: data.vat_total,
       gross_total: data.gross_total,
       competence_month: suggestedCompetenceMonth(data),
+      utility_bill: data.is_utility_bill,
     },
     lines: data.lines.map(({ confidence, ...line }, index) => ({
       raw_description: line.description,
