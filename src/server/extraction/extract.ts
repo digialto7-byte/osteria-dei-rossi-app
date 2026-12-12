@@ -73,6 +73,7 @@ export async function extractInvoice(
   if (!classified.ok) {
     log({
       outcome: classified.code,
+      ...(classified.detail ? { detail: classified.detail } : {}),
       stopReason: message.stop_reason,
       requestId,
       inputTokens: message.usage?.input_tokens ?? null,

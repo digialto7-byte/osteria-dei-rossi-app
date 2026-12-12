@@ -180,7 +180,11 @@ export async function runExtractionJob(deps: ExtractionJobDeps): Promise<Extract
         }),
       };
     }
-    return fail(outcome.code, outcome.retryable);
+    // schema_invalid carries which rule failed (paths and codes only), e.g. schema_invalid:lines.0.qty=invalid_type.
+    return fail(
+      outcome.detail ? `${outcome.code}:${outcome.detail}` : outcome.code,
+      outcome.retryable,
+    );
   }
 
   const stored = await admin.rpc("extraction_complete", {

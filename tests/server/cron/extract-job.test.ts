@@ -243,8 +243,9 @@ describe("runExtractionJob", () => {
   it("fails a schema violation without retry and writes no lines (AT3)", async () => {
     const { run, rpcArgs } = setup({ replies: [{ fixture: "extra-key" }] });
     await run();
+    // Which rule failed (path and code only, no document content), so the failure is diagnosable.
     expect(rpcArgs("extraction_fail")[0]).toMatchObject({
-      p_code: "schema_invalid",
+      p_code: "schema_invalid:root=unrecognized_keys",
       p_retryable: false,
     });
     expect(rpcArgs("extraction_complete")).toEqual([]);

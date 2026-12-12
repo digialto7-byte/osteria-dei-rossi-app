@@ -9,7 +9,7 @@ import {
 import type { ExtractedLine, InvoiceExtraction } from "@/server/extraction/schema";
 import { CONTROL_OR_BIDI } from "@/server/invoices/file-check";
 
-export type GateFlag = "total_mismatch" | "low_confidence" | "supplier_is_buyer";
+export type GateFlag = "total_mismatch" | "low_confidence" | "supplier_is_buyer" | "credit_note";
 export type LineCheck = "amount_mismatch" | "vat_rate_unexpected";
 
 export interface CheckedExtraction {
@@ -86,6 +86,15 @@ function checkLine(line: ExtractedLine): { line: ExtractedLine; checks: LineChec
   return { line: { ...line, confidence }, checks };
 }
 
+const abs = (value: number) => Math.abs(value) || 0;
+const absOrNull = (value: number | null) => (value === null ? null : abs(value));
+/** Rounds to the 4 decimals of the numeric(12,4) columns. */
+const round4 = (value: number) => Math.round(value * 1e4) / 1e4 || 0;
+
+/**
+ * Strings cleaned; amounts as magnitudes (the schema lets a negative through only on a credit
+ * note, whose sign is carried by the credit_note flag); quantity and unit price at 4 decimals.
+ */
 function normaliseLine(line: ExtractedLine): ExtractedLine {
   const confidence = { ...line.confidence };
   let description = clean(line.description);
@@ -96,6 +105,9 @@ function normaliseLine(line: ExtractedLine): ExtractedLine {
   return {
     ...line,
     description,
+    qty: round4(abs(line.qty)),
+    unit_price: line.unit_price === null ? null : round4(abs(line.unit_price)),
+    line_amount: abs(line.line_amount),
     supplier_code: cleanOrNull(line.supplier_code),
     unit: cleanOrNull(line.unit),
     lot_code: cleanOrNull(line.lot_code),
@@ -128,6 +140,9 @@ export function runChecks(input: InvoiceExtraction, options: CheckOptions = {}):
   const checked = input.lines.map((line) => checkLine(normaliseLine(line)));
   const data: InvoiceExtraction = {
     ...input,
+    net_total: absOrNull(input.net_total),
+    vat_total: absOrNull(input.vat_total),
+    gross_total: absOrNull(input.gross_total),
     supplier_name: cleanOrNull(input.supplier_name),
     supplier_vat: supplierVat,
     invoice_number: cleanOrNull(input.invoice_number),
@@ -149,6 +164,9 @@ export function runChecks(input: InvoiceExtraction, options: CheckOptions = {}):
     gateFlags.push("low_confidence");
   }
   if (supplierIsBuyer) gateFlags.push("supplier_is_buyer");
+  // A credit note is read so the owner can see it, but approve_invoice refuses it (approval
+  // blocker credit_note): Costi records purchases only, as the e-invoice path refuses TD04.
+  if (input.is_credit_note === true) gateFlags.push("credit_note");
   return {
     data,
     lineChecks: checked.map((entry) => entry.checks),

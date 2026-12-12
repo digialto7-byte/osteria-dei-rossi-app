@@ -5,8 +5,16 @@ import { MAX_DESCRIPTION_CHARS, MAX_EXTRACTED_LINES } from "@/server/extraction/
 // What the model must return. Absent values are null, never omitted. No enums (their casing
 // drifts). Zod enforces every limit after the call; the wire form drops the ones the API rejects.
 
-const amount = (max: number) => z.number().min(0).max(max).refine(decimals4, "at most 4 decimals");
+// Signed: a credit note may print its amounts with a minus sign. Negative values are allowed only on
+// a document the model marks as a credit note (the root check below); runChecks stores magnitudes.
+const signed = (max: number) =>
+  z.number().min(-max).max(max).refine(decimals4, "at most 4 decimals");
+// Quantity and unit price may carry more decimals (a utility bill prints EUR/kWh with 6); runChecks
+// rounds them to the 4 decimals of the numeric(12,4) columns.
+const signedFine = (max: number) => z.number().min(-max).max(max);
 const text = (max: number) => z.string().min(1).max(max);
+// A nullable text may also come back empty; runChecks turns "" into null (cleanOrNull).
+const optText = (max: number) => z.string().max(max).nullable();
 const confidence = z.number().min(0).max(1);
 
 const lineConfidence = z.strictObject({
@@ -35,30 +43,58 @@ const headerConfidence = z.strictObject({
 
 const line = z.strictObject({
   description: text(MAX_DESCRIPTION_CHARS),
-  supplier_code: text(64).nullable(),
-  qty: amount(1e6),
-  unit: text(20).nullable(),
-  unit_price: amount(1e6).nullable(),
-  line_amount: amount(1e6),
+  supplier_code: optText(64),
+  // 1 when the document prints no quantity (a utility bill, a service), as the e-invoice mapper
+  // stores an absent Quantita (prompt). Not nullable: the API caps union-typed parameters at 16.
+  qty: signedFine(1e6),
+  unit: optText(20),
+  unit_price: signedFine(1e6).nullable(),
+  line_amount: signed(1e6),
   vat_rate: z.number().min(0).max(100).refine(decimals4).nullable(),
-  lot_code: text(64).nullable(),
+  lot_code: optText(64),
   expiry: z.iso.date().nullable(),
   confidence: lineConfidence,
 });
 
-export const InvoiceExtraction = z.strictObject({
-  supplier_name: text(200).nullable(),
-  supplier_vat: text(64).nullable(),
-  invoice_number: text(64).nullable(),
-  invoice_date: z.iso.date().nullable(),
-  due_date: z.iso.date().nullable(),
-  payment_terms: text(200).nullable(),
-  net_total: amount(1e7).nullable(),
-  vat_total: amount(1e7).nullable(),
-  gross_total: amount(1e7).nullable(),
-  lines: z.array(line).max(MAX_EXTRACTED_LINES),
-  confidence: headerConfidence,
-});
+/** The issue message of a negative amount on a document not marked as a credit note. */
+export const NEGATIVE_NOT_CREDIT_NOTE = "negative_not_credit_note";
+
+export const InvoiceExtraction = z
+  .strictObject({
+    supplier_name: optText(200),
+    supplier_vat: optText(64),
+    invoice_number: optText(64),
+    invoice_date: z.iso.date().nullable(),
+    due_date: z.iso.date().nullable(),
+    payment_terms: optText(200),
+    net_total: signed(1e7).nullable(),
+    vat_total: signed(1e7).nullable(),
+    gross_total: signed(1e7).nullable(),
+    // True for a nota di credito (TD04). Required on the wire (not nullable: the union cap); a reply
+    // without it reads as false, which allows no negative amount.
+    is_credit_note: z.boolean().default(false),
+    lines: z.array(line).max(MAX_EXTRACTED_LINES),
+    confidence: headerConfidence,
+  })
+  .superRefine(
+    // Runs once the shape is valid; classifyResponse re-checks a too-long reply on its first lines.
+    (data, ctx) => {
+      if (data.is_credit_note === true) return;
+      const negative = (value: unknown) => typeof value === "number" && value < 0;
+      const issue = (path: (string | number)[]) =>
+        ctx.addIssue({ code: "custom", message: NEGATIVE_NOT_CREDIT_NOTE, path });
+      for (const key of ["net_total", "vat_total", "gross_total"] as const) {
+        if (negative(data[key])) issue([key]);
+      }
+      if (!Array.isArray(data.lines)) return;
+      data.lines.forEach((entry, index) => {
+        if (entry === null || typeof entry !== "object") return;
+        for (const key of ["qty", "unit_price", "line_amount"] as const) {
+          if (negative(entry[key])) issue(["lines", index, key]);
+        }
+      });
+    },
+  );
 
 export type InvoiceExtraction = z.infer<typeof InvoiceExtraction>;
 export type ExtractedLine = InvoiceExtraction["lines"][number];

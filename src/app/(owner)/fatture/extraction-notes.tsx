@@ -1,5 +1,6 @@
 import { warningNoteClass } from "@/components/ui";
 import { isMessageKey, t, type MessageKey } from "@/lib/i18n";
+import { splitExtractionError } from "@/lib/invoices/extraction-error";
 import { formatEuro } from "@/lib/money/format";
 import type { InvoiceItem } from "@/server/invoices/invoices";
 
@@ -16,6 +17,12 @@ function label(prefix: "gateFlag" | "extractionError", code: string): string {
   return isMessageKey(key) ? t(key as MessageKey) : code;
 }
 
+/** `schema_invalid:<detail>` reads as the schema_invalid text followed by the rule that failed. */
+function errorLabel(value: string): string {
+  const { code, detail } = splitExtractionError(value);
+  return detail ? `${label("extractionError", code)} (${detail})` : label("extractionError", code);
+}
+
 /**
  * What the reading found out about an invoice: why it failed or waits, which checks flagged it,
  * and the duplicate notices. Display only: every value comes from the API.
@@ -23,7 +30,7 @@ function label(prefix: "gateFlag" | "extractionError", code: string): string {
 export function ExtractionNotes({ invoice }: { invoice: Notes }) {
   const notes: { id: string; text: string }[] = [];
   if (invoice.extractionError && WAITING_OR_FAILED.includes(invoice.status)) {
-    notes.push({ id: "error", text: label("extractionError", invoice.extractionError) });
+    notes.push({ id: "error", text: errorLabel(invoice.extractionError) });
   }
   for (const flag of invoice.gateFlags) {
     let text = label("gateFlag", flag);

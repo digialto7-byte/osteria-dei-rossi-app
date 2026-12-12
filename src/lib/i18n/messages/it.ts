@@ -286,6 +286,8 @@ export const it = {
   "gateFlag.total_mismatch": "Il totale non corrisponde",
   "gateFlag.low_confidence": "Da verificare: lettura incerta",
   "gateFlag.supplier_is_buyer": "Partita IVA del fornitore uguale alla vostra: da verificare",
+  "gateFlag.credit_note":
+    "Nota di credito: importi letti senza segno, non si approva come acquisto",
   "extractionError.provider_timeout": "Lettura non riuscita: il servizio ha risposto troppo tardi",
   "extractionError.provider_unavailable": "Lettura non riuscita: il servizio non risponde",
   "extractionError.provider_rate_limited": "Lettura rimandata: il servizio è occupato",
@@ -605,6 +607,8 @@ export const it = {
     "{count} righe senza unità o confezione valida.",
   "approval.blocker.credit_vat_rate_missing": "Una riga con reso non ha l'aliquota IVA.",
   "approval.blocker.payable_negative": "I resi superano il totale della fattura.",
+  "approval.blocker.credit_note_unsupported":
+    "È una nota di credito: non si registra come acquisto. Rifiutala.",
   "approval.blocker.no_location": "Crea prima un'ubicazione in Anagrafiche.",
   "approval.blocker.location_required": "Scegli l'ubicazione del carico.",
   "approval.blocker.location_not_found": "Ubicazione non valida.",

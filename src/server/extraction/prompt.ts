@@ -13,6 +13,16 @@ export const SYSTEM_PROMPT = [
   "The supplier is the seller of the goods, the cedente/prestatore, never the buyer. Its name and VAT " +
     "number go in supplier_name and supplier_vat. The buyer (the cessionario/committente, the business " +
     "receiving the invoice) is not the supplier; if only the buyer's VAT number is readable, supplier_vat is null.",
+  "A credit note (nota di credito, TD04) gets is_credit_note true and its amounts copied as printed, " +
+    "with or without a minus sign. Any other document gets is_credit_note false and never a negative amount.",
+  "A utility or service bill (electricity, gas, water, telephone) or any document without item lines: " +
+    "do not list consumption, meter readings or tariff detail. Give one line per VAT rate from its VAT summary " +
+    "(riepilogo IVA): the description of the service, qty 1, unit null, unit_price null, line_amount the " +
+    "taxable amount (imponibile) at that rate, vat_rate that rate. An amount outside VAT that is part of the " +
+    "document total (for example the canone TV or the stamp duty) is its own line with vat_rate 0.",
+  "gross_total is the total of this document only (totale fattura or totale bolletta), never an amount that " +
+    "adds previous balances, unpaid earlier bills or deposits; if only such an amount is printed, gross_total is null.",
+  "A line without a printed quantity gets qty 1 (as an e-invoice without Quantita).",
   "Dates are ISO (YYYY-MM-DD). Amounts are plain numbers with a dot as the decimal separator.",
   "For every field give a confidence between 0 and 1 (1 means certain it was read correctly). " +
     "A field that is absent from the document gets null with a confidence of 1: you are certain it is not there. " +

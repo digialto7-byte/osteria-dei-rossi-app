@@ -285,6 +285,7 @@ export const en: Record<MessageKey, string> = {
   "gateFlag.total_mismatch": "The total does not match",
   "gateFlag.low_confidence": "To check: uncertain reading",
   "gateFlag.supplier_is_buyer": "Supplier VAT number is the same as yours: to check",
+  "gateFlag.credit_note": "Credit note: amounts read without sign, not approved as a purchase",
   "extractionError.provider_timeout": "Reading failed: the service answered too late",
   "extractionError.provider_unavailable": "Reading failed: the service is not responding",
   "extractionError.provider_rate_limited": "Reading postponed: the service is busy",
@@ -598,6 +599,8 @@ export const en: Record<MessageKey, string> = {
   "approval.blocker.line_base_qty_unavailable.other": "{count} lines without a valid unit or pack.",
   "approval.blocker.credit_vat_rate_missing": "A line with a return has no VAT rate.",
   "approval.blocker.payable_negative": "The returns exceed the invoice total.",
+  "approval.blocker.credit_note_unsupported":
+    "This is a credit note: it is not recorded as a purchase. Reject it.",
   "approval.blocker.no_location": "Create a location in Master data first.",
   "approval.blocker.location_required": "Choose where the goods are stored.",
   "approval.blocker.location_not_found": "Invalid location.",

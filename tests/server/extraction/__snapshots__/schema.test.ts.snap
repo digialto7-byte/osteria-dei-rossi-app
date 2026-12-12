@@ -90,6 +90,9 @@ exports[`toWireSchema > matches the snapshot 1`] = `
         },
       ],
     },
+    "is_credit_note": {
+      "type": "boolean",
+    },
     "lines": {
       "items": {
         "additionalProperties": false,
@@ -286,6 +289,7 @@ exports[`toWireSchema > matches the snapshot 1`] = `
     "net_total",
     "vat_total",
     "gross_total",
+    "is_credit_note",
     "lines",
     "confidence",
   ],
