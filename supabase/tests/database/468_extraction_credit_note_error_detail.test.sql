@@ -65,11 +65,11 @@ insert into public.app_user (id, tenant_id, auth_id, role, display_name) values
 insert into public.cost_centre (id, tenant_id, name, created_by) values
   ('cc000000-0000-4000-8000-0000000000c1', '11111111-1111-4111-8111-111111111111', 'Utenze',
    'a1000000-0000-4000-8000-00000000000a');
--- An approved electricity bill dated 2026-12-09: one non-stock line of 100.00, net_total 100.00.
+-- An approved electricity bill dated 1998-12-09: one non-stock line of 100.00, net_total 100.00.
 insert into public.invoice (id, tenant_id, file_path, file_mime, file_size_bytes, status, invoice_date, net_total)
   values ('a2000000-0000-4000-8000-0000000000a2', '11111111-1111-4111-8111-111111111111',
    '11111111-1111-4111-8111-111111111111/2026/a2000000-0000-4000-8000-0000000000a2.pdf', 'application/pdf', 1000,
-   'approved', '2026-12-09', 100.00);
+   'approved', '1998-12-09', 100.00);
 insert into public.invoice_line (tenant_id, invoice_id, position, raw_description, qty, line_amount, is_stock, cost_centre_id,
     field_confidence, extracted)
   values ('11111111-1111-4111-8111-111111111111', 'a2000000-0000-4000-8000-0000000000a2', 1, 'Fornitura energia', 1, 100.00,
@@ -97,26 +97,26 @@ exception when others then
 end
 $$;
 
-select is(pg_temp.month_net('2026-12-01'), 100.00, 'without a competence month the bill counts in its invoice month');
-select throws_ok($$ update public.invoice set competence_month = '2026-11-15'
+select is(pg_temp.month_net('1998-12-01'), 100.00, 'without a competence month the bill counts in its invoice month');
+select throws_ok($$ update public.invoice set competence_month = '1998-11-15'
     where id = 'a2000000-0000-4000-8000-0000000000a2' $$, '23514', null,
   'a competence month must be the first day of a month');
 
 select pg_temp.act_as('a0000000-0000-4000-8000-00000000000a', 'owner');
-select is(pg_temp.set_month('a2000000-0000-4000-8000-0000000000a2', '2026-11-01'), 'ok',
+select is(pg_temp.set_month('a2000000-0000-4000-8000-0000000000a2', '1998-11-01'), 'ok',
   'the owner sets the competence month of an approved invoice');
-select is(pg_temp.month_net('2026-11-01'), 100.00, 'a bill dated 2026-12-09 with competence month 2026-11 counts in November');
-select is(pg_temp.month_net('2026-12-01'), 0::numeric, '... and not in December');
+select is(pg_temp.month_net('1998-11-01'), 100.00, 'a bill dated 1998-12-09 with competence month 1998-11 counts in November');
+select is(pg_temp.month_net('1998-12-01'), 0::numeric, '... and not in December');
 select is((select count(*) from public.audit_event where entity_id = 'a2000000-0000-4000-8000-0000000000a2'
              and action = 'invoice.competence_month_set'
-             and before = '{"competence_month": null}' and after = '{"competence_month": "2026-11-01"}'), 1::bigint,
+             and before = '{"competence_month": null}' and after = '{"competence_month": "1998-11-01"}'), 1::bigint,
   'the change is audited with before and after');
-select is(pg_temp.set_month('a2000000-0000-4000-8000-0000000000a2', '2026-11-01'), 'ok', 'setting the same month again is allowed');
+select is(pg_temp.set_month('a2000000-0000-4000-8000-0000000000a2', '1998-11-01'), 'ok', 'setting the same month again is allowed');
 select is((select count(*) from public.audit_event where entity_id = 'a2000000-0000-4000-8000-0000000000a2'), 1::bigint,
   '... and writes no second audit event');
-select is(pg_temp.set_month('a2000000-0000-4000-8000-0000000000a2', '2026-11-02'), 'P0001 invalid_request',
+select is(pg_temp.set_month('a2000000-0000-4000-8000-0000000000a2', '1998-11-02'), 'P0001 invalid_request',
   'a day other than the first is refused');
-select is(pg_temp.set_month('a1000000-0000-4000-8000-0000000000a1', '2026-11-01'), 'ok',
+select is(pg_temp.set_month('a1000000-0000-4000-8000-0000000000a1', '1998-11-01'), 'ok',
   'an invoice in review can be set too');
 update public.invoice set status = 'rejected' where id = 'a1000000-0000-4000-8000-0000000000a1';
 select is(pg_temp.set_month('a1000000-0000-4000-8000-0000000000a1', null), 'P0001 invoice_not_in_review',
