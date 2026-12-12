@@ -57,6 +57,10 @@ export const it = {
   "common.networkError": "Connessione assente. Riprova quando sei online.",
   "common.genericError": "Qualcosa è andato storto. Riprova tra poco.",
   "common.save": "Salva",
+  "invoices.competenceMonth.label": "Mese di competenza", // (da approvare)
+  "invoices.competenceMonth.hint":
+    "Il mese in cui la fattura conta nei costi fissi. Vuoto: il mese della data fattura. Per le bollette si propone il mese di fine del periodo fatturato.", // (da approvare)
+  "invoices.competenceMonth.save": "Salva mese di competenza", // (da approvare)
   "common.add": "Aggiungi",
   "common.cancel": "Annulla",
   "common.loading": "Caricamento…",

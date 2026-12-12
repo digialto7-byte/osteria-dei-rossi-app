@@ -20,6 +20,9 @@ export const SYSTEM_PROMPT = [
     "(riepilogo IVA): the description of the service, qty 1, unit null, unit_price null, line_amount the " +
     "taxable amount (imponibile) at that rate, vat_rate that rate. An amount outside VAT that is part of the " +
     "document total (for example the canone TV or the stamp duty) is its own line with vat_rate 0.",
+  "is_utility_bill is true for a utility or service bill (electricity, gas, water, telephone), else false. " +
+    "period_start and period_end are the billing or consumption period printed on it (ISO dates); " +
+    "an empty string when no period is printed. Never derive a period from the invoice date.",
   "gross_total is the total of this document only (totale fattura or totale bolletta), never an amount that " +
     "adds previous balances, unpaid earlier bills or deposits; if only such an amount is printed, gross_total is null.",
   "A line without a printed quantity gets qty 1 (as an e-invoice without Quantita).",

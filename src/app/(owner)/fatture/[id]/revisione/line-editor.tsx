@@ -21,6 +21,8 @@ interface LineEditorProps {
   line: ReviewLine;
   ingredients: IngredientOption[];
   costCentres: CostCentreOption[];
+  /** A utility bill's «Utenze» centre, preselected for a line without one. */
+  suggestedCentreId?: string | null;
   /** A part of a split line: its quantity and amounts are fixed by the split. */
   child?: boolean;
   actions: LineActions;
@@ -45,8 +47,11 @@ export function LineEditor({
   onClose,
   onIngredientCreated,
   focusLotToken = 0,
+  suggestedCentreId,
 }: LineEditorProps) {
-  const [form, setForm] = useState<LineForm>(() => initialLineForm(line));
+  const [form, setForm] = useState<LineForm>(() =>
+    initialLineForm(line, suggestedCentreId ?? null),
+  );
   const [newCentre, setNewCentre] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

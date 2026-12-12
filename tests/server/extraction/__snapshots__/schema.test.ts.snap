@@ -93,6 +93,9 @@ exports[`toWireSchema > matches the snapshot 1`] = `
     "is_credit_note": {
       "type": "boolean",
     },
+    "is_utility_bill": {
+      "type": "boolean",
+    },
     "lines": {
       "items": {
         "additionalProperties": false,
@@ -248,6 +251,12 @@ exports[`toWireSchema > matches the snapshot 1`] = `
         },
       ],
     },
+    "period_end": {
+      "type": "string",
+    },
+    "period_start": {
+      "type": "string",
+    },
     "supplier_name": {
       "anyOf": [
         {
@@ -290,6 +299,9 @@ exports[`toWireSchema > matches the snapshot 1`] = `
     "vat_total",
     "gross_total",
     "is_credit_note",
+    "is_utility_bill",
+    "period_start",
+    "period_end",
     "lines",
     "confidence",
   ],

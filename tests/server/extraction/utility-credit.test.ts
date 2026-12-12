@@ -1,7 +1,7 @@
 // Utility bills and credit notes (live 2026-12-12: 5 of 38 PDFs ended schema_invalid). Synthetic
 // data only: invented suppliers and amounts.
 import { describe, expect, it } from "vitest";
-import { runChecks } from "@/server/extraction/checks";
+import { runChecks, suggestedCompetenceMonth } from "@/server/extraction/checks";
 import { classifyResponse, schemaDetail } from "@/server/extraction/outcome";
 import { SYSTEM_PROMPT } from "@/server/extraction/prompt";
 import { InvoiceExtraction, toWireSchema } from "@/server/extraction/schema";
@@ -110,6 +110,33 @@ describe("utility bill", () => {
   });
 });
 
+describe("rounding after the amount check", () => {
+  it("checks qty x a 6-decimal price before rounding it", () => {
+    const data = utilityBill();
+    data.lines[0] = serviceLine({
+      qty: 2000,
+      unit_price: 0.123456,
+      line_amount: 246.912,
+      vat_rate: 10,
+    });
+    const checked = runChecks(InvoiceExtraction.parse(data));
+    expect(checked.lineChecks[0]).toEqual([]);
+    expect(checked.data.lines[0]?.unit_price).toBe(0.1235);
+  });
+});
+
+describe("a too-long reply", () => {
+  it("still names a fault inside its first lines", () => {
+    const data = validExtraction();
+    const bad = { ...data.lines[0], line_amount: -1 };
+    const lines = [bad, ...Array.from({ length: 200 }, () => data.lines[0])];
+    expect(classifyResponse(reply({ ...data, lines }))).toMatchObject({
+      code: "schema_invalid",
+      detail: "lines.0.line_amount=negative_not_credit_note",
+    });
+  });
+});
+
 describe("credit note", () => {
   it("accepts negative amounts when is_credit_note is true", () => {
     expect(InvoiceExtraction.safeParse(creditNote()).success).toBe(true);
@@ -209,5 +236,48 @@ describe("prompt", () => {
     expect(SYSTEM_PROMPT).toMatch(/riepilogo IVA/);
     expect(SYSTEM_PROMPT).toMatch(/never an amount that adds previous balances/);
     expect(SYSTEM_PROMPT).toMatch(/without a printed quantity gets qty 1/);
+  });
+});
+
+describe("billing period and competence month", () => {
+  const bill = (patch: Record<string, unknown>) =>
+    InvoiceExtraction.parse({ ...utilityBill(), is_utility_bill: true, ...patch });
+
+  it("suggests the month the printed period ends in", () => {
+    const data = bill({ period_start: "2026-10-15", period_end: "2026-11-14" });
+    expect(suggestedCompetenceMonth(data)).toBe("2026-11-01");
+  });
+
+  it("suggests nothing without a printed end, for other documents, or for a reversed period", () => {
+    expect(
+      suggestedCompetenceMonth(bill({ period_start: "2026-10-01", period_end: "" })),
+    ).toBeNull();
+    expect(
+      suggestedCompetenceMonth(bill({ is_utility_bill: false, period_end: "2026-11-30" })),
+    ).toBeNull();
+    expect(
+      suggestedCompetenceMonth(bill({ period_start: "2026-12-01", period_end: "2026-11-30" })),
+    ).toBeNull();
+  });
+
+  it("defaults the new fields when a reply leaves them out, and refuses a non-date period", () => {
+    const parsed = InvoiceExtraction.parse(validExtraction());
+    expect(parsed).toMatchObject({ is_utility_bill: false, period_start: "", period_end: "" });
+    const outcome = classifyResponse(reply({ ...utilityBill(), period_end: "novembre" }));
+    expect(outcome).toMatchObject({
+      code: "schema_invalid",
+      detail: "period_end=iso_date_or_empty",
+    });
+  });
+
+  it("requires the new fields on the wire", () => {
+    const wire = toWireSchema() as { required: string[] };
+    expect(wire.required).toEqual(
+      expect.arrayContaining(["is_utility_bill", "period_start", "period_end"]),
+    );
+  });
+
+  it("tells the model never to derive a period from the invoice date", () => {
+    expect(SYSTEM_PROMPT).toMatch(/Never derive a period from the invoice date/);
   });
 });

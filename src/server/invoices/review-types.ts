@@ -199,6 +199,8 @@ export interface InvoiceReview {
   };
   /** True only while the invoice is in `review`. */
   editable: boolean;
+  /** For a utility bill: the tenant's «Utenze» centre, preselected for its non-stock lines (founder 2026-12-12). */
+  suggestedCostCentre: { id: string; name: string } | null;
   /** The approval preview; null unless the invoice is in `review`. */
   approval: ApprovalInfo | null;
   /**

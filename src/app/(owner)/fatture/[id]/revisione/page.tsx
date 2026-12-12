@@ -31,6 +31,8 @@ import type {
   SupplierOption,
 } from "./actions";
 import { ApprovalPanel } from "./approval-panel";
+import { showCompetenceMonth } from "@/lib/invoices/competence-month";
+import { CompetenceMonth } from "../../competence-month";
 import { DocumentPanel } from "./document-panel";
 import { DuplicateAction, DuplicateBanner, type BannerActions } from "./duplicate-action";
 import { HeaderEditor } from "./header-editor";
@@ -262,6 +264,17 @@ export default function ReviewPage({ params }: { params: Promise<{ id: string }>
               save={(patch) => send("", "PATCH", patch)}
             />
           )}
+          {showCompetenceMonth(
+            review.invoice.status,
+            review.lines.some((line) => !line.isStock),
+          ) && (
+            <CompetenceMonth
+              key={review.invoice.competenceMonth ?? "none"}
+              invoiceId={review.invoice.id}
+              competenceMonth={review.invoice.competenceMonth}
+              onSaved={() => void load()}
+            />
+          )}
           {!banner && (
             <DuplicateAction
               key={`${review.invoice.status}:${review.duplicatePartner?.id ?? "none"}`}
@@ -299,6 +312,7 @@ export default function ReviewPage({ params }: { params: Promise<{ id: string }>
                                 // Remounted when the server's copy of the line changes.
                                 key={JSON.stringify(target)}
                                 line={target}
+                                suggestedCentreId={review.suggestedCostCentre?.id ?? null}
                                 child={target.parentLineId !== null}
                                 ingredients={ingredients}
                                 onIngredientCreated={(created) =>

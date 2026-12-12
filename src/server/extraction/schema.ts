@@ -16,6 +16,12 @@ const text = (max: number) => z.string().min(1).max(max);
 // A nullable text may also come back empty; runChecks turns "" into null (cleanOrNull).
 const optText = (max: number) => z.string().max(max).nullable();
 const confidence = z.number().min(0).max(1);
+// A billing period date: ISO, or "" when the document prints none. Not nullable: the API caps
+// union-typed parameters at 16 and the schema already uses 15. runChecks turns "" into null.
+const periodDate = z
+  .string()
+  .refine((value) => value === "" || z.iso.date().safeParse(value).success, "iso date or empty")
+  .default("");
 
 const lineConfidence = z.strictObject({
   description: confidence,
@@ -73,6 +79,12 @@ export const InvoiceExtraction = z
     // True for a nota di credito (TD04). Required on the wire (not nullable: the union cap); a reply
     // without it reads as false, which allows no negative amount.
     is_credit_note: z.boolean().default(false),
+    // True for a utility or service bill (electricity, gas, water, telephone). Same rules as above.
+    is_utility_bill: z.boolean().default(false),
+    // The billing or consumption period of a utility bill, when printed (else ""). The month of its
+    // end is suggested as the invoice's competence month (fixed costs of that month).
+    period_start: periodDate,
+    period_end: periodDate,
     lines: z.array(line).max(MAX_EXTRACTED_LINES),
     confidence: headerConfidence,
   })

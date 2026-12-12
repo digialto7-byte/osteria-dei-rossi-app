@@ -93,7 +93,7 @@ const round4 = (value: number) => Math.round(value * 1e4) / 1e4 || 0;
 
 /**
  * Strings cleaned; amounts as magnitudes (the schema lets a negative through only on a credit
- * note, whose sign is carried by the credit_note flag); quantity and unit price at 4 decimals.
+ * note, whose sign is carried by the credit_note flag).
  */
 function normaliseLine(line: ExtractedLine): ExtractedLine {
   const confidence = { ...line.confidence };
@@ -105,14 +105,27 @@ function normaliseLine(line: ExtractedLine): ExtractedLine {
   return {
     ...line,
     description,
-    qty: round4(abs(line.qty)),
-    unit_price: line.unit_price === null ? null : round4(abs(line.unit_price)),
+    qty: abs(line.qty),
+    unit_price: absOrNull(line.unit_price),
     line_amount: abs(line.line_amount),
     supplier_code: cleanOrNull(line.supplier_code),
     unit: cleanOrNull(line.unit),
     lot_code: cleanOrNull(line.lot_code),
     confidence,
   };
+}
+
+/**
+ * The competence month suggested for a utility bill: the first day of the month its printed
+ * billing period ends in. Null when no end is printed, the document is not a utility bill, or the
+ * period ends before it starts (unreadable): the review screen then asks (Rule B).
+ */
+export function suggestedCompetenceMonth(
+  data: Pick<InvoiceExtraction, "is_utility_bill" | "period_start" | "period_end">,
+): string | null {
+  if (!data.is_utility_bill || data.period_end === "") return null;
+  if (data.period_start !== "" && data.period_start > data.period_end) return null;
+  return `${data.period_end.slice(0, 7)}-01`;
 }
 
 export interface CheckOptions {
@@ -137,7 +150,18 @@ export function runChecks(input: InvoiceExtraction, options: CheckOptions = {}):
     if (supplierVat === null) confidence.supplier_vat = cap(confidence.supplier_vat);
   }
 
-  const checked = input.lines.map((line) => checkLine(normaliseLine(line)));
+  // The amount check runs on the printed precision; only then are qty and unit price rounded to
+  // the 4 decimals the columns store (a 6-decimal EUR/kWh price would otherwise look wrong).
+  const checked = input.lines
+    .map((line) => checkLine(normaliseLine(line)))
+    .map(({ line, checks }) => ({
+      line: {
+        ...line,
+        qty: round4(line.qty),
+        unit_price: line.unit_price === null ? null : round4(line.unit_price),
+      },
+      checks,
+    }));
   const data: InvoiceExtraction = {
     ...input,
     net_total: absOrNull(input.net_total),

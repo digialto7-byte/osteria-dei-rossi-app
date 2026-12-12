@@ -58,6 +58,10 @@ export const en: Record<MessageKey, string> = {
   "common.networkError": "You are offline. Try again when you are back online.",
   "common.genericError": "Something went wrong. Please try again shortly.",
   "common.save": "Save",
+  "invoices.competenceMonth.label": "Accounting month",
+  "invoices.competenceMonth.hint":
+    "The month in which the invoice counts in fixed costs. Empty: the month of the invoice date. For utility bills, the month the billed period ends is suggested.",
+  "invoices.competenceMonth.save": "Save accounting month",
   "common.add": "Add",
   "common.cancel": "Cancel",
   "common.loading": "Loading…",

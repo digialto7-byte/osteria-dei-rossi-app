@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import { readExtractionEnv, type ExtractionEnv } from "@/lib/env";
 import { reportError } from "@/lib/observability/report";
 import type { ExtractionClient } from "@/server/extraction/client";
-import type { CheckedExtraction } from "@/server/extraction/checks";
+import { suggestedCompetenceMonth, type CheckedExtraction } from "@/server/extraction/checks";
 import {
   EXTRACTION_BACKOFF_SECONDS,
   EXTRACTION_LEASE_SECONDS,
@@ -50,6 +50,7 @@ function buildResult(checked: CheckedExtraction) {
       net_total: data.net_total,
       vat_total: data.vat_total,
       gross_total: data.gross_total,
+      competence_month: suggestedCompetenceMonth(data),
     },
     lines: data.lines.map(({ confidence, ...line }, index) => ({
       raw_description: line.description,

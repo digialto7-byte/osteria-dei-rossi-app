@@ -314,6 +314,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261209101900_fixed_costs_by_cost_centre.sql",
   // Invoice-level charges in the fixed costs (founder 2026-12-05), on purpose.
   "20261209102000_fixed_cost_invoice_charges.sql",
+  // Utility bills, credit notes and the competence month (2026-12-12): one migration, added here on purpose.
+  "20261212100000_extraction_credit_note_and_error_detail.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

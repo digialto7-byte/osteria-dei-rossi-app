@@ -226,7 +226,12 @@ export interface InvoiceItem {
   attempts: number;
   extractedAt: string | null;
   createdAt: string;
+  /** The month (first day) whose fixed costs the invoice counts in; null = the invoice date's month. */
+  competenceMonth: string | null;
 }
+
+/** The detail endpoint adds whether the invoice has a live non-stock line (the competence month matters then). */
+export type InvoiceDetail = InvoiceItem & { hasNonStockLines: boolean };
 
 export interface InvoiceRow {
   id: string;
@@ -251,12 +256,13 @@ export interface InvoiceRow {
   attempts: number;
   extracted_at: string | null;
   created_at: string;
+  competence_month?: string | null;
 }
 
 // Explicit column list: file_path, extraction_json, field_confidence and claim_token are
 // deliberately not in it (storage path, raw model output and the lease id stay on the server).
 export const INVOICE_COLUMNS =
-  "id, status, source, original_filename, file_mime, file_size_bytes, supplier_vat, supplier_name, number_raw, invoice_date, due_date, net_total, vat_total, gross_total, totals_diff, gate_flags, extraction_error, attempts, extracted_at, duplicate_of, duplicate_warning_of, created_at";
+  "id, status, source, original_filename, file_mime, file_size_bytes, supplier_vat, supplier_name, number_raw, invoice_date, due_date, net_total, vat_total, gross_total, totals_diff, gate_flags, extraction_error, attempts, extracted_at, duplicate_of, duplicate_warning_of, created_at, competence_month";
 
 export function toInvoiceItem(row: InvoiceRow): InvoiceItem {
   return {
@@ -282,6 +288,7 @@ export function toInvoiceItem(row: InvoiceRow): InvoiceItem {
     attempts: row.attempts,
     extractedAt: row.extracted_at,
     createdAt: row.created_at,
+    competenceMonth: row.competence_month ?? null,
   };
 }
 
@@ -334,13 +341,24 @@ export async function listInvoices(
   return rows.map(toInvoiceItem);
 }
 
-export async function getInvoice(supabase: SupabaseClient, id: string): Promise<InvoiceItem> {
+export async function getInvoice(supabase: SupabaseClient, id: string): Promise<InvoiceDetail> {
   const row = unwrap(
     await supabase.from("invoice").select(INVOICE_COLUMNS).eq("id", id).maybeSingle(),
   ) as InvoiceRow | null;
   // RLS hides other tenants' rows and every row from chef and waiter: all read as missing.
   if (!row) throw new ApiError(404, "not_found", "Risorsa non trovata.");
-  return toInvoiceItem(row);
+  // One live non-stock line is enough (split parents and superseded lines do not count).
+  const nonStock = unwrap(
+    await supabase
+      .from("invoice_line")
+      .select("id")
+      .eq("invoice_id", id)
+      .eq("is_stock", false)
+      .is("split_at", null)
+      .is("superseded_at", null)
+      .limit(1),
+  ) as { id: string }[] | null;
+  return { ...toInvoiceItem(row), hasNonStockLines: (nonStock ?? []).length > 0 };
 }
 
 export interface InvoiceFileUrl {
