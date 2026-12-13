@@ -21,6 +21,10 @@ describe("ExtractionNotes", () => {
     expect(html({ status: "approved", gateFlags: ["low_confidence"] })).toBe("");
   });
 
+  it("rejected + low_confidence: no note either", () => {
+    expect(html({ status: "rejected", gateFlags: ["low_confidence"] })).toBe("");
+  });
+
   it("review + low_confidence: the note is shown", () => {
     expect(html({ status: "review", gateFlags: ["low_confidence"] })).toContain(
       "Da verificare: lettura incerta",
