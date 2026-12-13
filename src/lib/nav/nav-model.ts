@@ -116,6 +116,15 @@ const SECTIONS: readonly Section[] = [
     feature: "payables",
     can: canReadPayables,
   },
+  // «Spesa del mese»: purchases plus fixed costs of a month. In Gestione because Impostazioni and Registro already hold the six sections
+  // ADR-030 allows. Same gate as the route (owner and admin, costing).
+  {
+    href: "/report/spesa",
+    labelKey: "nav.monthlySpend",
+    group: "gestione",
+    feature: "costing",
+    can: canReadCosts,
+  },
   {
     href: "/cucina",
     labelKey: "nav.tickets",

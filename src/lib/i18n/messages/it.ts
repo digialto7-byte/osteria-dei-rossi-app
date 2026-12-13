@@ -1630,6 +1630,21 @@ export const it = {
   "fixedCost.month.empty": "Nessun costo fisso in questo mese.", // (da approvare)
   "fixedCost.month.previous": "‹ mese precedente", // (da approvare)
   "fixedCost.month.next": "mese successivo ›", // (da approvare)
+  "monthlySpend.title": "Spesa del mese", // (da approvare)
+  "monthlySpend.total": "Totale del mese", // (da approvare)
+  "monthlySpend.purchases": "Acquisti", // (da approvare)
+  "monthlySpend.fixed": "Costi fissi", // (da approvare)
+  "monthlySpend.purchasesByGroup": "Acquisti per gruppo", // (da approvare)
+  "monthlySpend.fixedByCentre": "Costi fissi per centro di costo", // (da approvare)
+  "monthlySpend.noPurchases": "Nessun acquisto in questo mese.", // (da approvare)
+  "monthlySpend.notCounted": "Non contati nei costi fissi: {amount}", // (da approvare)
+  "monthlySpend.help.total":
+    "Acquisti di magazzino più costi fissi del mese, IVA esclusa. Contano le fatture approvate del mese di competenza (se indicato) o della data fattura.", // (da approvare)
+  "monthlySpend.help.purchases":
+    "Righe di magazzino delle fatture approvate, al netto delle quantità accreditate e con la loro quota delle spese in fattura. Le righe di magazzino non hanno centro di costo: gli acquisti sono una voce unica. «Da assegnare»: riga senza ingrediente o ingrediente senza gruppo.", // (da approvare)
+  "monthlySpend.help.fixed": "Gli stessi importi della scheda Costi fissi per mese.", // (da approvare)
+  "monthlySpend.help.notCounted":
+    "Righe in centri di costo che non contano come costi fissi: restano fuori dal totale.", // (da approvare)
   "costs.fixed.title": "Costi fissi",
   "costs.fixed.month": "Costi fissi del mese",
   "costs.fixed.sold": "Piatti venduti negli ultimi 30 giorni",
@@ -3485,6 +3500,7 @@ export const it = {
   "connector.consent.error.generic": "Non riesco a completare il collegamento.", // (da approvare)
   "nav.notifications": "Notifiche sul telefono", // (da approvare)
   "nav.fixedCosts": "Costi fissi", // (da approvare)
+  "nav.monthlySpend": "Spesa del mese", // (da approvare)
   "nav.costCentres": "Centri di costo", // (da approvare)
   "nav.password": "Imposta o cambia password", // (da approvare)
   "webPush.title": "Notifiche", // (da approvare)
