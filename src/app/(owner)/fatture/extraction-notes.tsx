@@ -1,6 +1,7 @@
 import { warningNoteClass } from "@/components/ui";
 import { isMessageKey, t, type MessageKey } from "@/lib/i18n";
 import { splitExtractionError } from "@/lib/invoices/extraction-error";
+import { visibleGateFlags } from "@/lib/invoices/gate-flags-view";
 import { formatEuro } from "@/lib/money/format";
 import type { InvoiceItem } from "@/server/invoices/invoices";
 
@@ -32,7 +33,7 @@ export function ExtractionNotes({ invoice }: { invoice: Notes }) {
   if (invoice.extractionError && WAITING_OR_FAILED.includes(invoice.status)) {
     notes.push({ id: "error", text: errorLabel(invoice.extractionError) });
   }
-  for (const flag of invoice.gateFlags) {
+  for (const flag of visibleGateFlags(invoice.status, invoice.gateFlags)) {
     let text = label("gateFlag", flag);
     if (flag === "total_mismatch" && invoice.totalsDiff !== null) {
       text = `${text}. ${t("invoices.totalsDiff", { amount: formatEuro(invoice.totalsDiff) })}`;
