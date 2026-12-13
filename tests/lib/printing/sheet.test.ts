@@ -13,11 +13,27 @@ import {
 
 // Label printing (plan 2026-12-13 §2, ADR-052): the page is exactly the label, in scaled mm, never "fit to page".
 describe("scaledMm and pageBox", () => {
-  it("100 % keeps the size; other scales multiply it, to 0.1 mm", () => {
+  it("100 % keeps the size; other scales multiply it, rounded up to 0.1 mm", () => {
     expect(scaledMm(62, 100)).toBe(62);
     expect(scaledMm(62, 95)).toBe(58.9);
     expect(scaledMm(40, 150)).toBe(60);
-    expect(scaledMm(33.3, 97)).toBe(32.3);
+    expect(scaledMm(33.3, 97)).toBe(32.4);
+    expect(scaledMm(41, 103)).toBe(42.3);
+    expect(scaledMm(62, 97)).toBe(60.2);
+  });
+
+  it("the @page box is never smaller than the printed page, for every length and scale in range (no blank second label)", () => {
+    for (let length = 25; length <= 120; length++) {
+      for (let scale = 50; scale <= 200; scale++) {
+        const box = pageBox(labelPage(length, scale));
+        const exactW = (62 * scale) / 100;
+        const exactL = (length * scale) / 100;
+        if (box.width < exactW - 1e-9 || box.length < exactL - 1e-9)
+          throw new Error(`${length}/${scale}`);
+        if (box.width - exactW > 0.1 || box.length - exactL > 0.1)
+          throw new Error(`too large ${length}/${scale}`);
+      }
+    }
   });
 
   it("the label page is 62 mm wide and the venue's length", () => {

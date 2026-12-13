@@ -110,6 +110,7 @@ test.describe("label printing on a phone (360 px)", () => {
     await expect(page.getByRole("button", { name: "Stampa etichetta", exact: true })).toBeVisible();
     await expect(page.getByTestId("print-mode")).toHaveText("Questo dispositivo: browser");
     await expect(page.getByTestId("print-sheet")).toBeHidden();
+    await expect(page.getByTestId("print-overflow")).toHaveCount(0);
     const sheet = page.getByTestId("print-sheet");
     await expect(sheet.getByTestId("qr-code")).toHaveAttribute(
       "data-qr-text",
@@ -130,11 +131,11 @@ test.describe("label printing on a phone (360 px)", () => {
     await expectOnePage(page, 62, 40);
     await page.emulateMedia({ media: "screen" });
 
-    // The owner changes the length and the scale on Impostazioni › Stampa; the next label follows (50 mm at 90 % = 55,8 × 45 mm).
+    // The owner changes the length and the scale on Impostazioni › Stampa; the next label follows (41 mm at 103 %: the @page is rounded up to 63,9 × 42,3 mm, never shorter than the label; the test page is at least 42 mm, so 43,3 mm).
     await page.getByRole("link", { name: /Impostazioni di stampa/ }).click();
     await page.waitForURL("**/impostazioni/stampa");
-    await page.getByRole("textbox", { name: "Lunghezza etichetta (mm)" }).fill("50");
-    await page.getByRole("textbox", { name: "Scala di stampa (%)" }).fill("90");
+    await page.getByRole("textbox", { name: "Lunghezza etichetta (mm)" }).fill("41");
+    await page.getByRole("textbox", { name: "Scala di stampa (%)" }).fill("103");
     await page.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Impostazioni di stampa salvate." }),
@@ -143,16 +144,16 @@ test.describe("label printing on a phone (360 px)", () => {
     // The test print: a 50 mm ruler and a 40 × 20 mm box, at the new scale; the measured-line helper suggests a scale.
     await expect(page.getByTestId("print-mode")).toHaveText("Questo dispositivo: browser");
     await page.getByRole("textbox", { name: "Quanto misura la linea stampata (mm)" }).fill("45");
-    await expect(page.getByTestId("scale-suggestion")).toHaveText("Scala suggerita: 100 %");
+    await expect(page.getByTestId("scale-suggestion")).toHaveText("Scala suggerita: 114 %");
     await page.emulateMedia({ media: "print" });
     await expect(page.getByTestId("print-sheet").getByTestId("test-box")).toBeVisible();
-    await expectOnePage(page, 55.8, 45);
+    await expectOnePage(page, 63.9, 43.3);
     await page.emulateMedia({ media: "screen" });
 
     await page.goto(`/produzione/${batchId}/etichetta`);
     await expect(page.getByTestId("print-preview")).toBeVisible();
     await page.emulateMedia({ media: "print" });
-    await expectOnePage(page, 55.8, 45);
+    await expectOnePage(page, 63.9, 42.3);
     await page.emulateMedia({ media: "screen" });
 
     // The decant label of the received lot: ingredient, supplier's lot and use-by, no QR.
@@ -170,7 +171,7 @@ test.describe("label printing on a phone (360 px)", () => {
     expect(decantText).toContain("Lotto fornitore: L-P1");
     expect(decantText).toMatch(/Scadenza fornitore: \d{2}\/\d{2}\/\d{4}/);
     await expect(decant.getByTestId("qr-code")).toHaveCount(0);
-    await expectOnePage(page, 55.8, 45);
+    await expectOnePage(page, 63.9, 42.3);
   });
 
   test("another tenant's batch id opens no label (the QR carries only the id; RLS decides)", async ({

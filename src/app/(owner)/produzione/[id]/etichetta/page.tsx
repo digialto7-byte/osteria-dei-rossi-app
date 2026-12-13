@@ -137,7 +137,9 @@ function BatchLabelPrint({
   );
   return (
     <>
-      <PrintPreview label={t("print.preview")}>{content}</PrintPreview>
+      <PrintPreview label={t("print.preview")} overflowWarning={t("print.overflow")}>
+        {content}
+      </PrintPreview>
       <PrintControls label={t("print.button.label")} />
       <PrintSettingsLink />
       <PrintSheet size={labelPage(lengthMm, scalePct)}>{content}</PrintSheet>

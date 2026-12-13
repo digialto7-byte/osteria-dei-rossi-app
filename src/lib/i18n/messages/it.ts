@@ -3619,7 +3619,6 @@ export const it = {
     "La nuova versione di queste ricette non sarebbe valida: aprile e correggile prima di unire. {recipes}", // (da approvare)
   "merge.blocker.merge_staff_meal_conflict":
     "Tutti e due hanno una regola per i pasti del personale, o quello scelto non è a magazzino: sistemala prima di unire.", // (da approvare)
-  "nav.printing": "Stampa", // (da approvare)
   "print.button.label": "Stampa etichetta", // (da approvare)
   "print.button.test": "Stampa di prova", // (da approvare)
   "print.help":
@@ -3639,6 +3638,8 @@ export const it = {
   "print.mode.iosApp": "app installata su iPhone o iPad", // (da approvare)
   "print.mode.app": "app installata", // (da approvare)
   "print.mode.browser": "browser", // (da approvare)
+  "print.overflow":
+    "Il testo non entra tutto nell'etichetta: aumenta la lunghezza in Impostazioni di stampa.", // (da approvare)
   "print.preview": "Anteprima a grandezza reale", // (da approvare)
   "print.label.qr": "Codice QR: apre il lotto nell'app", // (da approvare)
   "print.forbidden": "Le impostazioni di stampa sono riservate al titolare e all'amministratore.", // (da approvare)

@@ -3,7 +3,7 @@
 -- and public.raw_lot_label (owner, admin, chef; tenant isolation; no cost key).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(47);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-00000000000a', 'owner-a@example.test'),
@@ -132,7 +132,8 @@ select matches(pg_temp.patch('{"labelLengthMm": 60}'), '^42501', 'admin without 
 
 -- 3. Ranges and types.
 select pg_temp.as_role('owner');
-select is(pg_temp.patch('{"labelLengthMm": 25}'), 'ok', 'label length 25 (lower bound)');
+select is(pg_temp.patch('{"labelLengthMm": 25.0}'), 'ok', 'label length 25.0 (lower bound, a whole number with a decimal part)');
+select is(public.print_settings() ->> 'labelLengthMm', '25', '25.0 is stored as 25');
 select is(pg_temp.patch('{"labelLengthMm": 120}'), 'ok', 'label length 120 (upper bound)');
 select is(pg_temp.patch('{"labelLengthMm": 24}'), 'P0001 print_setting_invalid', 'label length 24 refused');
 select is(pg_temp.patch('{"labelLengthMm": 121}'), 'P0001 print_setting_invalid', 'label length 121 refused');

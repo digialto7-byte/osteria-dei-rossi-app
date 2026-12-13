@@ -7,9 +7,14 @@ import { LABEL_WIDTH_MM, PRINT_SCALE_MAX_PCT, PRINT_SCALE_MIN_PCT } from "./sett
 /** CSS px per millimetre (CSS fixes 96 px per inch). */
 export const PX_PER_MM = 96 / 25.4;
 
-/** A size in mm times the scale percentage, to 0.1 mm. */
+/**
+ * A size in mm times the scale percentage, rounded UP to 0.1 mm. The `@page` box uses it while the printed page sizes itself exactly
+ * (calc(var(--pmm) * n)), so the page is never shorter than the label: a label taller than its page would spill a blank second label off the
+ * continuous roll. The extra is under 0.1 mm of white.
+ */
 export function scaledMm(mm: number, scalePct: number): number {
-  return Math.round((mm * scalePct) / 10) / 10;
+  // The epsilon keeps an exact product (62 × 95 = 5890) from being pushed up by floating-point noise.
+  return Math.ceil((mm * scalePct) / 10 - 1e-9) / 10;
 }
 
 export interface PageSize {

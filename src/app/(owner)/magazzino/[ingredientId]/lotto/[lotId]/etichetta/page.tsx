@@ -65,7 +65,9 @@ export default function DecantLabelPage({
       </div>
       {label && print.settings ? (
         <>
-          <PrintPreview label={t("print.preview")}>{content}</PrintPreview>
+          <PrintPreview label={t("print.preview")} overflowWarning={t("print.overflow")}>
+            {content}
+          </PrintPreview>
           <PrintControls label={t("print.button.label")} />
           <PrintSettingsLink />
           <PrintSheet size={labelPage(print.settings.labelLengthMm, print.settings.printScalePct)}>

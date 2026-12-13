@@ -3576,7 +3576,6 @@ export const en: Record<MessageKey, string> = {
     "The new version of these recipes would not be valid: open and fix them before merging. {recipes}",
   "merge.blocker.merge_staff_meal_conflict":
     "Both have a staff meal rule, or the chosen one is not a stock item: sort it out before merging.",
-  "nav.printing": "Printing", // (da approvare)
   "print.button.label": "Print label", // (da approvare)
   "print.button.test": "Test print", // (da approvare)
   "print.help":
@@ -3596,6 +3595,8 @@ export const en: Record<MessageKey, string> = {
   "print.mode.iosApp": "app installed on iPhone or iPad", // (da approvare)
   "print.mode.app": "installed app", // (da approvare)
   "print.mode.browser": "browser", // (da approvare)
+  "print.overflow":
+    "The text does not all fit on the label: increase the length in the print settings.", // (da approvare)
   "print.preview": "Actual-size preview", // (da approvare)
   "print.label.qr": "QR code: opens the batch in the app", // (da approvare)
   "print.forbidden": "Print settings are for the owner and the admin only.", // (da approvare)

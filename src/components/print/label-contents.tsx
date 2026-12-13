@@ -41,9 +41,9 @@ function Line({
   );
 }
 
-/** The QR side of a label: at most 22 mm, never taller than the label minus its padding. */
+/** The QR side of a label: at most 20 mm (a 0.6 mm module for a batch URL, easy for a phone camera), never taller than the label minus its padding. */
 export function qrSideMm(lengthMm: number): number {
-  return Math.min(22, lengthMm - 2 * PAD_MM);
+  return Math.min(20, lengthMm - 2 * PAD_MM);
 }
 
 /**
@@ -61,7 +61,12 @@ export function BatchLabelContent({
   qrLabel: string;
   lengthMm: number;
 }) {
-  const [name, produced, useBy, ...rest] = lines;
+  // labelLines order: recipe, produced, use-by, portions, lot, operator, [split from]. Printed with the use-by and the lot (traceability) first, so
+  // a label that is too short loses the least important lines; the preview warns when anything does not fit.
+  const [name, produced, useBy, portions, lot, operator, ...extra] = lines;
+  const rest = [lot, portions, operator, produced, ...extra].filter((line): line is string =>
+    Boolean(line),
+  );
   return (
     <div
       style={{
@@ -76,12 +81,11 @@ export function BatchLabelContent({
         <Line sizeMm={4} bold clamp={2}>
           {name}
         </Line>
-        <Line sizeMm={2.9}>{produced}</Line>
-        <Line sizeMm={3.3} bold>
+        <Line sizeMm={3.1} bold>
           {useBy}
         </Line>
-        {rest.map((line) => (
-          <Line key={line} sizeMm={2.9}>
+        {rest.map((line, index) => (
+          <Line key={index} sizeMm={2.7} bold={index === 0}>
             {line}
           </Line>
         ))}
@@ -108,8 +112,8 @@ export function DecantLabelContent({ lines }: { lines: string[] }) {
       <Line sizeMm={4.2} bold clamp={2}>
         {name}
       </Line>
-      {rest.map((line) => (
-        <Line key={line} sizeMm={3.2}>
+      {rest.map((line, index) => (
+        <Line key={index} sizeMm={3.2}>
           {line}
         </Line>
       ))}

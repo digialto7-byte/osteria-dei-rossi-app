@@ -144,7 +144,7 @@ begin
        or (p_patch ->> 'labelLengthMm')::numeric not between 25 and 120 then
       raise exception 'print_setting_invalid' using errcode = 'P0001';
     end if;
-    v_label_len := (p_patch ->> 'labelLengthMm')::smallint;
+    v_label_len := (p_patch ->> 'labelLengthMm')::numeric::smallint;
   end if;
   if p_patch ? 'printScalePct' then
     if jsonb_typeof(p_patch -> 'printScalePct') <> 'number' then
@@ -154,7 +154,7 @@ begin
        or (p_patch ->> 'printScalePct')::numeric not between 50 and 200 then
       raise exception 'print_setting_invalid' using errcode = 'P0001';
     end if;
-    v_scale := (p_patch ->> 'printScalePct')::smallint;
+    v_scale := (p_patch ->> 'printScalePct')::numeric::smallint;
   end if;
   if p_patch ? 'comandaPrint' then
     if jsonb_typeof(p_patch -> 'comandaPrint') <> 'boolean' then

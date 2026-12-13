@@ -174,7 +174,7 @@ export default function PrintSettingsPage() {
             </div>
             <PrintPreview label={t("print.preview")}>{content}</PrintPreview>
             <PrintControls label={t("print.button.test")} onOutcome={setOutcome} />
-            {outcome && (
+            {(outcome === "opened" || outcome === "not_seen") && (
               <p role="status" className="text-sm" data-testid="print-outcome">
                 {t(outcome === "opened" ? "print.test.outcomeOpened" : "print.test.outcomeNotSeen")}
               </p>

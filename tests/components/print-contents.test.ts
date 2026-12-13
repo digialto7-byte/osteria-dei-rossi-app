@@ -55,10 +55,30 @@ describe("BatchLabelContent", () => {
   });
 });
 
+describe("BatchLabelContent order", () => {
+  it("prints the use-by and the lot (traceability) right after the recipe, the produced time last", () => {
+    const html = renderToStaticMarkup(
+      createElement(BatchLabelContent, {
+        lines: [...LINES, "Diviso da: X-1"],
+        qrText: QR,
+        qrLabel: "QR",
+        lengthMm: 40,
+      }),
+    );
+    const at = (text: string) => html.indexOf(text);
+    expect(at("Da consumare")).toBeLessThan(at("Lotto:"));
+    expect(at("Lotto:")).toBeLessThan(at("Porzioni:"));
+    expect(at("Operatore:")).toBeLessThan(at("Prodotto:"));
+    expect(at("Prodotto:")).toBeLessThan(at("Diviso da: X-1"));
+    expect(html).toMatch(/font-weight:700[^>]*>Lotto: /);
+  });
+});
+
 describe("qrSideMm", () => {
   it("at most 22 mm, never taller than the label minus its padding", () => {
-    expect(qrSideMm(40)).toBe(22);
+    expect(qrSideMm(40)).toBe(20);
     expect(qrSideMm(25)).toBe(20);
+    expect(qrSideMm(24)).toBe(19);
   });
 });
 
