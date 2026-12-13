@@ -23,7 +23,15 @@ export interface LineForm {
   expiry: string;
 }
 
-export function initialLineForm(line: ReviewLine): LineForm {
+/**
+ * `suggestedCentreId` (a utility bill's «Utenze» centre) is preselected for a line without a centre; it is
+ * sent only if the owner books the line as non-stock and saves. A line whose description looks like a charge
+ * (`chargeSuggested`) starts as «Non a magazzino»: the pre-selection is visible and is written only when a person saves.
+ */
+export function initialLineForm(
+  line: ReviewLine,
+  suggestedCentreId: string | null = null,
+): LineForm {
   return {
     qty: toField(line.qty),
     unitPrice: toField(line.unitPrice),
@@ -36,8 +44,8 @@ export function initialLineForm(line: ReviewLine): LineForm {
     packSize: line.pack ? toField(line.pack.size) : "",
     packUnit: line.pack?.unit ?? "",
     packLabel: line.pack?.label ?? "",
-    isStock: line.isStock,
-    costCentreId: line.costCentre?.id ?? "",
+    isStock: line.isStock && !line.chargeSuggested,
+    costCentreId: line.costCentre?.id ?? suggestedCentreId ?? "",
     creditQty: line.creditQty > 0 ? toField(line.creditQty) : "",
     lotCode: line.lotCode ?? "",
     expiry: line.expiry ?? "",

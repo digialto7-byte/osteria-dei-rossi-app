@@ -73,6 +73,12 @@ export interface ReviewLine {
   received: { qty: number; unit: BaseUnit } | null;
   mappingSource: "auto" | "manual" | null;
   suggestion: { ingredientId: string; ingredientName: string } | null;
+  /**
+   * A stock line with no ingredient, never saved, whose description looks like a charge (spese trasporto, cauzione,
+   * lavorazione…): the editor pre-selects «Non a magazzino» and the row says «da confermare». Nothing is written until a
+   * person saves.
+   */
+  chargeSuggested: boolean;
   /** Fields read below the confidence threshold and not yet reviewed. */
   lowConfidenceFields: string[];
   checks: LineCheckCode[];
@@ -199,6 +205,8 @@ export interface InvoiceReview {
   };
   /** True only while the invoice is in `review`. */
   editable: boolean;
+  /** For a utility bill: the tenant's «Utenze» centre, preselected for its non-stock lines (founder 2026-12-12). */
+  suggestedCostCentre: { id: string; name: string } | null;
   /** The approval preview; null unless the invoice is in `review`. */
   approval: ApprovalInfo | null;
   /**

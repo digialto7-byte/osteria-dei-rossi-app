@@ -289,7 +289,12 @@ test.describe("the shell on a phone (360 px)", () => {
     await page.goto("/");
     await bottomBar(page).getByRole("link", { name: "Gestione", exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/fatture");
-    await expect(sectionRow(page).getByRole("link")).toHaveText(["Fatture", "Pagamenti"]);
+    // Re-pinned on purpose by «Spesa del mese» (Gestione).
+    await expect(sectionRow(page).getByRole("link")).toHaveText([
+      "Fatture",
+      "Pagamenti",
+      "Spesa del mese",
+    ]);
     await expect(sectionRow(page).locator('[aria-current="page"]')).toHaveText("Fatture");
     await sectionRow(page).getByRole("link", { name: "Pagamenti" }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/pagamenti");
@@ -521,6 +526,8 @@ test.describe("the shell on a laptop (1280 px)", () => {
         "Da spingere",
         "Fatture",
         "Pagamenti",
+        // Re-pinned on purpose by «Spesa del mese» (Gestione).
+        "Spesa del mese",
         "Comande",
         "Produzione",
         "Magazzino",
@@ -647,6 +654,8 @@ const OWNER_HREFS = [
   "/spingere",
   "/fatture",
   "/pagamenti",
+  // Re-pinned on purpose by «Spesa del mese» (Gestione).
+  "/report/spesa",
   "/cucina",
   "/produzione",
   "/magazzino",
@@ -678,7 +687,8 @@ const OWNER_HREFS = [
 ];
 // The 17 links (18 with «Centri di costo», re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» is a section of Costi fissi) of the owner's drawer and Altro page (Impostazioni, Anagrafica, then Registro), in page order. They start after the 13 of Home, Gestione, Cucina and Sala
 // (Sala has Tavoli, Prenotazioni and Menu since the reservations; Cucina has Tracciabilità since P2-2).
-const ALTRO_HREFS = OWNER_HREFS.slice(13);
+// Re-pinned on purpose by «Spesa del mese» (was slice(13)): Gestione has three links.
+const ALTRO_HREFS = OWNER_HREFS.slice(14);
 const SIDEBAR_HREFS: Record<Role, string[]> = {
   // Re-pinned on purpose by the Home redesign (founder 2026-12-03): «Imposta o cambia password» sits by «Esci» at the foot of the sidebar (owner and admin).
   owner: [...OWNER_HREFS, "/password"],
@@ -704,7 +714,8 @@ const SIDEBAR_HREFS: Record<Role, string[]> = {
 const ROW_HREFS: Record<"owner" | "chef", string[][]> = {
   owner: [
     ["/", "/avvisi", "/spingere"],
-    ["/fatture", "/pagamenti"],
+    // Re-pinned on purpose by «Spesa del mese» (Gestione).
+    ["/fatture", "/pagamenti", "/report/spesa"],
     ["/cucina", "/produzione", "/magazzino", "/riordino", "/tracciabilita"],
     ["/tavoli", "/prenotazioni", "/menu"],
   ],

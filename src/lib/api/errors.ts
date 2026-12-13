@@ -98,6 +98,7 @@ export type ErrorCode =
   | "line_base_qty_unavailable"
   | "credit_vat_rate_missing"
   | "payable_negative"
+  | "credit_note_unsupported"
   | "no_location"
   | "location_required"
   | "location_not_found"

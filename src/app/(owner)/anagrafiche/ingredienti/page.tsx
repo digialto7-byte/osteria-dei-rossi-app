@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import {
+  Badge,
   Button,
   Card,
   Checkbox,
@@ -10,6 +12,7 @@ import {
   Heading,
   LedgerList,
   LedgerRow,
+  linkClass,
   Muted,
   Select,
   TextInput,
@@ -18,6 +21,7 @@ import {
 import { DeactivateButton } from "@/components/deactivate-button";
 import { FacetLinks } from "@/components/facet-links";
 import { EmptyState } from "@/components/empty-state";
+import { DrinkField, GroupField } from "@/components/ingredient-group-field";
 import { NameFilter, NoMatches } from "@/components/name-filter";
 import { emptyFor } from "@/lib/empty/empty-content";
 import { CollapsibleAdd, useCollapsibleAdd } from "@/components/collapsible-add";
@@ -27,6 +31,8 @@ import { useMe } from "@/components/use-me";
 import { useSuccessNote } from "@/components/use-success-note";
 import { apiJson } from "@/lib/api/client";
 import { canConfirmAllergens } from "@/lib/ingredients/allergen-view";
+import type { IngredientGroup } from "@/lib/ingredients/groups";
+import { groupLabel } from "@/lib/ingredients/group-view";
 import { t } from "@/lib/i18n";
 import { filterByName } from "@/lib/list/name-filter";
 import { canEditMasterData } from "@/lib/master/master-access";
@@ -35,7 +41,13 @@ import { BASE_UNITS, type BaseUnit } from "@/lib/units/units";
 import type { Ingredient } from "@/server/master/ingredients";
 import { AllergenCell, AllergenConfirmForm } from "./allergen-confirm-form";
 
-const EMPTY_FORM = { name: "", baseUnit: "kg" as BaseUnit, category: "", shelfLife: "" };
+const EMPTY_FORM = {
+  name: "",
+  baseUnit: "kg" as BaseUnit,
+  group: null as IngredientGroup | null,
+  isDrink: false,
+  shelfLife: "",
+};
 
 export default function IngredientsPage() {
   const list = useApiList<Ingredient>("/api/ingredients", "ingredients");
@@ -76,7 +88,8 @@ export default function IngredientsPage() {
       body: {
         name: form.name,
         baseUnit: form.baseUnit,
-        ...(form.category ? { category: form.category } : {}),
+        ...(form.group ? { group: form.group } : {}),
+        ...(form.isDrink ? { isDrink: true } : {}),
         ...(form.shelfLife ? { defaultShelfLifeDays: Number(form.shelfLife) } : {}),
       },
     });
@@ -101,6 +114,11 @@ export default function IngredientsPage() {
   return (
     <>
       <Heading>{t("ingredients.title")}</Heading>
+      {canEdit && (
+        <Link href="/anagrafiche/ingredienti/gruppi" className={`${linkClass} self-start`}>
+          {t("groups.link")}
+        </Link>
+      )}
       {canEdit && (
         <CollapsibleAdd label={t("ingredients.addButton")} open={add.open} onShow={add.show}>
           <Card>
@@ -130,13 +148,11 @@ export default function IngredientsPage() {
                   ))}
                 </Select>
               </Field>
-              <Field label={t("ingredients.category")}>
-                <TextInput
-                  value={form.category}
-                  onChange={(e) => edit({ ...form, category: e.target.value })}
-                  maxLength={60}
-                />
-              </Field>
+              <GroupField value={form.group} onChange={(group) => edit({ ...form, group })} />
+              <DrinkField
+                checked={form.isDrink}
+                onChange={(isDrink) => edit({ ...form, isDrink })}
+              />
               <Field label={t("ingredients.shelfLife")}>
                 <TextInput
                   type="number"
@@ -178,8 +194,12 @@ export default function IngredientsPage() {
                   <div className="flex items-center justify-between gap-3">
                     <span className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="font-bold">{ingredient.name}</span> · {ingredient.baseUnit}
-                      {ingredient.category && (
-                        <span className="text-ink-muted"> · {ingredient.category}</span>
+                      <span className="text-ink-muted"> · {groupLabel(ingredient.group)}</span>
+                      {ingredient.isDrink && (
+                        <>
+                          {" "}
+                          <Badge tone="info">{t("ingredients.drinkBadge")}</Badge>
+                        </>
                       )}
                       {!ingredient.isActive && (
                         <span className="text-ink-muted"> ({t("common.inactive")})</span>

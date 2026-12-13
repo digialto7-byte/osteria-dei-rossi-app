@@ -9,7 +9,7 @@ import {
   type SplitBody,
   type SupplierBody,
 } from "@/server/invoices/review-schemas";
-import { getInvoice, type InvoiceItem } from "@/server/invoices/invoices";
+import { getInvoice, type InvoiceDetail, type InvoiceItem } from "@/server/invoices/invoices";
 import { checkedVatNumber } from "@/server/master/suppliers";
 import type { InvoiceReview } from "@/server/invoices/review-types";
 
@@ -230,5 +230,18 @@ export async function retryExtraction(
   invoiceId: string,
 ): Promise<InvoiceItem> {
   await callReviewProcedure(supabase, "retry_extraction", { p_invoice: invoiceId });
+  return getInvoice(supabase, invoiceId);
+}
+
+/** Sets or clears the competence month (first day of a month), in review or after approval; audited in SQL. */
+export async function setCompetenceMonth(
+  supabase: SupabaseClient,
+  invoiceId: string,
+  month: string | null,
+): Promise<InvoiceDetail> {
+  await callReviewProcedure(supabase, "set_invoice_competence_month", {
+    p_invoice: invoiceId,
+    p_month: month,
+  });
   return getInvoice(supabase, invoiceId);
 }

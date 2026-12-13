@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Checkbox, ErrorAlert, Field, Select, TextInput } from "@/components/ui";
+import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
+import { byGroup, groupLabel } from "@/lib/ingredients/group-view";
 import { buildLinePatch, initialLineForm, type LineForm } from "@/lib/invoices/line-form";
 import { LINE_UNITS } from "@/lib/units";
 import { NewIngredientForm } from "../../../anagrafiche/new-ingredient-form";
@@ -21,6 +23,8 @@ interface LineEditorProps {
   line: ReviewLine;
   ingredients: IngredientOption[];
   costCentres: CostCentreOption[];
+  /** A utility bill's «Utenze» centre, preselected for a line without one. */
+  suggestedCentreId?: string | null;
   /** A part of a split line: its quantity and amounts are fixed by the split. */
   child?: boolean;
   actions: LineActions;
@@ -45,8 +49,11 @@ export function LineEditor({
   onClose,
   onIngredientCreated,
   focusLotToken = 0,
+  suggestedCentreId,
 }: LineEditorProps) {
-  const [form, setForm] = useState<LineForm>(() => initialLineForm(line));
+  const [form, setForm] = useState<LineForm>(() =>
+    initialLineForm(line, suggestedCentreId ?? null),
+  );
   const [newCentre, setNewCentre] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -123,6 +130,14 @@ export function LineEditor({
             checked={!form.isStock}
             onChange={(event) => set("isStock", !event.target.checked)}
           />
+          {line.chargeSuggested && (
+            <div className="flex flex-col gap-1" data-charge-suggested="">
+              <p className="text-sm font-bold text-warning">{t("review.chargeSuggested")}</p>
+              <InfoTip>
+                <span className="text-sm leading-snug">{t("review.chargeSuggestedHint")}</span>
+              </InfoTip>
+            </div>
+          )}
           {form.isStock ? (
             <>
               <Field label={t("review.ingredientField")}>
@@ -131,15 +146,22 @@ export function LineEditor({
                   onChange={(event) => set("ingredientId", event.target.value)}
                 >
                   <option value="">{t("review.ingredientNone")}</option>
-                  {ingredients.map((ingredient) => (
-                    <option key={ingredient.id} value={ingredient.id}>
-                      {`${ingredient.name} · ${ingredient.baseUnit}`}
-                    </option>
-                  ))}
+                  {byGroup(ingredients.map((item) => ({ ...item, group: item.group ?? null }))).map(
+                    (section) => (
+                      <optgroup key={section.group ?? "none"} label={groupLabel(section.group)}>
+                        {section.items.map((ingredient) => (
+                          <option key={ingredient.id} value={ingredient.id}>
+                            {`${ingredient.name} · ${ingredient.baseUnit}`}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ),
+                  )}
                 </Select>
               </Field>
               {creatingIngredient ? (
                 <NewIngredientForm
+                  suggestFrom={line.rawDescription}
                   onCreated={(created) => {
                     onIngredientCreated?.(created);
                     set("ingredientId", created.id);

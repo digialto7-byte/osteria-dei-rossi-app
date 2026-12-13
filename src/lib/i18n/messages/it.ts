@@ -57,6 +57,10 @@ export const it = {
   "common.networkError": "Connessione assente. Riprova quando sei online.",
   "common.genericError": "Qualcosa è andato storto. Riprova tra poco.",
   "common.save": "Salva",
+  "invoices.competenceMonth.label": "Mese di competenza", // (da approvare)
+  "invoices.competenceMonth.hint":
+    "Il mese in cui la fattura conta nei costi fissi. Vuoto: il mese della data fattura. Per le bollette si propone il mese di fine del periodo fatturato.", // (da approvare)
+  "invoices.competenceMonth.save": "Salva mese di competenza", // (da approvare)
   "common.add": "Aggiungi",
   "common.cancel": "Annulla",
   "common.loading": "Caricamento…",
@@ -286,6 +290,8 @@ export const it = {
   "gateFlag.total_mismatch": "Il totale non corrisponde",
   "gateFlag.low_confidence": "Da verificare: lettura incerta",
   "gateFlag.supplier_is_buyer": "Partita IVA del fornitore uguale alla vostra: da verificare",
+  "gateFlag.credit_note":
+    "Nota di credito: importi letti senza segno, non si approva come acquisto",
   "extractionError.provider_timeout": "Lettura non riuscita: il servizio ha risposto troppo tardi",
   "extractionError.provider_unavailable": "Lettura non riuscita: il servizio non risponde",
   "extractionError.provider_rate_limited": "Lettura rimandata: il servizio è occupato",
@@ -605,6 +611,8 @@ export const it = {
     "{count} righe senza unità o confezione valida.",
   "approval.blocker.credit_vat_rate_missing": "Una riga con reso non ha l'aliquota IVA.",
   "approval.blocker.payable_negative": "I resi superano il totale della fattura.",
+  "approval.blocker.credit_note_unsupported":
+    "È una nota di credito: non si registra come acquisto. Rifiutala.",
   "approval.blocker.no_location": "Crea prima un'ubicazione in Anagrafiche.",
   "approval.blocker.location_required": "Scegli l'ubicazione del carico.",
   "approval.blocker.location_not_found": "Ubicazione non valida.",
@@ -1622,6 +1630,21 @@ export const it = {
   "fixedCost.month.empty": "Nessun costo fisso in questo mese.", // (da approvare)
   "fixedCost.month.previous": "‹ mese precedente", // (da approvare)
   "fixedCost.month.next": "mese successivo ›", // (da approvare)
+  "monthlySpend.title": "Spesa del mese", // (da approvare)
+  "monthlySpend.total": "Totale del mese", // (da approvare)
+  "monthlySpend.purchases": "Acquisti", // (da approvare)
+  "monthlySpend.fixed": "Costi fissi", // (da approvare)
+  "monthlySpend.purchasesByGroup": "Acquisti per gruppo", // (da approvare)
+  "monthlySpend.fixedByCentre": "Costi fissi per centro di costo", // (da approvare)
+  "monthlySpend.noPurchases": "Nessun acquisto in questo mese.", // (da approvare)
+  "monthlySpend.notCounted": "Non contati nei costi fissi: {amount}", // (da approvare)
+  "monthlySpend.help.total":
+    "Acquisti di magazzino più costi fissi del mese, IVA esclusa. Contano le fatture approvate del mese di competenza (se indicato) o della data fattura.", // (da approvare)
+  "monthlySpend.help.purchases":
+    "Righe di magazzino delle fatture approvate, al netto delle quantità accreditate e con la loro quota delle spese in fattura. Le righe di magazzino non hanno centro di costo: gli acquisti sono una voce unica. «Da assegnare»: riga senza ingrediente o ingrediente senza gruppo.", // (da approvare)
+  "monthlySpend.help.fixed": "Gli stessi importi della scheda Costi fissi per mese.", // (da approvare)
+  "monthlySpend.help.notCounted":
+    "Righe in centri di costo che non contano come costi fissi: restano fuori dal totale.", // (da approvare)
   "costs.fixed.title": "Costi fissi",
   "costs.fixed.month": "Costi fissi del mese",
   "costs.fixed.sold": "Piatti venduti negli ultimi 30 giorni",
@@ -3477,6 +3500,7 @@ export const it = {
   "connector.consent.error.generic": "Non riesco a completare il collegamento.", // (da approvare)
   "nav.notifications": "Notifiche sul telefono", // (da approvare)
   "nav.fixedCosts": "Costi fissi", // (da approvare)
+  "nav.monthlySpend": "Spesa del mese", // (da approvare)
   "nav.costCentres": "Centri di costo", // (da approvare)
   "nav.password": "Imposta o cambia password", // (da approvare)
   "webPush.title": "Notifiche", // (da approvare)
@@ -3510,4 +3534,43 @@ export const it = {
   "costCentres.countsAsFixedLabel": "Conta nei costi fissi: {name}", // (da approvare)
   "costCentres.countsAsFixedHint":
     "Le righe «Non a magazzino» delle fatture approvate di questi centri entrano nei costi fissi del mese della fattura.", // (da approvare)
+  "recipeCode.ingredient_is_drink": "è una bevanda per la rivendita, non un ingrediente", // (da approvare)
+  "ingredientGroup.none": "Da assegnare", // (da approvare)
+  "ingredientGroup.carne_pesce": "Carne e pesce", // (da approvare)
+  "ingredientGroup.latticini": "Latticini", // (da approvare)
+  "ingredientGroup.ortofrutta": "Ortofrutta", // (da approvare)
+  "ingredientGroup.dispensa": "Dispensa", // (da approvare)
+  "ingredientGroup.dolci": "Dolci", // (da approvare)
+  "ingredientGroup.bevande": "Bevande", // (da approvare)
+  "ingredientGroup.vino_alcolici": "Vino e alcolici", // (da approvare)
+  "ingredientGroup.altro": "Altro", // (da approvare)
+  "ingredients.group": "Gruppo", // (da approvare)
+  "ingredients.isDrink": "Bevanda per la rivendita", // (da approvare)
+  "ingredients.isDrinkHint":
+    "Coca Cola, vino da carta, amari: prezzo e magazzino si seguono come sempre e contano negli acquisti del gruppo, ma non compaiono tra gli ingredienti delle ricette. Il vino da cucina resta un ingrediente: non spuntarlo.", // (da approvare)
+  "ingredients.drinkBadge": "bevanda", // (da approvare)
+  "ingredients.suggestedGroup": "Gruppo suggerito dalla descrizione: controllalo prima di creare.", // (da approvare)
+  "groups.title": "Gruppi", // (da approvare)
+  "groups.link": "Gruppi", // (da approvare)
+  "groups.intro":
+    "Ogni articolo di magazzino sta in un gruppo, per leggere gli acquisti del mese per gruppo. Seleziona gli articoli e usa «Sposta in gruppo»; «Suggerisci gruppi» propone un gruppo dalle parole del nome, ma non salva nulla finché non confermi; «Bevanda per la rivendita» si conferma a parte, così il vino da cucina resta un ingrediente.", // (da approvare)
+  "groups.select": "Seleziona {name}", // (da approvare)
+  "groups.selectGroup": "Seleziona tutto il gruppo {group}", // (da approvare)
+  "groups.selected": "{n} selezionati", // (da approvare)
+  "groups.moveTo": "Sposta in gruppo", // (da approvare)
+  "groups.move": "Sposta", // (da approvare)
+  "groups.drinkOn": "Segna come bevanda", // (da approvare)
+  "groups.drinkOff": "Togli «bevanda»", // (da approvare)
+  "groups.moved": "Aggiornati {n} articoli.", // (da approvare)
+  "groups.suggest": "Suggerisci gruppi", // (da approvare)
+  "groups.suggested": "Suggerito: {group}", // (da approvare)
+  "groups.noSuggestions": "Nessun suggerimento: nessun nome «Da assegnare» contiene parole note.", // (da approvare)
+  "groups.confirmSuggestions": "Conferma i suggerimenti selezionati", // (da approvare)
+  "groups.discardSuggestions": "Annulla suggerimenti", // (da approvare)
+  "groups.suggestionsReady":
+    "{n} suggerimenti da confermare: togli la spunta a quelli sbagliati, poi conferma.", // (da approvare)
+  "review.chargeSuggested": "Spesa/addebito? da confermare", // (da approvare)
+  "review.chargeSuggestedHint":
+    "La descrizione sembra una spesa (trasporto, cauzione, lavorazione…), non un prodotto: è preselezionato «Non a magazzino». Scegli il centro di costo e salva per confermare, oppure togli la spunta.", // (da approvare)
+  "groups.suggestedDrink": "«Bevanda per la rivendita» per {name}", // (da approvare)
 } as const;

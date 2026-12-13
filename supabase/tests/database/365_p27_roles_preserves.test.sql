@@ -95,7 +95,7 @@ select is((select count(*)::int from pg_proc p where p.pronamespace = 'app'::reg
 create temp table unchanged (sch text, name text, want text);
 insert into unchanged values
   ('app', 'app_user_id', '1,0aae94add862502e88ecf39532115524' /* re-pinned on purpose by the MCP connector (PR 3a; was 1,f7f9fddbe4d935d472343fd32b7179ff): the per-call context of connector_read as a second source (ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 1,937b81ab6692f2bb603e820e5fddb3b3): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
-  ('app', 'approval_blockers', '1,ded3a598706fab73ed789bb4316cb5da' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,069570c... */),
+  ('app', 'approval_blockers', '1,daa1cc9dfaa9eb216b9ef013736dd0e8' /* re-pinned on purpose by utility bills, credit notes and the competence month (20261212100000; was ded3a598706fab73ed789bb4316cb5da) */ /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,069570c... */),
   ('app', 'approval_lines', '1,124ea91c42da301fbc82f5243187f912'),
   ('app', 'automap_invoice', '1,f501fb644475a8f42c207a2e7a45e5a8'),
   -- Re-pinned on purpose (lead decision 2026-11-14, ADR-044 "Statistics-independent automap"): 20261204100500 replaces only its
@@ -109,7 +109,7 @@ insert into unchanged values
   ('app', 'tenant_id', '1,b2899e5c2948c90ceed13285fa4b821a' /* re-pinned on purpose by the MCP connector (PR 3a; was 1,119864b97fa052a5a1c504c9843c6a11): the per-call context of connector_read as a second source (ADR-050 addendum 3); re-pinned on purpose by the MCP connector (PR 2, step 7; was 1,bd42ec4cf9b574fea9e60e0da8ce6c7a): `and not app.is_connector()` (lead V5, ADR-050 addendum) */),
   ('public', 'approve_invoice', '1,a6540057e023d62c11f6cccc7a60a5d4' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,ee09346... */), -- re-pinned on purpose by SP5 (PR 2): 20261209100500_entitlements_gate_invoices.sql re-creates public.approve_invoice (one app.require_feature line added or the SP5 enforce skip); was 531a08289065893b6a0dea9e964f20d4
   ('public', 'extraction_claim', '1,d17d0e3b0d912aa5965ee401b749a651'), -- re-pinned on purpose by SP5 (PR 2): 20261209101500_entitlements_cron_skip.sql re-creates public.extraction_claim (one app.require_feature line added or the SP5 enforce skip); was 6927592eb042a4b63c24e0a29ca7ac21
-  ('public', 'extraction_complete', '1,6cb0b3efb41fd011b12e753f58c44a1a'),
+  ('public', 'extraction_complete', '1,3c2b5935462942a2223e08fb2e420ff0' /* re-pinned on purpose by utility bills, credit notes and the competence month (20261212100000; was 6cb0b3efb41fd011b12e753f58c44a1a) */),
   ('public', 'extraction_quality', '1,75bab4fc59f879e820043c8f9811f77a'),
   ('public', 'invoice_approval_preview', '1,ec583597622af2e022552ebc5bcae84e' /* re-pinned on purpose by approval-location (20261209100200: the location only for live stock lines); was 1,c499a30... */),
   ('public', 'reject_invoice', '1,7dc2e30d7fc7aa640b30c20dfb74878c'), -- re-pinned on purpose by SP5 (PR 2): 20261209100500_entitlements_gate_invoices.sql re-creates public.reject_invoice (one app.require_feature line added or the SP5 enforce skip); was b833a742f191eb4b9d846de85155f3e5

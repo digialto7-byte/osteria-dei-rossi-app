@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { looksLikeCharge } from "@/lib/invoices/charge-lines";
 import { ApiError } from "@/lib/api/errors";
 import {
   MEASURE_UNITS,
@@ -40,6 +41,8 @@ export interface ReviewInvoiceRow
   supplier_id: string | null;
   supplier_suggestion_id: string | null;
   header_corrected_fields: string[];
+  /** The model read a utility or service bill (false for XML and older rows). */
+  utility_bill?: boolean | null;
   payment_terms: string | null;
   /** Header confidence per field (server side only: used for the highlights, never returned). */
   field_confidence: Record<string, unknown> | null;
@@ -145,6 +148,8 @@ export interface LotRow {
 
 export interface ReviewSource {
   invoice: ReviewInvoiceRow;
+  /** The tenant's active centre named exactly «Utenze», looked up only for a utility bill. */
+  suggestedCostCentre?: { id: string; name: string } | null;
   suppliers: { id: string; name: string; vat_number: string | null }[];
   lines: ReviewLineRow[];
   ingredients: { id: string; name: string; base_unit: BaseUnit }[];
@@ -342,6 +347,11 @@ function toReviewLine(
       row.suggested_ingredient_id && suggested
         ? { ingredientId: suggested.id, ingredientName: suggested.name }
         : null,
+    chargeSuggested:
+      row.is_stock &&
+      row.ingredient_id === null &&
+      row.reviewed_at === null &&
+      looksLikeCharge(row.raw_description),
     lowConfidenceFields,
     checks,
     highlights,
@@ -548,6 +558,7 @@ export function buildReview(source: ReviewSource): InvoiceReview {
       stockLinesWithoutLot: leaves.filter((line) => line.lotMissing).length,
     },
     editable: invoice.status === "review",
+    suggestedCostCentre: source.suggestedCostCentre ?? null,
     approval: invoice.status === "review" ? approvalOf(source.preview) : null,
     duplicatePartner,
     vatSummary: isXmlInvoice(invoice) ? buildVatSummary(source.vatSummary) : [],
@@ -562,7 +573,7 @@ export function buildReview(source: ReviewSource): InvoiceReview {
   };
 }
 
-const INVOICE_REVIEW_COLUMNS = `${INVOICE_COLUMNS}, supplier_id, supplier_suggestion_id, header_corrected_fields, payment_terms, field_confidence, document_type, xml_format, xml_body_index, xml_body_count, xml_notes`;
+const INVOICE_REVIEW_COLUMNS = `${INVOICE_COLUMNS}, supplier_id, supplier_suggestion_id, header_corrected_fields, payment_terms, field_confidence, document_type, xml_format, xml_body_index, xml_body_count, xml_notes, utility_bill`;
 // Explicit list: nothing from the extraction baseline (`extracted`) leaves the database.
 const LINE_COLUMNS =
   "id, position, sub_position, parent_line_id, split_at, superseded_at, raw_description, supplier_code, qty, unit_raw, unit, unit_price, line_amount, vat_rate, lot_code, expiry, is_stock, cost_centre_id, credit_qty, ingredient_id, supplier_item_id, mapping_source, suggested_ingredient_id, field_confidence, checks, corrected_fields, reviewed_at, vat_nature, xml_details";
@@ -705,6 +716,24 @@ async function loadPosting(
   return { payable, locationName: location?.name ?? null, lots };
 }
 
+/** The cost centre suggested for a utility bill's lines, by exact name. */
+export const UTILITY_CENTRE_NAME = "Utenze";
+
+async function findCentreNamed(
+  supabase: SupabaseClient,
+  name: string,
+): Promise<{ id: string; name: string } | null> {
+  const rows = unwrap<{ id: string; name: string }[] | null>(
+    await supabase
+      .from("cost_centre")
+      .select("id, name")
+      .eq("name", name)
+      .eq("is_active", true)
+      .limit(1),
+  );
+  return rows?.[0] ?? null;
+}
+
 /**
  * Reads one invoice with its lines and everything the review screen shows, through the user's
  * session (RLS: owner and admin of the tenant only). Sequential on purpose: a handful of indexed
@@ -763,6 +792,10 @@ export async function loadInvoiceReview(
     centreIds,
   );
 
+  // Founder 2026-12-12: suggest «Utenze» for a utility bill's lines, only if the tenant has a centre with that exact name (never created).
+  const suggestedCostCentre =
+    invoice.utility_bill === true ? await findCentreNamed(supabase, UTILITY_CENTRE_NAME) : null;
+
   const preview = PREVIEW_STATUSES.includes(invoice.status)
     ? await loadPreview(supabase, invoiceId)
     : null;
@@ -793,6 +826,7 @@ export async function loadInvoiceReview(
 
   return buildReview({
     invoice,
+    suggestedCostCentre,
     vatSummary,
     suppliers,
     lines,

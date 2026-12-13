@@ -299,6 +299,9 @@ function ReportScreen({
         <Link href="/report/mese" className={linkClass}>
           {t("pack.link")}
         </Link>
+        <Link href="/report/spesa" className={linkClass}>
+          {t("monthlySpend.title")}
+        </Link>
       </div>
       {withPeriod ? (
         <PeriodPicker state={params.period} lastDay={businessDate} onChange={changePeriod} />

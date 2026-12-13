@@ -58,6 +58,10 @@ export const en: Record<MessageKey, string> = {
   "common.networkError": "You are offline. Try again when you are back online.",
   "common.genericError": "Something went wrong. Please try again shortly.",
   "common.save": "Save",
+  "invoices.competenceMonth.label": "Accounting month",
+  "invoices.competenceMonth.hint":
+    "The month in which the invoice counts in fixed costs. Empty: the month of the invoice date. For utility bills, the month the billed period ends is suggested.",
+  "invoices.competenceMonth.save": "Save accounting month",
   "common.add": "Add",
   "common.cancel": "Cancel",
   "common.loading": "Loading…",
@@ -285,6 +289,7 @@ export const en: Record<MessageKey, string> = {
   "gateFlag.total_mismatch": "The total does not match",
   "gateFlag.low_confidence": "To check: uncertain reading",
   "gateFlag.supplier_is_buyer": "Supplier VAT number is the same as yours: to check",
+  "gateFlag.credit_note": "Credit note: amounts read without sign, not approved as a purchase",
   "extractionError.provider_timeout": "Reading failed: the service answered too late",
   "extractionError.provider_unavailable": "Reading failed: the service is not responding",
   "extractionError.provider_rate_limited": "Reading postponed: the service is busy",
@@ -598,6 +603,8 @@ export const en: Record<MessageKey, string> = {
   "approval.blocker.line_base_qty_unavailable.other": "{count} lines without a valid unit or pack.",
   "approval.blocker.credit_vat_rate_missing": "A line with a return has no VAT rate.",
   "approval.blocker.payable_negative": "The returns exceed the invoice total.",
+  "approval.blocker.credit_note_unsupported":
+    "This is a credit note: it is not recorded as a purchase. Reject it.",
   "approval.blocker.no_location": "Create a location in Master data first.",
   "approval.blocker.location_required": "Choose where the goods are stored.",
   "approval.blocker.location_not_found": "Invalid location.",
@@ -1601,6 +1608,21 @@ export const en: Record<MessageKey, string> = {
   "fixedCost.month.empty": "No fixed cost in this month.",
   "fixedCost.month.previous": "‹ previous month",
   "fixedCost.month.next": "next month ›",
+  "monthlySpend.title": "Monthly spend", // (da approvare)
+  "monthlySpend.total": "Month total", // (da approvare)
+  "monthlySpend.purchases": "Purchases", // (da approvare)
+  "monthlySpend.fixed": "Fixed costs", // (da approvare)
+  "monthlySpend.purchasesByGroup": "Purchases by group", // (da approvare)
+  "monthlySpend.fixedByCentre": "Fixed costs by cost centre", // (da approvare)
+  "monthlySpend.noPurchases": "No purchases this month.", // (da approvare)
+  "monthlySpend.notCounted": "Not counted as fixed costs: {amount}", // (da approvare)
+  "monthlySpend.help.total":
+    "Stock purchases plus fixed costs of the month, VAT excluded. Approved invoices count in their competence month (when set) or their invoice date's month.", // (da approvare)
+  "monthlySpend.help.purchases":
+    "Stock lines of approved invoices, net of credited quantities and with their share of the invoice charges. Stock lines have no cost centre: purchases are a single item. «Unassigned»: a line with no ingredient or an ingredient with no group.", // (da approvare)
+  "monthlySpend.help.fixed": "The same amounts as the Fixed costs by month card.", // (da approvare)
+  "monthlySpend.help.notCounted":
+    "Lines in cost centres that do not count as fixed costs: left out of the total.", // (da approvare)
   "costs.fixed.title": "Fixed costs",
   "costs.fixed.month": "Fixed costs of the month",
   "costs.fixed.sold": "Plates sold in the last 30 days",
@@ -3436,6 +3458,7 @@ export const en: Record<MessageKey, string> = {
   "connector.consent.error.generic": "I cannot complete the connection.", // (da approvare)
   "nav.notifications": "Phone notifications", // (da approvare)
   "nav.fixedCosts": "Fixed costs", // (da approvare)
+  "nav.monthlySpend": "Monthly spend", // (da approvare)
   "nav.costCentres": "Cost centres", // (da approvare)
   "nav.password": "Set or change password",
   "webPush.title": "Notifications", // (da approvare)
@@ -3469,4 +3492,42 @@ export const en: Record<MessageKey, string> = {
   "costCentres.countsAsFixedLabel": "Counts as fixed cost: {name}",
   "costCentres.countsAsFixedHint":
     "The «Not stock» lines of the approved invoices of these centres count as fixed costs of the invoice's month.",
+  "recipeCode.ingredient_is_drink": "is a drink for resale, not an ingredient",
+  "ingredientGroup.none": "To assign",
+  "ingredientGroup.carne_pesce": "Meat and fish",
+  "ingredientGroup.latticini": "Dairy",
+  "ingredientGroup.ortofrutta": "Fruit and vegetables",
+  "ingredientGroup.dispensa": "Pantry",
+  "ingredientGroup.dolci": "Desserts",
+  "ingredientGroup.bevande": "Drinks",
+  "ingredientGroup.vino_alcolici": "Wine and spirits",
+  "ingredientGroup.altro": "Other",
+  "ingredients.group": "Group",
+  "ingredients.isDrink": "Drink for resale",
+  "ingredients.isDrinkHint":
+    "Coca Cola, wine from the list, amari: price and stock are tracked as usual and count in the group's purchases, but they are not offered as recipe ingredients. Cooking wine stays an ingredient: leave it unticked.",
+  "ingredients.drinkBadge": "drink",
+  "ingredients.suggestedGroup": "Group suggested from the description: check it before creating.",
+  "groups.title": "Groups",
+  "groups.link": "Groups",
+  "groups.intro":
+    "Every stock item sits in a group, to read the month's purchases by group. Select items and use «Move to group»; «Suggest groups» proposes a group from the words of the name, but saves nothing until you confirm; «Drink for resale» is confirmed separately, so cooking wine stays an ingredient.",
+  "groups.select": "Select {name}",
+  "groups.selectGroup": "Select the whole group {group}",
+  "groups.selected": "{n} selected",
+  "groups.moveTo": "Move to group",
+  "groups.move": "Move",
+  "groups.drinkOn": "Mark as drink",
+  "groups.drinkOff": "Remove «drink»",
+  "groups.moved": "Updated {n} items.",
+  "groups.suggest": "Suggest groups",
+  "groups.suggested": "Suggested: {group}",
+  "groups.noSuggestions": "No suggestions: no «To assign» name contains a known word.",
+  "groups.confirmSuggestions": "Confirm the selected suggestions",
+  "groups.discardSuggestions": "Discard suggestions",
+  "groups.suggestionsReady": "{n} suggestions to confirm: untick the wrong ones, then confirm.",
+  "review.chargeSuggested": "Charge? to confirm",
+  "review.chargeSuggestedHint":
+    "The description looks like a charge (transport, deposit, processing…), not a product: «Not stock» is preselected. Choose the cost centre and save to confirm, or untick it.",
+  "groups.suggestedDrink": "«Drink for resale» for {name}",
 };

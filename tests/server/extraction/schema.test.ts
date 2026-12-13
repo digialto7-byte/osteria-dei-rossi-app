@@ -78,8 +78,9 @@ describe("InvoiceExtraction", () => {
   });
 
   it("rejects more than 4 decimals and out-of-range amounts", () => {
-    expect(parse(withLine({ unit_price: 1.23456 })).success).toBe(false);
-    expect(parse(withLine({ unit_price: 1.2345 })).success).toBe(true);
+    // A unit price may carry more decimals (EUR/kWh); runChecks rounds it (utility-credit.test.ts).
+    expect(parse(withLine({ line_amount: 1.23456 })).success).toBe(false);
+    expect(parse(withLine({ line_amount: 1.2345 })).success).toBe(true);
     expect(parse(withLine({ line_amount: 1_000_001 })).success).toBe(false);
     expect(parse({ ...validExtraction(), gross_total: 10_000_001 }).success).toBe(false);
     expect(parse(withLine({ vat_rate: 101 })).success).toBe(false);

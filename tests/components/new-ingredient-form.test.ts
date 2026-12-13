@@ -54,7 +54,12 @@ describe("NewIngredientForm", () => {
       method: "POST",
       body: { name: "Farina 00", baseUnit: "kg" },
     });
-    expect(onCreated).toHaveBeenCalledWith({ id: CREATED.id, name: "Farina 00", baseUnit: "kg" });
+    expect(onCreated).toHaveBeenCalledWith({
+      id: CREATED.id,
+      name: "Farina 00",
+      baseUnit: "kg",
+      group: null,
+    });
   });
 
   it("sends the unit that was chosen", async () => {
@@ -117,6 +122,43 @@ describe("NewIngredientForm", () => {
     expect(apiJson).not.toHaveBeenCalled();
   });
 
+  it("pre-fills the group and «Bevanda» suggested by an invoice line's description, and sends them", async () => {
+    const { onCreated } = open({ suggestFrom: "COCA COLA 33 CL" });
+    const group = screen.getByRole("combobox", { name: /^Gruppo/ }) as HTMLSelectElement;
+    expect(group.value).toBe("bevande");
+    expect(
+      (screen.getByRole("checkbox", { name: "Bevanda per la rivendita" }) as HTMLInputElement)
+        .checked,
+    ).toBe(true);
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Coca Cola 33 cl" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crea ingrediente" }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(apiJson).toHaveBeenCalledWith("/api/ingredients", {
+      method: "POST",
+      body: { name: "Coca Cola 33 cl", baseUnit: "kg", group: "bevande", isDrink: true },
+    });
+  });
+
+  it("lets the person change a suggestion before creating (never applied silently)", async () => {
+    open({ suggestFrom: "Chianti Classico" });
+    fireEvent.change(screen.getByRole("combobox", { name: /^Gruppo/ }), {
+      target: { value: "dispensa" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Bevanda per la rivendita" }));
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Vino da cucina" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crea ingrediente" }));
+    await waitFor(() => expect(apiJson).toHaveBeenCalled());
+    expect(apiJson.mock.calls[0]?.[1]).toEqual({
+      method: "POST",
+      body: { name: "Vino da cucina", baseUnit: "kg", group: "dispensa" },
+    });
+  });
+
+  it("suggests nothing without a description", () => {
+    open();
+    expect((screen.getByRole("combobox", { name: /^Gruppo/ }) as HTMLSelectElement).value).toBe("");
+  });
+
   it("is not a form of its own, so it can sit inside the line editor's form", () => {
     const { container } = render(
       createElement(NewIngredientForm, { onCreated: vi.fn(), onCancel: vi.fn() }),
@@ -172,6 +214,7 @@ describe("the line editor creates an ingredient without leaving the review", () 
         id: CREATED.id,
         name: "Farina 00",
         baseUnit: "kg",
+        group: null,
       }),
     );
     expect(screen.queryByRole("group", { name: "Nuovo ingrediente" })).toBeNull();

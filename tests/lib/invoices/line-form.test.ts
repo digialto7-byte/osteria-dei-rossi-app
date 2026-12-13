@@ -165,3 +165,54 @@ describe("buildLinePatch", () => {
     });
   });
 });
+
+describe("initialLineForm with a suggested centre («Utenze», utility bills)", () => {
+  it("preselects it for a line without a centre and keeps a line's own centre", async () => {
+    const { makeLine } = await import("../../helpers/review-line");
+    expect(initialLineForm(makeLine(), "c-utenze").costCentreId).toBe("c-utenze");
+    const own = makeLine({ isStock: false, costCentre: { id: "c-own", name: "Sala" } });
+    expect(initialLineForm(own, "c-utenze").costCentreId).toBe("c-own");
+    expect(initialLineForm(makeLine()).costCentreId).toBe("");
+  });
+
+  it("sends the suggestion only when the line is booked as non-stock", async () => {
+    const { makeLine } = await import("../../helpers/review-line");
+    const line = makeLine();
+    const form = initialLineForm(line, "c-utenze");
+    const stock = buildLinePatch(line, form);
+    expect(stock.ok && stock.patch).not.toHaveProperty("costCentreId");
+    const nonStock = buildLinePatch(line, { ...form, isStock: false });
+    expect(nonStock).toMatchObject({
+      ok: true,
+      patch: { isStock: false, costCentreId: "c-utenze" },
+    });
+  });
+});
+
+describe("a line that looks like a charge", () => {
+  const charge = makeLine({
+    rawDescription: "Spese Trasporto (AC)",
+    ingredient: null,
+    mappingSource: null,
+    chargeSuggested: true,
+  });
+
+  it("starts as «Non a magazzino» (a visible pre-selection)", () => {
+    expect(initialLineForm(charge).isStock).toBe(false);
+  });
+
+  it("is written only when the person saves, with the cost centre chosen", () => {
+    const form = { ...initialLineForm(charge), costCentreId: "cc1" };
+    const built = buildLinePatch(charge, form);
+    expect(built).toEqual({
+      ok: true,
+      patch: { isStock: false, costCentreId: "cc1", reviewed: true },
+    });
+  });
+
+  it("can be put back to stock by unticking", () => {
+    const form = { ...initialLineForm(charge), isStock: true };
+    const built = buildLinePatch(charge, form);
+    expect(built.ok && built.patch.isStock).toBeUndefined();
+  });
+});

@@ -11,6 +11,7 @@ import {
 import { fakePdf, fakePng, textBytes } from "../../helpers/fake-files";
 import { errorBody, fakeAnthropicFetch, type FakeReply } from "../../helpers/fake-anthropic-fetch";
 import { fakeSupabase, type FakeResult } from "../../helpers/fake-supabase";
+import { validExtraction } from "../../helpers/extraction-data";
 
 const reportError = vi.fn();
 vi.mock("@/lib/observability/report", () => ({ reportError: (e: unknown) => reportError(e) }));
@@ -146,6 +147,9 @@ describe("runExtractionJob", () => {
       number_raw: "FT 1/2026",
       invoice_date: "2026-10-15",
       gross_total: 33,
+      // Not a utility bill: no competence month suggested (the invoice date month applies).
+      competence_month: null,
+      utility_bill: false,
     });
     expect(result.lines).toHaveLength(2);
     expect(result.lines[0]).toMatchObject({
@@ -243,8 +247,9 @@ describe("runExtractionJob", () => {
   it("fails a schema violation without retry and writes no lines (AT3)", async () => {
     const { run, rpcArgs } = setup({ replies: [{ fixture: "extra-key" }] });
     await run();
+    // Which rule failed (path and code only, no document content), so the failure is diagnosable.
     expect(rpcArgs("extraction_fail")[0]).toMatchObject({
-      p_code: "schema_invalid",
+      p_code: "schema_invalid:root=unrecognized_keys",
       p_retryable: false,
     });
     expect(rpcArgs("extraction_complete")).toEqual([]);
@@ -369,5 +374,32 @@ describe("runExtractionJob", () => {
         now: () => 0,
       }),
     ).rejects.toThrow("extraction_fail");
+  });
+});
+
+describe("utility bill (competence month, founder 2026-12-12)", () => {
+  it("sends the month the printed period ends in and the utility flag", async () => {
+    const data = {
+      ...validExtraction(),
+      is_utility_bill: true,
+      period_start: "2026-10-15",
+      period_end: "2026-11-14",
+    };
+    const body = {
+      id: "msg_fake_utility",
+      type: "message",
+      role: "assistant",
+      model: "test-model",
+      content: [{ type: "text", text: JSON.stringify(data) }],
+      stop_reason: "end_turn",
+      stop_sequence: null,
+      usage: { input_tokens: 100, output_tokens: 50 },
+    };
+    const { run, rpcArgs } = setup({ replies: [{ body, status: 200 }] });
+    await run();
+    const result = rpcArgs("extraction_complete")[0]?.p_result as {
+      header: Record<string, unknown>;
+    };
+    expect(result.header).toMatchObject({ competence_month: "2026-11-01", utility_bill: true });
   });
 });

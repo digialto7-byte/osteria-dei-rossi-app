@@ -129,3 +129,13 @@ describe("summaryText", () => {
     ).toBe("Nessuna riga da leggere");
   });
 });
+
+describe("lineBadges for a suggested charge", () => {
+  it("says «Spesa/addebito? da confermare» instead of «da abbinare»", () => {
+    const ids = lineBadges(
+      makeLine({ ingredient: null, chargeSuggested: true, rawDescription: "Cauzioni addebito" }),
+    ).map((badge) => badge.id);
+    expect(ids).toContain("charge-suggested");
+    expect(ids).not.toContain("unmapped");
+  });
+});

@@ -21,7 +21,9 @@ import { t } from "@/lib/i18n";
 import { formatEuro } from "@/lib/money/format";
 import { formatCalendarDate, formatDateTime } from "@/lib/time/format";
 import { INVOICE_REFRESH_MS } from "@/server/invoices/constants";
-import type { InvoiceFileUrl, InvoiceItem } from "@/server/invoices/invoices";
+import type { InvoiceDetail, InvoiceFileUrl } from "@/server/invoices/invoices";
+import { showCompetenceMonth } from "@/lib/invoices/competence-month";
+import { CompetenceMonth } from "../competence-month";
 import { ExtractionNotes } from "../extraction-notes";
 import { StatusBadge } from "../status-badge";
 
@@ -29,13 +31,13 @@ const euro = (amount: number | null) => (amount === null ? null : formatEuro(amo
 
 export default function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const [invoice, setInvoice] = useState<InvoiceItem | null>(null);
+  const [invoice, setInvoice] = useState<InvoiceDetail | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
 
   const load = useCallback(async () => {
-    const result = await apiJson<{ invoice: InvoiceItem }>(`/api/invoices/${id}`);
+    const result = await apiJson<{ invoice: InvoiceDetail }>(`/api/invoices/${id}`);
     if (result.ok) {
       setInvoice(result.data.invoice);
       setError(null);
@@ -67,7 +69,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   async function retry() {
     setError(null);
     setRetrying(true);
-    const result = await apiJson<{ invoice: InvoiceItem }>(`/api/invoices/${id}/retry`, {
+    const result = await apiJson<{ invoice: InvoiceDetail }>(`/api/invoices/${id}/retry`, {
       method: "POST",
       body: {},
     });
@@ -161,6 +163,16 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           </FactList>
         </details>
       </Card>
+      {showCompetenceMonth(invoice.status, invoice.hasNonStockLines) && (
+        <Card>
+          <CompetenceMonth
+            key={invoice.competenceMonth ?? "none"}
+            invoiceId={invoice.id}
+            competenceMonth={invoice.competenceMonth}
+            onSaved={setInvoice}
+          />
+        </Card>
+      )}
       <ExtractionNotes invoice={invoice} />
       <ErrorAlert message={error} />
       {reviewable && (
