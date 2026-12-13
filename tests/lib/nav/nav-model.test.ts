@@ -709,8 +709,8 @@ describe("features (SP5)", () => {
   });
 
   it("drops a group that is left with no screen, and the tabs and drawer follow", () => {
-    // Re-pinned on purpose by «Spesa del mese» (Gestione, costing): costing goes too, so Gestione is empty.
-    const features = ALL.filter((k) => k !== "invoices" && k !== "payables" && k !== "costing");
+    // Re-pinned on purpose by «Spesa del mese» (Gestione, reports): reports goes too, so Gestione is empty.
+    const features = ALL.filter((k) => k !== "invoices" && k !== "payables" && k !== "reports");
     expect(navFor("owner", features).map((g) => g.key)).not.toContain("gestione");
     expect(phoneTabs("owner", features).map((t) => t.key)).not.toContain("gestione");
     expect(hrefs(drawerGroups("owner", features))).not.toContain("/fatture");

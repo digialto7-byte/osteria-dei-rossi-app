@@ -30,7 +30,7 @@ export interface MonthlySpend {
 const monthlySpendQuery = z.strictObject({
   month: z
     .string()
-    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/)
     .optional(),
 });
 

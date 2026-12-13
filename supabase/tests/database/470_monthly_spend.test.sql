@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local timezone = 'UTC';
-select plan(26);
+select plan(27);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-00000000000a', 'owner-a@example.test'),
@@ -87,6 +87,9 @@ select pg_temp.line(6, '11111111-1111-4111-8111-111111111111', 1, 9.00, '06');
 -- 7: tenant B, January.
 select pg_temp.inv(7, '22222222-2222-4222-8222-222222222222', 'approved', '2000-01-10', 999.00);
 select pg_temp.line(7, '22222222-2222-4222-8222-222222222222', 1, 999.00, 'b1');
+-- 8: March, net_total null (no allocation, no division): the stock line counts as it is.
+select pg_temp.inv(8, '11111111-1111-4111-8111-111111111111', 'approved', '2000-03-05', null);
+select pg_temp.line(8, '11111111-1111-4111-8111-111111111111', 1, 12.34, '01');
 
 -- The shared helper: every live line's allocated net; an invoice's shares sum to its net_total.
 select is((select sum(a.net_eur) from app.invoice_line_allocations('11111111-1111-4111-8111-111111111111', '2000-01-01') a
@@ -147,6 +150,7 @@ select is((select string_agg(g ->> 'key' || ' ' || (g ->> 'eur'), ', ' order by 
           'dispensa 70.00, bevande 9.00', 'February: the first-day invoice and the competence-moved invoice');
 select is((select (doc ->> 'totalEur')::numeric from feb), 1079.00, 'February total (the typed figures stay in force)');
 select is((select (doc ->> 'notCountedEur')::numeric from feb), 0::numeric, 'February: nothing apart');
+select is((public.monthly_spend('2000-03-01') -> 'purchases' ->> 'eur')::numeric, 12.34, 'net_total null: the stock line counts as it is');
 
 -- Parity with the Costi fissi card, to the cent.
 select is((select doc -> 'fixed' from jan), (select doc -> 1 from fcm), 'January fixed block = fixed_cost_months');

@@ -70,11 +70,15 @@ describe("GET /api/reports/monthly-spend (owner and admin)", () => {
     expect(client.rpc).toHaveBeenCalledWith("monthly_spend", { p_month: body.currentMonth });
   });
 
-  it.each(["?month=2026-13", "?month=2026-1", "?month=2026-11-01", "?month=x", "?other=1"])(
-    "%s is a 400 before any data RPC",
-    async (query) => {
-      expect((await get(query)).status).toBe(400);
-      expect(dataRpcCalls(client)).toHaveLength(0);
-    },
-  );
+  it.each([
+    "?month=2026-13",
+    "?month=0000-01",
+    "?month=2026-1",
+    "?month=2026-11-01",
+    "?month=x",
+    "?other=1",
+  ])("%s is a 400 before any data RPC", async (query) => {
+    expect((await get(query)).status).toBe(400);
+    expect(dataRpcCalls(client)).toHaveLength(0);
+  });
 });
