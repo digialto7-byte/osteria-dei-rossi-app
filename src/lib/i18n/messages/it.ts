@@ -3573,4 +3573,50 @@ export const it = {
   "review.chargeSuggestedHint":
     "La descrizione sembra una spesa (trasporto, cauzione, lavorazione…), non un prodotto: è preselezionato «Non a magazzino». Scegli il centro di costo e salva per confermare, oppure togli la spunta.", // (da approvare)
   "groups.suggestedDrink": "«Bevanda per la rivendita» per {name}", // (da approvare)
+  "merge.button": "Unisci con…", // (da approvare)
+  "merge.title": "Unisci «{name}» con un altro ingrediente", // (da approvare)
+  "merge.intro":
+    "Per quando lo stesso prodotto esiste due volte, per esempio creato da due descrizioni di fattura diverse. Scegli l'ingrediente che resta: gli articoli dei fornitori, le ricette in uso e le fatture ancora in revisione passano a quello. «{name}» non viene più proposto da nessuna parte, ma lo storico (fatture approvate, vecchie versioni delle ricette, lotti) resta leggibile. La giacenza non si sposta: se ce n'è, portala a zero con un conteggio prima di unire.", // (da approvare)
+  "merge.target": "Ingrediente che resta", // (da approvare)
+  "merge.chooseTarget": "Scegli…", // (da approvare)
+  "merge.noTargets": "Nessun altro ingrediente attivo con la stessa unità base.", // (da approvare)
+  "merge.showPreview": "Mostra cosa cambia", // (da approvare)
+  "merge.supplierItems": "Articoli dei fornitori spostati: {n}", // (da approvare)
+  "merge.invoiceLines": "Righe di fatture in revisione spostate: {n}", // (da approvare)
+  "merge.recipes": "Ricette con una nuova versione: {n}", // (da approvare)
+  "merge.recipeCombined": "{name}: le due righe diventano una sola", // (da approvare)
+  "merge.recipeInactive": "{name} (disattivata)", // (da approvare)
+  "merge.staffMeal": "La regola dei pasti del personale passa a «{name}».", // (da approvare)
+  "merge.stockLine": "{location}: {qty}", // (da approvare)
+  "merge.blockersTitle": "Non si può unire:", // (da approvare)
+  "merge.warningsTitle": "Da sapere:", // (da approvare)
+  "merge.warning.allergens_added":
+    "«{name}» dichiarerà anche: {allergens}. Gli allergeni andranno confermati di nuovo.", // (da approvare)
+  "merge.warning.group_copied": "«{name}» prende il gruppo «{group}».", // (da approvare)
+  "merge.warning.stock_flag_differs":
+    "Uno dei due è a magazzino e l'altro no: resta come è impostato «{name}».", // (da approvare)
+  "merge.confirm": "Conferma unione", // (da approvare)
+  "merge.done": "«{source}» è stato unito a «{target}».", // (da approvare)
+  "merge.mergedInto": "unito a {name}", // (da approvare)
+  "merge.mergedIntoUnknown": "unito a un altro ingrediente", // (da approvare)
+  "merge.blocker.merge_same_ingredient": "Scegli un ingrediente diverso da questo.", // (da approvare)
+  "merge.blocker.merge_source_merged": "Questo ingrediente è già stato unito a un altro.", // (da approvare)
+  "merge.blocker.merge_target_unavailable":
+    "L'ingrediente scelto è disattivato o già unito a un altro: scegline uno attivo.", // (da approvare)
+  "merge.blocker.merge_unit_mismatch":
+    "I due ingredienti hanno unità base diverse: non si possono unire.", // (da approvare)
+  "merge.blocker.merge_drink_mismatch":
+    "Uno è una bevanda per la rivendita e l'altro no: non si possono unire.", // (da approvare)
+  "merge.blocker.merge_source_has_stock":
+    "Questo ingrediente ha ancora giacenza in magazzino: portala a zero con un conteggio (o usala) prima di unire.", // (da approvare)
+  "merge.blocker.merge_open_count":
+    "C'è un conteggio aperto con questo ingrediente: chiudilo o annullalo prima di unire.", // (da approvare)
+  "merge.blocker.merge_opening_draft":
+    "Questo ingrediente è in una giacenza iniziale non ancora registrata: registrala o toglilo prima di unire.", // (da approvare)
+  "merge.blocker.merge_recipe_conflict":
+    "In queste ricette ci sono già tutti e due, con unità o resa diverse: correggile prima di unire. {recipes}", // (da approvare)
+  "merge.blocker.merge_recipe_invalid":
+    "La nuova versione di queste ricette non sarebbe valida: aprile e correggile prima di unire. {recipes}", // (da approvare)
+  "merge.blocker.merge_staff_meal_conflict":
+    "Tutti e due hanno una regola per i pasti del personale, o quello scelto non è a magazzino: sistemala prima di unire.", // (da approvare)
 } as const;

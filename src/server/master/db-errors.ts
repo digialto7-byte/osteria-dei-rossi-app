@@ -50,6 +50,16 @@ const UNIQUE_BY_CONSTRAINT: [RegExp, ApiError][] = [
 ];
 
 const CHECK_BY_CONSTRAINT: [RegExp, ApiError][] = [
+  // A merged ingredient stays inactive for good (20261213100100_merge_ingredients.sql).
+  [
+    /ingredient_merged_ck/,
+    new ApiError(
+      409,
+      "ingredient_merged",
+      // (da approvare)
+      "Questo ingrediente è stato unito a un altro: non si può riattivare.",
+    ),
+  ],
   [/supplier_vat_number_ck/, new ApiError(422, "invalid_vat_number", "Partita IVA non valida.")],
   [
     /supplier_item_pack_(qty|count)_check/,

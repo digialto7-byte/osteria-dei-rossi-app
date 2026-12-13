@@ -4,7 +4,7 @@
 -- and a second merge of the same source refused.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(81);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-00000000000a', 'owner-a@example.test'),
@@ -31,7 +31,8 @@ create function pg_temp.uid(n int) returns uuid language sql immutable as $$
   select ('ee000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.act_as(auth_id uuid, tenant uuid, app_role text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object(
-    'sub', auth_id, 'role', 'authenticated', 'tenant_id', tenant, 'app_role', app_role, 'aal', 'aal1')::text, true)
+    'sub', auth_id, 'role', 'authenticated', 'tenant_id', tenant, 'app_role', app_role,
+    'aal', case app_role when 'admin' then 'aal2' else 'aal1' end)::text, true)
 $$;
 create function pg_temp.owner() returns void language sql as $$
   select pg_temp.act_as('a0000000-0000-4000-8000-00000000000a', '11111111-1111-4111-8111-111111111111', 'owner') $$;
@@ -72,7 +73,7 @@ insert into public.supplier (id, tenant_id, name) values
 -- 1 source and 2 target (kg); 3 litres; 4 a drink in kg; 5 another tenant; 6 with stock; 7 in an open count;
 -- 8 in a draft opening; 9 and 10 a recipe conflict pair; 11 inactive target; 12 merged earlier into 1.
 insert into public.ingredient (id, tenant_id, name, base_unit, allergens, is_drink, is_active) values
-  (pg_temp.uid(1), '11111111-1111-4111-8111-111111111111', 'Parmigiano (demo)', 'kg', '{latte}', false, true),
+  (pg_temp.uid(1), '11111111-1111-4111-8111-111111111111', 'Parmigiano (demo)', 'kg', '{latte,uova}', false, true),
   (pg_temp.uid(2), '11111111-1111-4111-8111-111111111111', 'Parmigiano Reggiano (demo)', 'kg', '{latte}', false, true),
   (pg_temp.uid(3), '11111111-1111-4111-8111-111111111111', 'Latte intero (demo)', 'l', '{latte}', false, true),
   (pg_temp.uid(4), '11111111-1111-4111-8111-111111111111', 'Caramelle da banco (demo)', 'kg', '{}', true, true),
@@ -83,7 +84,35 @@ insert into public.ingredient (id, tenant_id, name, base_unit, allergens, is_dri
   (pg_temp.uid(9), '11111111-1111-4111-8111-111111111111', 'Sale fino (demo)', 'kg', '{}', false, true),
   (pg_temp.uid(10), '11111111-1111-4111-8111-111111111111', 'Sale (demo)', 'kg', '{}', false, true),
   (pg_temp.uid(11), '11111111-1111-4111-8111-111111111111', 'Grana vecchio (demo)', 'kg', '{latte}', false, false),
-  (pg_temp.uid(12), '11111111-1111-4111-8111-111111111111', 'Parmigiano grattugiato (demo)', 'kg', '{latte}', false, true);
+  (pg_temp.uid(12), '11111111-1111-4111-8111-111111111111', 'Parmigiano grattugiato (demo)', 'kg', '{latte}', false, true),
+  (pg_temp.uid(13), '11111111-1111-4111-8111-111111111111', 'Burro chiarificato (demo)', 'kg', '{latte}', false, true),
+  (pg_temp.uid(14), '11111111-1111-4111-8111-111111111111', 'Uova (demo)', 'pz', '{uova}', false, true),
+  (pg_temp.uid(15), '11111111-1111-4111-8111-111111111111', 'Uova fresche (demo)', 'pz', '{uova}', false, true),
+  (pg_temp.uid(16), '11111111-1111-4111-8111-111111111111', 'Uova bio (demo)', 'pz', '{uova}', false, true);
+-- 1 has a group, 2 none (copied); 2's allergens are confirmed by the owner (cleared by the merge, which adds uova).
+update public.ingredient set stock_group = 'latticini' where id = pg_temp.uid(1);
+update public.ingredient set allergens_confirmed_at = now(), allergens_confirmed_by = 'a1000000-0000-4000-8000-00000000000a'
+ where id = pg_temp.uid(2);
+-- Staff meal rules: 1 has one (moved to 2); 14 and 15 both have one (conflict).
+insert into public.staff_meal_rule (tenant_id, ingredient_id, default_count, created_by, updated_by) values
+  ('11111111-1111-4111-8111-111111111111', pg_temp.uid(1), 0.2, 'a1000000-0000-4000-8000-00000000000a', 'a1000000-0000-4000-8000-00000000000a'),
+  ('11111111-1111-4111-8111-111111111111', pg_temp.uid(14), 2, 'a1000000-0000-4000-8000-00000000000a', 'a1000000-0000-4000-8000-00000000000a'),
+  ('11111111-1111-4111-8111-111111111111', pg_temp.uid(15), 2, 'a1000000-0000-4000-8000-00000000000a', 'a1000000-0000-4000-8000-00000000000a');
+-- Invoices: one received (in review flow) with a line and a suggestion on 1; one rejected with a line on 1 (frozen).
+insert into public.invoice (id, tenant_id, file_path, file_mime, file_size_bytes) values
+  (pg_temp.uid(301), '11111111-1111-4111-8111-111111111111',
+   '11111111-1111-4111-8111-111111111111/2026/' || pg_temp.uid(301) || '.pdf', 'application/pdf', 2048);
+insert into public.invoice (id, tenant_id, status, file_path, file_mime, file_size_bytes) values
+  (pg_temp.uid(302), '11111111-1111-4111-8111-111111111111', 'rejected',
+   '11111111-1111-4111-8111-111111111111/2026/' || pg_temp.uid(302) || '.pdf', 'application/pdf', 2048);
+insert into public.invoice_line (id, tenant_id, invoice_id, position, raw_description, qty, unit_price, line_amount,
+    field_confidence, extracted, ingredient_id, suggested_ingredient_id, mapping_source) values
+  (pg_temp.uid(311), '11111111-1111-4111-8111-111111111111', pg_temp.uid(301), 1, 'Parmigiano 24 mesi', 1, 20, 20, '{}', '{}',
+   pg_temp.uid(1), null, 'manual'),
+  (pg_temp.uid(312), '11111111-1111-4111-8111-111111111111', pg_temp.uid(301), 2, 'Parmigiano scaglie', 1, 22, 22, '{}', '{}',
+   null, pg_temp.uid(1), null),
+  (pg_temp.uid(321), '11111111-1111-4111-8111-111111111111', pg_temp.uid(302), 1, 'Parmigiano', 1, 20, 20, '{}', '{}',
+   pg_temp.uid(1), null, 'manual');
 
 -- Supplier items: 1 and 2 each have a preferred one; 12 has one too.
 insert into public.supplier_item (id, tenant_id, supplier_id, ingredient_id, supplier_code, pack_qty, pack_unit, is_preferred) values
@@ -149,8 +178,9 @@ select matches(pg_temp.merge(1, 11), '^P0001 merge_target_unavailable', 'an inac
 select matches(pg_temp.merge(6, 2), '^P0001 merge_source_has_stock', 'a source with stock on hand');
 select matches(pg_temp.merge(7, 2), '^P0001 merge_open_count', 'a source in an open count');
 select matches(pg_temp.merge(8, 2), '^P0001 merge_opening_draft', 'a source in a draft opening');
-select is(pg_temp.merge(2, 6), 'ok', 'stock on the target does not block');
-select pg_temp.owner();
+select matches(pg_temp.merge(14, 15), '^P0001 merge_staff_meal_conflict', 'both have a staff meal rule');
+select is(pg_temp.merge(13, 6), 'ok', 'stock on the target does not block');
+select is(pg_temp.merge(16, 15), 'ok', 'a target''s own staff meal rule does not block when the source has none');
 
 -- The preview lists every blocker without raising.
 select is(pg_temp.preview(6, 9) -> 'blockers' -> 0 ->> 'code', 'merge_source_has_stock', 'the preview names the stock blocker');
@@ -186,6 +216,12 @@ select is(jsonb_array_length(pg_temp.preview(1, 2) -> 'recipes'), 3, 'preview: R
 select is((select count(*)::int from jsonb_array_elements(pg_temp.preview(1, 2) -> 'recipes') r
             where (r ->> 'combined')::boolean), 1, 'preview: one recipe combines two lines');
 select is(jsonb_array_length(pg_temp.preview(1, 2) -> 'blockers'), 0, 'preview: no blockers');
+select is(pg_temp.preview(1, 2) -> 'allergensAdded', '["uova"]'::jsonb, 'preview: uova is added to the target');
+select is(pg_temp.preview(1, 2) ->> 'groupCopied', 'latticini', 'preview: the group is copied');
+select is(pg_temp.preview(1, 2) ->> 'staffMealRule', 'moved', 'preview: the staff meal rule moves');
+select is((pg_temp.preview(1, 2) ->> 'invoiceLines')::int, 2, 'preview: two invoice lines in review are re-pointed');
+select ok(pg_temp.preview(1, 2) -> 'warnings' @> '[{"code": "allergens_added"}, {"code": "group_copied"}]',
+  'preview: both as warnings');
 
 -- Ledger and history counts before.
 reset role;
@@ -211,6 +247,21 @@ select is((select count(*)::int from public.supplier_item where ingredient_id = 
 select is((select count(*)::int from public.supplier_item where ingredient_id = pg_temp.uid(2) and is_preferred), 1,
   'the target keeps exactly one preferred item (its own)');
 select ok((select is_preferred from public.supplier_item where id = pg_temp.uid(603)), 'the target''s preferred item stays preferred');
+
+-- Invoice lines: review lines re-pointed, the rejected (frozen) line untouched.
+select is((select ingredient_id from public.invoice_line where id = pg_temp.uid(311)), pg_temp.uid(2), 'review line re-pointed');
+select is((select suggested_ingredient_id from public.invoice_line where id = pg_temp.uid(312)), pg_temp.uid(2),
+  'review suggestion re-pointed');
+select is((select ingredient_id from public.invoice_line where id = pg_temp.uid(321)), pg_temp.uid(1), 'rejected line untouched');
+
+-- Target: allergens added (confirmation cleared), group copied; staff meal rule moved.
+select is((select allergens from public.ingredient where id = pg_temp.uid(2)), '{uova,latte}'::public.allergen[],
+  'the target declares the source''s allergens too');
+select is((select allergen_status from public.ingredient where id = pg_temp.uid(2)), 'declared', 'and must be confirmed again');
+select is((select stock_group from public.ingredient where id = pg_temp.uid(2)), 'latticini', 'the target takes the group');
+select ok((select not is_active from public.staff_meal_rule where ingredient_id = pg_temp.uid(1)), 'the source''s rule is closed');
+select is((select default_count from public.staff_meal_rule where ingredient_id = pg_temp.uid(2) and is_active), 0.2::numeric,
+  'and copied onto the target');
 
 -- The source is retired with a pointer; the earlier merge now points one hop at the target.
 select is((select is_active from public.ingredient where id = pg_temp.uid(1)), false, 'the source is inactive');
@@ -260,6 +311,9 @@ select is((select created_by from public.audit_event where action = 'ingredient.
 -- Second merge and merged ingredients as targets.
 set local role authenticated;
 select pg_temp.owner();
+select ok(not exists (select 1 from public.ingredient_costs() c where c.ingredient_id = pg_temp.uid(1))
+          and exists (select 1 from public.ingredient_costs() c where c.ingredient_id = pg_temp.uid(2)),
+  'the costs list (and the connector''s costi_ingredienti) no longer shows the source');
 select matches(pg_temp.merge(1, 2), '^P0001 merge_source_merged', 'a second merge of the source is refused');
 select matches(pg_temp.merge(9, 1), '^P0001 merge_target_unavailable', 'a merged ingredient is not a target');
 select matches(pg_temp.run(format('update public.ingredient set is_active = true where id = %L', pg_temp.uid(1))),

@@ -301,7 +301,19 @@ export type ErrorCode =
   | "opening_date_in_future"
   | "opening_date_too_old"
   | "opening_date_after_receipt"
-  | "opening_reason_invalid";
+  | "opening_reason_invalid"
+  | "ingredient_merged"
+  | "merge_same_ingredient"
+  | "merge_source_merged"
+  | "merge_target_unavailable"
+  | "merge_unit_mismatch"
+  | "merge_drink_mismatch"
+  | "merge_source_has_stock"
+  | "merge_open_count"
+  | "merge_opening_draft"
+  | "merge_recipe_conflict"
+  | "merge_recipe_invalid"
+  | "merge_staff_meal_conflict";
 
 /** A per-item problem attached to an error, e.g. one invalid row of an import. */
 export type ErrorDetail = Record<string, string | number>;
