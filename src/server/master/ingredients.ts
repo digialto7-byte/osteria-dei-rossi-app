@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INGREDIENT_GROUPS, type IngredientGroup } from "@/lib/ingredients/groups";
 import { BASE_UNITS, type BaseUnit } from "@/lib/units";
 import { definedOnly, type ResourceSpec } from "./resource";
 import { NON_EMPTY_MESSAGE, nonEmpty, trimmedText } from "./schemas";
@@ -40,7 +41,8 @@ interface IngredientRow {
   id: string;
   name: string;
   base_unit: BaseUnit;
-  category: string | null;
+  stock_group: IngredientGroup | null;
+  is_drink: boolean;
   is_stock: boolean;
   allergens: Allergen[] | null;
   allergen_status: AllergenStatus;
@@ -53,7 +55,10 @@ export interface Ingredient {
   id: string;
   name: string;
   baseUnit: BaseUnit;
-  category: string | null;
+  /** One of the fixed groups; null = «Da assegnare». */
+  group: IngredientGroup | null;
+  /** Bought for resale: tracked as stock, never offered as a recipe ingredient. */
+  isDrink: boolean;
   isStock: boolean;
   /** null = not stated (not "none"). */
   allergens: Allergen[] | null;
@@ -66,12 +71,13 @@ export interface Ingredient {
 export const ingredientSpec: ResourceSpec<IngredientRow, Ingredient> = {
   table: "ingredient",
   columns:
-    "id, name, base_unit, category, is_stock, allergens, allergen_status, allergens_confirmed_at, default_shelf_life_days, is_active",
+    "id, name, base_unit, stock_group, is_drink, is_stock, allergens, allergen_status, allergens_confirmed_at, default_shelf_life_days, is_active",
   toItem: (row) => ({
     id: row.id,
     name: row.name,
     baseUnit: row.base_unit,
-    category: row.category,
+    group: row.stock_group,
+    isDrink: row.is_drink,
     isStock: row.is_stock,
     allergens: row.allergens,
     allergenStatus: row.allergen_status,
@@ -81,8 +87,11 @@ export const ingredientSpec: ResourceSpec<IngredientRow, Ingredient> = {
   }),
 };
 
+export const ingredientGroup = z.enum(INGREDIENT_GROUPS);
+
 const editable = {
-  category: z.string().trim().max(60).nullable().optional(),
+  group: ingredientGroup.nullable().optional(),
+  isDrink: z.boolean().optional(),
   isStock: z.boolean().optional(),
   // null: back to "not stated". Changing the list clears a confirmation (database trigger).
   allergens: allergenList.nullable().optional(),
@@ -92,6 +101,9 @@ const editable = {
 export const createIngredientBody = z.object({
   name: trimmedText(120),
   baseUnit: z.enum(BASE_UNITS),
+  // Legacy free text, still accepted on create for parity with app.create_ingredient (the connector's crea_ingrediente,
+  // tests/config/mcp-catalogue-parity). No screen sends it; stock_group replaces it.
+  category: z.string().trim().max(60).nullable().optional(),
   ...editable,
 });
 
@@ -105,7 +117,8 @@ type Editable = Partial<z.infer<typeof updateIngredientBody>>;
 function editableColumns(body: Editable) {
   return {
     name: body.name,
-    category: body.category,
+    stock_group: body.group,
+    is_drink: body.isDrink,
     is_stock: body.isStock,
     allergens: body.allergens,
     default_shelf_life_days: body.defaultShelfLifeDays,
@@ -113,9 +126,26 @@ function editableColumns(body: Editable) {
 }
 
 export function ingredientInsert(body: z.infer<typeof createIngredientBody>) {
-  return definedOnly({ ...editableColumns(body), base_unit: body.baseUnit });
+  return definedOnly({
+    ...editableColumns(body),
+    category: body.category,
+    base_unit: body.baseUnit,
+  });
 }
 
 export function ingredientPatch(body: z.infer<typeof updateIngredientBody>) {
   return definedOnly({ ...editableColumns(body), is_active: body.isActive });
+}
+
+/** PATCH /api/ingredients/groups: move several items to a group and/or set the drink flag at once. */
+export const bulkGroupBody = z
+  .object({
+    ids: z.array(z.uuid()).min(1).max(500),
+    group: ingredientGroup.nullable().optional(),
+    isDrink: z.boolean().optional(),
+  })
+  .refine((body) => body.group !== undefined || body.isDrink !== undefined, NON_EMPTY_MESSAGE);
+
+export function bulkGroupPatch(body: z.infer<typeof bulkGroupBody>) {
+  return definedOnly({ stock_group: body.group, is_drink: body.isDrink });
 }

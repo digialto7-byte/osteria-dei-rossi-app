@@ -199,6 +199,10 @@ insert into p27_objs values ('app_fn', 'invoice_has_live_stock');
 insert into p27_objs values
   ('public_fn', 'set_invoice_competence_month'), ('column', 'invoice.utility_bill'), ('column', 'invoice.competence_month'),
   ('constraint', 'invoice.invoice_competence_month_ck');
+-- Ingredient groups and drinks for resale (20261212100100_ingredient_groups_drinks.sql), left out on purpose: the two ingredient columns and the
+-- group check (app.validate_recipe_lines, app.connector_write_apply and app.connector_write_code are re-created with the same signatures).
+insert into p27_objs values
+  ('column', 'ingredient.stock_group'), ('column', 'ingredient.is_drink'), ('constraint', 'ingredient.ingredient_stock_group_ck');
 -- SP5 PR 1 (20261209100300_entitlements_catalogue.sql, 20261209100400_entitlements_functions.sql), left out on purpose: the three append-only entitlement tables
 -- and the observation log (app_table), the tenant insert trigger, the resolution and check helpers, and the two public RPCs (connector_enabled keeps its line above).
 insert into p27_objs values

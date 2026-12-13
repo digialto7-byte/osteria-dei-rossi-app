@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { looksLikeCharge } from "@/lib/invoices/charge-lines";
 import { ApiError } from "@/lib/api/errors";
 import {
   MEASURE_UNITS,
@@ -346,6 +347,11 @@ function toReviewLine(
       row.suggested_ingredient_id && suggested
         ? { ingredientId: suggested.id, ingredientName: suggested.name }
         : null,
+    chargeSuggested:
+      row.is_stock &&
+      row.ingredient_id === null &&
+      row.reviewed_at === null &&
+      looksLikeCharge(row.raw_description),
     lowConfidenceFields,
     checks,
     highlights,

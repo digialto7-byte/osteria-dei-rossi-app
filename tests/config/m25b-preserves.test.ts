@@ -19,6 +19,8 @@ const PAGES = [
   "(owner)/anagrafiche/fornitori/[id]/estratto-conto",
   "(owner)/anagrafiche/importa",
   "(owner)/anagrafiche/ingredienti",
+  // Ingredient groups (founder 2026-12-12), on purpose.
+  "(owner)/anagrafiche/ingredienti/gruppi",
   "(owner)/anagrafiche/ubicazioni",
   "(owner)/avvisi",
   "(owner)/chiusura",
@@ -316,6 +318,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261209102000_fixed_cost_invoice_charges.sql",
   // Utility bills, credit notes and the competence month (2026-12-12): one migration, added here on purpose.
   "20261212100000_extraction_credit_note_and_error_detail.sql",
+  // Ingredient groups and drinks for resale (founder 2026-12-12): one migration, added here on purpose.
+  "20261212100100_ingredient_groups_drinks.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {
@@ -342,7 +346,7 @@ const BASE_ONLY_AFTER = [
 
 describe("URLs stay put (ADR-030)", () => {
   it("lists 61 pages", () => {
-    expect(PAGES).toHaveLength(64); // Re-pinned on purpose by web push PR B (was 63): /impostazioni/notifiche.  re-pinned on purpose by the MCP connector (PR 1; was 62): /impostazioni/claude. Re-pinned on purpose by SP2 (step S10; was 61)
+    expect(PAGES).toHaveLength(65); // Re-pinned on purpose by ingredient groups (was 64): /anagrafiche/ingredienti/gruppi. Re-pinned on purpose by web push PR B (was 63): /impostazioni/notifiche.  re-pinned on purpose by the MCP connector (PR 1; was 62): /impostazioni/claude. Re-pinned on purpose by SP2 (step S10; was 61)
   });
 
   for (const route of PAGES) {

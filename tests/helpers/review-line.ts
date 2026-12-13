@@ -31,6 +31,7 @@ export function makeLine(over: Partial<ReviewLine> = {}): ReviewLine {
     received: null,
     mappingSource: "manual",
     suggestion: null,
+    chargeSuggested: false,
     lowConfidenceFields: [],
     checks: [],
     highlights: [],

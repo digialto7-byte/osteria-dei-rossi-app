@@ -6,11 +6,15 @@ import {
 } from "@/server/master/ingredients";
 import { insertRow, listRows, parseActiveFilter } from "@/server/master/resource";
 
-export const GET = withApi({ roles: ["owner", "admin", "chef"] }, async ({ request, supabase }) =>
-  Response.json({
-    ingredients: await listRows(supabase, ingredientSpec, parseActiveFilter(new URL(request.url))),
-  }),
-);
+/** `?use=recipe` (the recipe editor's picker) leaves out drinks for resale: they are never recipe ingredients. */
+export const GET = withApi({ roles: ["owner", "admin", "chef"] }, async ({ request, supabase }) => {
+  const url = new URL(request.url);
+  const filters: Record<string, string> =
+    url.searchParams.get("use") === "recipe" ? { is_drink: "false" } : {};
+  return Response.json({
+    ingredients: await listRows(supabase, ingredientSpec, parseActiveFilter(url), filters),
+  });
+});
 
 export const POST = withApi(
   { roles: ["owner", "admin"], body: createIngredientBody },

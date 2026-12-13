@@ -22,6 +22,18 @@ describe("mapRecipeDbError", () => {
     expect(mapped.message).not.toContain(code);
   });
 
+  it("recipe_invalid carries a drink line as a field problem (ingredient_is_drink)", () => {
+    const mapped = err(
+      "P0001",
+      "recipe_invalid",
+      '[{"field": "lines.0.ingredientId", "code": "ingredient_is_drink"}]',
+    );
+    expect(mapped.status).toBe(422);
+    expect(mapped.details).toEqual([
+      { field: "lines.0.ingredientId", code: "ingredient_is_drink" },
+    ]);
+  });
+
   it("version_conflict is 409 and names the current version in the text and in details", () => {
     const mapped = err("P0001", "version_conflict", '{"currentVersion":3}');
     expect(mapped.status).toBe(409);

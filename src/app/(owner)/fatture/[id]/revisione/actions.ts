@@ -1,3 +1,4 @@
+import type { IngredientGroup } from "@/lib/ingredients/groups";
 import type { ReviewLine } from "@/server/invoices/review-types";
 
 /** `null` is success; a string is the Italian message to show next to what failed. */
@@ -7,6 +8,8 @@ export interface IngredientOption {
   id: string;
   name: string;
   baseUnit: ReviewLine["unit"] & string;
+  /** Shown in the line picker; absent or null = «Da assegnare». */
+  group?: IngredientGroup | null;
 }
 
 export interface CostCentreOption {
