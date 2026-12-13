@@ -107,7 +107,6 @@ export type ErrorCode =
   | "recipe_too_deep"
   | "recipe_unchanged"
   | "recipe_type_conflict"
-  | "recipe_drink_ingredient"
   | "recipe_name_taken"
   | "recipe_inactive"
   | "recipe_price_forbidden"

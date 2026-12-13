@@ -23,7 +23,7 @@ import { useSuccessNote } from "@/components/use-success-note";
 import { apiJson } from "@/lib/api/client";
 import { t } from "@/lib/i18n";
 import { INGREDIENT_GROUPS, type IngredientGroup } from "@/lib/ingredients/groups";
-import { byGroup, groupLabel, suggestionBatches } from "@/lib/ingredients/group-view";
+import { byGroup, chunkIds, groupLabel, suggestionBatches } from "@/lib/ingredients/group-view";
 import { canEditMasterData } from "@/lib/master/master-access";
 import type { Ingredient } from "@/server/master/ingredients";
 import type { GroupSuggestion } from "@/server/master/ingredient-groups";
@@ -45,6 +45,8 @@ export default function IngredientGroupsPage() {
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<GroupSuggestion[] | null>(null);
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
+  // The «Bevanda» tick of each suggestion, confirmed apart from its group (cooking wine stays an ingredient).
+  const [acceptedDrinks, setAcceptedDrinks] = useState<Set<string>>(new Set());
   const [noSuggestions, setNoSuggestions] = useState(false);
 
   const flip = (set: Set<string>, ids: string[], on: boolean) => {
@@ -81,12 +83,14 @@ export default function IngredientGroupsPage() {
 
   async function move() {
     if (selected.size === 0) return;
-    if (await send([{ ids: [...selected], group: target || null }])) setSelected(new Set());
+    const bodies = chunkIds([...selected]).map((ids) => ({ ids, group: target || null }));
+    if (await send(bodies)) setSelected(new Set());
   }
 
   async function setDrink(isDrink: boolean) {
     if (selected.size === 0) return;
-    if (await send([{ ids: [...selected], isDrink }])) setSelected(new Set());
+    if (await send(chunkIds([...selected]).map((ids) => ({ ids, isDrink }))))
+      setSelected(new Set());
   }
 
   async function suggest() {
@@ -100,11 +104,12 @@ export default function IngredientGroupsPage() {
     setNoSuggestions(found.length === 0);
     setSuggestions(found.length > 0 ? found : null);
     setAccepted(new Set(found.map((suggestion) => suggestion.id)));
+    setAcceptedDrinks(new Set(found.filter((s) => s.isDrink).map((s) => s.id)));
   }
 
   async function confirmSuggestions() {
     if (!suggestions) return;
-    const batches = suggestionBatches(suggestions, accepted);
+    const batches = suggestionBatches(suggestions, accepted, acceptedDrinks);
     if (batches.length === 0) return setSuggestions(null);
     if (await send(batches)) setSuggestions(null);
   }
@@ -232,9 +237,20 @@ export default function IngredientGroupsPage() {
                               }
                             />
                           )}
-                          {(item.isDrink || suggestion?.isDrink) && (
-                            <Badge tone="info">{t("ingredients.drinkBadge")}</Badge>
+                          {suggestion?.isDrink && !item.isDrink && (
+                            <Checkbox
+                              label={t("ingredients.isDrink")}
+                              aria-label={t("groups.suggestedDrink", { name: item.name })}
+                              disabled={!accepted.has(item.id)}
+                              checked={accepted.has(item.id) && acceptedDrinks.has(item.id)}
+                              onChange={(event) =>
+                                setAcceptedDrinks(
+                                  flip(acceptedDrinks, [item.id], event.target.checked),
+                                )
+                              }
+                            />
                           )}
+                          {item.isDrink && <Badge tone="info">{t("ingredients.drinkBadge")}</Badge>}
                         </div>
                       </LedgerRow>
                     );

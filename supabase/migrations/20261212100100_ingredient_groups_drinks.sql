@@ -6,9 +6,10 @@
 --
 -- is_drink: an explicit flag, set by a person (never derived from the group, so wine for cooking stays an ingredient
 -- even in «Vino e alcolici»). A drink is a stock item: price, stock and purchases are tracked as before, but
--- app.validate_recipe_lines refuses it as a recipe line, so create_recipe, create_recipe_version, import_recipes and
--- the connector's crea_ricetta / nuova_versione_ricetta all refuse it (recipe_drink_ingredient). Existing recipe
--- versions are not touched (immutable): only a new version is checked.
+-- app.validate_recipe_lines refuses it as a recipe line (recipe_invalid, field code ingredient_is_drink), so
+-- create_recipe, create_recipe_version and import_recipes (row-tagged like every other line error) refuse it, and the
+-- connector's crea_ricetta / nuova_versione_ricetta answer drink_not_ingredient. Existing recipe versions are not
+-- touched (immutable): only a new version is checked.
 --
 -- category (free text) stays: the CSV import procedure and app.create_ingredient still read and write it. The screens
 -- and /api/ingredients no longer show or edit it; its few hand-typed values are mapped to stock_group below.
@@ -41,8 +42,7 @@ update public.ingredient
  where category is not null
    and lower(btrim(category)) in ('carne', 'latticini', 'vino', 'caffè', 'caffe', 'pasta fresca');
 
--- As 20261023100300_recipe_versions.sql, plus: a drink for resale is refused (recipe_drink_ingredient, detail
--- [{field, code: ingredient_is_drink}]). It is raised before recipe_invalid so the connector can name it.
+-- As 20261023100300_recipe_versions.sql, plus: a drink for resale is refused with the field code ingredient_is_drink.
 create or replace function app.validate_recipe_lines(p_tenant uuid, p_type public.recipe_type, p_lines jsonb)
   returns jsonb
   language plpgsql stable
@@ -50,7 +50,6 @@ create or replace function app.validate_recipe_lines(p_tenant uuid, p_type publi
 as $$
 declare
   errs jsonb := '[]';
-  drinks jsonb := '[]';
   warnings jsonb := '[]';
   l record;
   ing record;
@@ -71,7 +70,7 @@ begin
       if not found then
         errs := errs || jsonb_build_object('field', v_field, 'code', 'unknown_ingredient');
       elsif ing.is_drink then
-        drinks := drinks || jsonb_build_object('field', v_field, 'code', 'ingredient_is_drink');
+        errs := errs || jsonb_build_object('field', v_field, 'code', 'ingredient_is_drink');
       elsif not ing.is_active then
         errs := errs || jsonb_build_object('field', v_field, 'code', 'ingredient_inactive');
       elsif app.recipe_unit_dimension(v_unit) is distinct from
@@ -105,9 +104,6 @@ begin
       warnings := warnings || jsonb_build_object('line', l.i + 1, 'code', 'yield_above_one');
     end if;
   end loop;
-  if jsonb_array_length(drinks) > 0 then
-    raise exception 'recipe_drink_ingredient' using errcode = 'P0001', detail = drinks::text;
-  end if;
   if jsonb_array_length(errs) > 0 then
     raise exception 'recipe_invalid' using errcode = 'P0001', detail = errs::text;
   end if;
@@ -129,4 +125,89 @@ as $$
     when p_message = 'recipe_drink_ingredient' then 'drink_not_ingredient'
     when p_state in ('P0001', '22023', '22P02', '22003', '22007', '22008', '23502', '23503', '23514', '2201E') then 'invalid_request'
     else 'internal' end
+$$;
+
+-- As 20261208102300_connector_catalogue_write.sql, plus: a recipe refused because a line is a drink for resale is re-raised
+-- as recipe_drink_ingredient (same detail), which app.connector_write_code names drink_not_ingredient.
+create or replace function app.connector_write_apply(p_tool text, p_body jsonb) returns jsonb
+  language plpgsql
+  volatile
+  security definer
+  set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.tenant_id();
+  v_user uuid := app.app_user_id();
+  v jsonb;
+  v_id uuid;
+  v_before record;
+  v_after record;
+  v_msg text;
+  v_det text;
+begin
+  if v_tenant is null or v_user is null then
+    raise exception 'insufficient_privilege' using errcode = '42501';
+  end if;
+  case p_tool
+    when 'crea_ingrediente' then
+      v := app.create_ingredient(p_body - 'unitPriceEur');
+      v_id := (v ->> 'id')::uuid;
+      if p_body ? 'unitPriceEur' then
+        perform public.set_ingredient_manual_price(v_id, (p_body -> 'unitPriceEur')::numeric);
+      end if;
+      select c.basis, c.unit_cost into v_after from app.ingredient_unit_costs(v_tenant, array[v_id], null) c;
+      insert into public.audit_event (tenant_id, entity_type, entity_id, action, after, created_by)
+        values (v_tenant, 'ingredient', v_id, 'ingredient.created_by_connector',
+                jsonb_build_object('name', v ->> 'name', 'baseUnit', v ->> 'baseUnit', 'unitPrice', p_body -> 'unitPriceEur'), v_user);
+      return v || jsonb_build_object('basis', v_after.basis, 'unitCostEur', v_after.unit_cost);
+    when 'prezzo_ingrediente' then
+      v_id := (p_body ->> 'ingredientId')::uuid;
+      select c.basis, c.unit_cost into v_before from app.ingredient_unit_costs(v_tenant, array[v_id], null) c;
+      if not found then
+        raise exception 'not_found' using errcode = 'P0002';
+      end if;
+      if p_body ->> 'basis' = 'manual' then
+        perform public.set_ingredient_manual_price(v_id, (p_body -> 'unitPriceEur')::numeric);
+      else
+        perform public.set_ingredient_cost_basis(v_id, (p_body ->> 'basis')::public.cost_basis);
+      end if;
+      select c.basis, c.unit_cost into v_after from app.ingredient_unit_costs(v_tenant, array[v_id], null) c;
+      -- A call that changes nothing (the procedures then write nothing) writes no audit row either.
+      if (v_before.basis, v_before.unit_cost) is distinct from (v_after.basis, v_after.unit_cost) then
+        insert into public.audit_event (tenant_id, entity_type, entity_id, action, before, after, created_by)
+          values (v_tenant, 'ingredient', v_id, 'ingredient.cost_set_by_connector',
+                  jsonb_build_object('basis', v_before.basis, 'unitCost', v_before.unit_cost),
+                  jsonb_build_object('basis', v_after.basis, 'unitPrice', p_body -> 'unitPriceEur'), v_user);
+      end if;
+      return jsonb_build_object('ingredientId', v_id, 'name', (select i.name from public.ingredient i where i.tenant_id = v_tenant and i.id = v_id),
+                                'from', jsonb_build_object('basis', v_before.basis, 'unitCostEur', v_before.unit_cost),
+                                'to', jsonb_build_object('basis', v_after.basis, 'unitCostEur', v_after.unit_cost));
+    when 'crea_ricetta', 'nuova_versione_ricetta' then
+      begin
+        if p_tool = 'crea_ricetta' then
+          v := public.create_recipe((p_body ->> 'type')::public.recipe_type, p_body - 'type');
+        else
+          v := public.create_recipe_version((p_body ->> 'recipeKey')::uuid, (p_body -> 'baseVersion')::integer, p_body - 'recipeKey' - 'baseVersion');
+        end if;
+      exception when sqlstate 'P0001' then
+        get stacked diagnostics v_msg = message_text, v_det = pg_exception_detail;
+        if v_msg = 'recipe_invalid' and v_det like '%"ingredient_is_drink"%' then
+          raise exception 'recipe_drink_ingredient' using errcode = 'P0001', detail = v_det;
+        end if;
+        raise;
+      end;
+      v_id := (v ->> 'key')::uuid;
+      if p_tool = 'crea_ricetta' then
+        insert into public.audit_event (tenant_id, entity_type, entity_id, action, after, created_by)
+          values (v_tenant, 'recipe', v_id, 'recipe.created_by_connector',
+                  jsonb_build_object('name', btrim(p_body ->> 'name'), 'type', p_body ->> 'type', 'version', 1), v_user);
+      else
+        insert into public.audit_event (tenant_id, entity_type, entity_id, action, after, created_by)
+          values (v_tenant, 'recipe', v_id, 'recipe.versioned_by_connector', jsonb_build_object('version', (v ->> 'version')::integer), v_user);
+      end if;
+    else
+      raise exception 'invalid_request' using errcode = '22023';
+  end case;
+  return app.connector_recipe_view(v_tenant, v_id, (v ->> 'version')::integer) || jsonb_build_object('warnings', coalesce(v -> 'warnings', '[]'::jsonb));
+end
 $$;

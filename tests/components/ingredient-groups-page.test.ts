@@ -107,6 +107,26 @@ describe("Gruppi", () => {
     );
   });
 
+  it("confirms the group and the drink flag separately: a declined «Bevanda» is not sent", async () => {
+    render(createElement(IngredientGroupsPage));
+    fireEvent.click(await screen.findByRole("button", { name: "Suggerisci gruppi" }));
+    const drink = (await screen.findByRole("checkbox", {
+      name: "«Bevanda per la rivendita» per COCA COLA 33 CL",
+    })) as HTMLInputElement;
+    expect(drink.checked).toBe(true);
+    expect(
+      screen.queryByRole("checkbox", { name: "«Bevanda per la rivendita» per Manzo muscolo" }),
+    ).toBeNull();
+    fireEvent.click(drink);
+    fireEvent.click(screen.getByRole("button", { name: "Conferma i suggerimenti selezionati" }));
+    await waitFor(() =>
+      expect(patches()).toEqual([
+        { ids: [MANZO.id], group: "carne_pesce" },
+        { ids: [COCA.id], group: "bevande" },
+      ]),
+    );
+  });
+
   it("discarding suggestions writes nothing", async () => {
     render(createElement(IngredientGroupsPage));
     fireEvent.click(await screen.findByRole("button", { name: "Suggerisci gruppi" }));

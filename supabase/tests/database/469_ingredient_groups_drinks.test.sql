@@ -1,9 +1,10 @@
 -- Ingredient groups and drinks for resale (20261212100100_ingredient_groups_drinks.sql): the fixed group keys, the
--- column grants, and that a drink is refused as a recipe line by create_recipe and create_recipe_version with
--- recipe_drink_ingredient (the connector names it drink_not_ingredient), while a normal ingredient still works.
+-- column grants, and that a drink is refused as a recipe line (field code ingredient_is_drink) by create_recipe,
+-- create_recipe_version and import_recipes (row-tagged), and by the connector (drink_not_ingredient), while a normal
+-- ingredient, cooking wine included, still works.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-00000000000a', 'owner-a@example.test'),
@@ -73,10 +74,14 @@ select is(pg_temp.run(format('update public.ingredient set is_drink = true, stoc
   'vino_alcolici', pg_temp.uid(903))), 'ok', 'an owner sets the group and the drink flag');
 
 select matches(pg_temp.run(format('select public.create_recipe(%L, %L)', 'sub', pg_temp.sub('Sugo (demo)', 902))),
-  '^P0001 recipe_drink_ingredient \| .*"code": "ingredient_is_drink", "field": "lines.0.ingredientId"',
+  '^P0001 recipe_invalid \| .*"code": "ingredient_is_drink", "field": "lines.0.ingredientId"',
   'create_recipe refuses a drink for resale');
 select matches(pg_temp.run(format('select public.create_recipe(%L, %L)', 'sub', pg_temp.sub('Brasato (demo)', 903))),
-  '^P0001 recipe_drink_ingredient', 'a wine flagged as a drink is refused too');
+  '"code": "ingredient_is_drink"', 'a wine flagged as a drink is refused too');
+select matches(pg_temp.run(format('select public.import_recipes(%L, false)', jsonb_build_array(jsonb_build_object(
+    'name', 'Sugo importato (demo)', 'type', 'sub', 'outputQty', 1, 'outputUnit', 'l',
+    'lines', jsonb_build_array(jsonb_build_object('ingredient', 'Coca Cola 33 cl (demo)', 'qty', 0.2, 'unit', 'l', 'yieldFactor', 1)))))),
+  '^P0001 recipe_invalid \| .*"row": 1, "code": "ingredient_is_drink"', 'import_recipes refuses it and names the file row');
 select is(pg_temp.run(format('select public.create_recipe(%L, %L)', 'sub', pg_temp.sub('Risotto (demo)', 901))),
   'ok', 'cooking wine (not a drink) is still an ingredient');
 
@@ -85,9 +90,17 @@ select is(pg_temp.run(format('update public.ingredient set is_drink = false wher
   'ok', 'a chef''s update runs but RLS changes nothing');
 select matches(pg_temp.run(format('select public.create_recipe_version(%L, 1, %L)',
     (select recipe_key from public.recipe where name = 'Risotto (demo)'), pg_temp.sub('Risotto (demo)', 902))),
-  '^P0001 recipe_drink_ingredient', 'create_recipe_version refuses a drink for resale');
+  '^P0001 recipe_invalid \| .*"code": "ingredient_is_drink"', 'create_recipe_version refuses a drink for resale');
 
+-- The connector's apply step (run as the definer owner would, under the owner's claims) names the refusal.
 reset role;
+select pg_temp.act_as('a0000000-0000-4000-8000-00000000000a', '11111111-1111-4111-8111-111111111111', 'owner');
+select matches(pg_temp.run(format('select app.connector_write_apply(%L, %L)', 'crea_ricetta',
+    pg_temp.sub('Sugo connettore (demo)', 902) || '{"type": "sub"}')),
+  '^P0001 recipe_drink_ingredient \| .*"code": "ingredient_is_drink"', 'crea_ricetta is refused as recipe_drink_ingredient');
+select is(app.connector_write_code('P0001', 'recipe_drink_ingredient'), 'drink_not_ingredient',
+  'which the connector answers as drink_not_ingredient');
+
 select is((select is_drink from public.ingredient where id = pg_temp.uid(902)), true,
   'the chef could not clear the drink flag');
 

@@ -22,15 +22,13 @@ describe("mapRecipeDbError", () => {
     expect(mapped.message).not.toContain(code);
   });
 
-  it("recipe_drink_ingredient is 422 with the line that holds the drink", () => {
+  it("recipe_invalid carries a drink line as a field problem (ingredient_is_drink)", () => {
     const mapped = err(
       "P0001",
-      "recipe_drink_ingredient",
+      "recipe_invalid",
       '[{"field": "lines.0.ingredientId", "code": "ingredient_is_drink"}]',
     );
     expect(mapped.status).toBe(422);
-    expect(mapped.code).toBe("recipe_drink_ingredient");
-    expect(mapped.message).toContain("bevanda");
     expect(mapped.details).toEqual([
       { field: "lines.0.ingredientId", code: "ingredient_is_drink" },
     ]);

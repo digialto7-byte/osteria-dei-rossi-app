@@ -3518,8 +3518,6 @@ export const it = {
   "costCentres.countsAsFixedLabel": "Conta nei costi fissi: {name}", // (da approvare)
   "costCentres.countsAsFixedHint":
     "Le righe «Non a magazzino» delle fatture approvate di questi centri entrano nei costi fissi del mese della fattura.", // (da approvare)
-  "recipeError.recipe_drink_ingredient":
-    "Una bevanda per la rivendita non può essere un ingrediente: togli quella riga.", // (da approvare)
   "recipeCode.ingredient_is_drink": "è una bevanda per la rivendita, non un ingrediente", // (da approvare)
   "ingredientGroup.none": "Da assegnare", // (da approvare)
   "ingredientGroup.carne_pesce": "Carne e pesce", // (da approvare)
@@ -3539,7 +3537,7 @@ export const it = {
   "groups.title": "Gruppi", // (da approvare)
   "groups.link": "Gruppi", // (da approvare)
   "groups.intro":
-    "Ogni articolo di magazzino sta in un gruppo, per leggere gli acquisti del mese per gruppo. Seleziona gli articoli e usa «Sposta in gruppo»; «Suggerisci gruppi» propone un gruppo dalle parole del nome, ma non salva nulla finché non confermi.", // (da approvare)
+    "Ogni articolo di magazzino sta in un gruppo, per leggere gli acquisti del mese per gruppo. Seleziona gli articoli e usa «Sposta in gruppo»; «Suggerisci gruppi» propone un gruppo dalle parole del nome, ma non salva nulla finché non confermi; «Bevanda per la rivendita» si conferma a parte, così il vino da cucina resta un ingrediente.", // (da approvare)
   "groups.select": "Seleziona {name}", // (da approvare)
   "groups.selectGroup": "Seleziona tutto il gruppo {group}", // (da approvare)
   "groups.selected": "{n} selezionati", // (da approvare)
@@ -3558,4 +3556,5 @@ export const it = {
   "review.chargeSuggested": "Spesa/addebito? da confermare", // (da approvare)
   "review.chargeSuggestedHint":
     "La descrizione sembra una spesa (trasporto, cauzione, lavorazione…), non un prodotto: è preselezionato «Non a magazzino». Scegli il centro di costo e salva per confermare, oppure togli la spunta.", // (da approvare)
+  "groups.suggestedDrink": "«Bevanda per la rivendita» per {name}", // (da approvare)
 } as const;

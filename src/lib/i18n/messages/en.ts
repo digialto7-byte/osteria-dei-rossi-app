@@ -3476,8 +3476,6 @@ export const en: Record<MessageKey, string> = {
   "costCentres.countsAsFixedLabel": "Counts as fixed cost: {name}",
   "costCentres.countsAsFixedHint":
     "The «Not stock» lines of the approved invoices of these centres count as fixed costs of the invoice's month.",
-  "recipeError.recipe_drink_ingredient":
-    "A drink for resale cannot be a recipe ingredient: remove that line.",
   "recipeCode.ingredient_is_drink": "is a drink for resale, not an ingredient",
   "ingredientGroup.none": "To assign",
   "ingredientGroup.carne_pesce": "Meat and fish",
@@ -3497,7 +3495,7 @@ export const en: Record<MessageKey, string> = {
   "groups.title": "Groups",
   "groups.link": "Groups",
   "groups.intro":
-    "Every stock item sits in a group, to read the month's purchases by group. Select items and use «Move to group»; «Suggest groups» proposes a group from the words of the name, but saves nothing until you confirm.",
+    "Every stock item sits in a group, to read the month's purchases by group. Select items and use «Move to group»; «Suggest groups» proposes a group from the words of the name, but saves nothing until you confirm; «Drink for resale» is confirmed separately, so cooking wine stays an ingredient.",
   "groups.select": "Select {name}",
   "groups.selectGroup": "Select the whole group {group}",
   "groups.selected": "{n} selected",
@@ -3515,4 +3513,5 @@ export const en: Record<MessageKey, string> = {
   "review.chargeSuggested": "Charge? to confirm",
   "review.chargeSuggestedHint":
     "The description looks like a charge (transport, deposit, processing…), not a product: «Not stock» is preselected. Choose the cost centre and save to confirm, or untick it.",
+  "groups.suggestedDrink": "«Drink for resale» for {name}",
 };

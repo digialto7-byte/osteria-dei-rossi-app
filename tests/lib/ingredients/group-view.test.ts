@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byGroup, groupLabel, suggestionBatches } from "@/lib/ingredients/group-view";
+import { byGroup, chunkIds, groupLabel, suggestionBatches } from "@/lib/ingredients/group-view";
 
 describe("groupLabel", () => {
   it("names the groups and «Da assegnare»", () => {
@@ -34,14 +34,34 @@ describe("suggestionBatches", () => {
   ];
 
   it("sends one body per group plus one for the drinks, only for accepted suggestions", () => {
-    expect(suggestionBatches(suggestions, new Set(["1", "2", "3"]))).toEqual([
+    expect(suggestionBatches(suggestions, new Set(["1", "2", "3"]), new Set(["1", "2"]))).toEqual([
       { ids: ["3"], group: "carne_pesce" },
       { ids: ["1", "2"], group: "bevande" },
       { ids: ["1", "2"], isDrink: true },
     ]);
   });
 
+  it("accepts a group without the drink flag (cooking wine)", () => {
+    expect(suggestionBatches(suggestions, new Set(["4"]), new Set())).toEqual([
+      { ids: ["4"], group: "vino_alcolici" },
+    ]);
+  });
+
+  it("never flags a drink whose group suggestion was declined", () => {
+    expect(suggestionBatches(suggestions, new Set(["3"]), new Set(["1"]))).toEqual([
+      { ids: ["3"], group: "carne_pesce" },
+    ]);
+  });
+
   it("sends nothing when nothing is accepted", () => {
     expect(suggestionBatches(suggestions, new Set())).toEqual([]);
+  });
+});
+
+describe("chunkIds", () => {
+  it("splits at 500 by default", () => {
+    const ids = Array.from({ length: 1001 }, (_, i) => String(i));
+    expect(chunkIds(ids).map((c) => c.length)).toEqual([500, 500, 1]);
+    expect(chunkIds([])).toEqual([]);
   });
 });
