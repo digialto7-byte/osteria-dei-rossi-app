@@ -75,8 +75,9 @@ select is(pg_temp.audit_rows('22222222-2222-4222-8222-222222222222'), 0, 'fixtur
 create temp table r1 as select pg_temp.set('{"locale": "en", "saleVatRates": [22, 10], "receiptTypes": ["fattura"], "paymentTypes": ["card", "cash"]}') as j;
 grant select on r1 to public;
 select is((select j ->> 'changed' from r1), 'true', 'set_tenant_settings as owner at aal2 changes the locale and the lists: changed true');
-select is((select j -> 'settings' from r1), '{"timeZone": "Europe/Rome", "locale": "en", "currency": "EUR", "receiptTypes": ["fattura"], "paymentTypes": ["card", "cash"], "saleVatRates": [10, 22]}'::jsonb,
-  'and answers the new settings, with saleVatRates (sorted ascending, no trailing zeros)');
+select is((select j -> 'settings' from r1), '{"timeZone": "Europe/Rome", "locale": "en", "currency": "EUR", "receiptTypes": ["fattura"], "paymentTypes": ["card", "cash"], "saleVatRates": [10, 22],
+  "printing": {"labelLengthMm": 40, "printScalePct": 100, "comandaPrint": false}}'::jsonb,
+  'and answers the new settings, with saleVatRates (sorted ascending, no trailing zeros) and the print settings (20261214100000)');
 select is((select public.tenant_settings()), '{"timeZone": "Europe/Rome", "locale": "en", "currency": "EUR", "receiptTypes": ["fattura"], "paymentTypes": ["card", "cash"]}'::jsonb, 'tenant_settings() reads them back, without saleVatRates');
 select is(app.sale_vat_rates('22222222-2222-4222-8222-222222222222'), array[10, 22]::numeric[], 'the sale list of B is [10, 22]');
 select is((select count(*)::int from public.tenant_vat_rate where tenant_id = '22222222-2222-4222-8222-222222222222'), 5, 'the five rate rows are still there (rows are never deleted)');

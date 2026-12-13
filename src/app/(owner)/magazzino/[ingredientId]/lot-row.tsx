@@ -16,10 +16,13 @@ export function LotRow({
   lot,
   unit,
   showTrace = false,
+  labelHref,
 }: {
   lot: LotItem;
   unit: BaseUnit;
   showTrace?: boolean;
+  /** The decant label page of a real lot (label printing, plan 2026-12-13 §3); none on the "Senza lotto" bucket. */
+  labelHref?: string;
 }) {
   const isLot = lot.rawLotId !== null;
   const expiry = isLot && lot.expiryState ? expiryView(lot.expiryState, lot.expiry) : null;
@@ -49,10 +52,19 @@ export function LotRow({
         {expiry && <Badge tone={expiry.tone}>{expiry.label}</Badge>}
       </div>
       <p className="num text-sm text-ink-muted [overflow-wrap:anywhere]">{parts.join(" · ")}</p>
-      {showTrace && lot.rawLotId !== null && (
-        <Link href={lotHref(lot.rawLotId)} className={`${linkClass} self-start`}>
-          {t("trace.link.lot")} ›
-        </Link>
+      {((showTrace && lot.rawLotId !== null) || (labelHref && isLot)) && (
+        <div className="flex flex-wrap gap-x-4">
+          {showTrace && lot.rawLotId !== null && (
+            <Link href={lotHref(lot.rawLotId)} className={`${linkClass} self-start`}>
+              {t("trace.link.lot")} ›
+            </Link>
+          )}
+          {labelHref && isLot && (
+            <Link href={labelHref} className={`${linkClass} self-start`}>
+              {t("print.decant.link")} ›
+            </Link>
+          )}
+        </div>
       )}
     </LedgerRow>
   );

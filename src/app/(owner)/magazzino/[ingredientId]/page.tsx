@@ -32,6 +32,7 @@ import type {
   StockOperation,
   TransferResult,
 } from "@/server/stock/types";
+import { decantLabelHref } from "@/lib/printing/label-view";
 import { LotRow } from "./lot-row";
 import { OperationRow } from "./operation-row";
 import { TransferForm, type TransferValues } from "./transfer-form";
@@ -209,6 +210,7 @@ export default function StockDetailPage({ params }: { params: Promise<{ ingredie
               lot={lot}
               unit={unit}
               showTrace={canTrace(role ?? undefined)}
+              labelHref={lot.rawLotId ? decantLabelHref(ingredientId, lot.rawLotId) : undefined}
             />
           ))}
         </LedgerList>

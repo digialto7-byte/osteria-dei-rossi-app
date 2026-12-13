@@ -3619,4 +3619,61 @@ export const it = {
     "La nuova versione di queste ricette non sarebbe valida: aprile e correggile prima di unire. {recipes}", // (da approvare)
   "merge.blocker.merge_staff_meal_conflict":
     "Tutti e due hanno una regola per i pasti del personale, o quello scelto non è a magazzino: sistemala prima di unire.", // (da approvare)
+  "nav.printing": "Stampa", // (da approvare)
+  "print.button.label": "Stampa etichetta", // (da approvare)
+  "print.button.test": "Stampa di prova", // (da approvare)
+  "print.help":
+    "Si apre la finestra di stampa del telefono: scegli la stampante Brother, carta 62 mm, scala 100 % (dimensioni reali, non «Adatta alla pagina»), poi tocca «Stampa».", // (da approvare)
+  "print.notSeen":
+    "La finestra di stampa non si è vista. Tocca di nuovo il pulsante oppure apri la pagina nel browser.", // (da approvare)
+  "print.failed":
+    "Il telefono non ha aperto la stampa. Apri la pagina nel browser e riprova da lì.", // (da approvare)
+  "print.fallback.hint":
+    "Se la stampa non si apre, apri questa pagina nel browser e tocca il pulsante da lì.", // (da approvare)
+  "print.fallback.iosHint":
+    "Nell'app installata su iPhone la stampa a volte non parte. Apri la pagina in Safari e tocca il pulsante da lì (Safari può chiederti di accedere), oppure copia il link e incollalo in Safari.", // (da approvare)
+  "print.fallback.open": "Apri nel browser", // (da approvare)
+  "print.fallback.copy": "Copia link", // (da approvare)
+  "print.fallback.copied": "Link copiato: incollalo in Safari.", // (da approvare)
+  "print.mode.line": "Questo dispositivo: {mode}", // (da approvare)
+  "print.mode.iosApp": "app installata su iPhone o iPad", // (da approvare)
+  "print.mode.app": "app installata", // (da approvare)
+  "print.mode.browser": "browser", // (da approvare)
+  "print.preview": "Anteprima a grandezza reale", // (da approvare)
+  "print.label.qr": "Codice QR: apre il lotto nell'app", // (da approvare)
+  "print.forbidden": "Le impostazioni di stampa sono riservate al titolare e all'amministratore.", // (da approvare)
+  "print.decant.title": "Etichetta di travaso", // (da approvare)
+  "print.decant.back": "Torna al magazzino", // (da approvare)
+  "print.decant.link": "Etichetta", // (da approvare)
+  "print.decant.help":
+    "Per i contenitori in cui travasi un prodotto ricevuto. La scadenza è quella del fornitore; la scadenza dopo l'apertura non è ancora registrata nell'app.", // (da approvare)
+  "print.decant.received": "Ricevuto: {date}", // (da approvare)
+  "print.decant.expiry": "Scadenza fornitore: {date}", // (da approvare)
+  "print.decant.lot": "Lotto fornitore: {code}", // (da approvare)
+  "print.decant.supplier": "Fornitore: {name}", // (da approvare)
+  "print.settings.link": "Impostazioni di stampa e prova di stampa", // (da approvare)
+  "print.settings.title": "Stampa", // (da approvare)
+  "print.settings.intro":
+    "Le etichette si stampano dal telefono sulla Brother QL-820NWBc (rotolo continuo da 62 mm). Qui scegli la lunghezza dell'etichetta e correggi la scala se la stampa esce più grande o più piccola.", // (da approvare)
+  "print.settings.labelLength": "Lunghezza etichetta (mm)", // (da approvare)
+  "print.settings.labelLengthHint": "La larghezza è sempre 62 mm. Lunghezza da {min} a {max} mm.", // (da approvare)
+  "print.settings.scale": "Scala di stampa (%)", // (da approvare)
+  "print.settings.scaleHint":
+    "100 % è la grandezza reale. Cambiala solo se la prova di stampa misura male: da {min} a {max} %.", // (da approvare)
+  "print.settings.save": "Salva", // (da approvare)
+  "print.settings.saved": "Impostazioni di stampa salvate.", // (da approvare)
+  "print.test.title": "Prova di stampa", // (da approvare)
+  "print.test.help":
+    "Stampa la prova e misura con un righello: la linea deve essere 50 mm e il riquadro 40 × 20 mm. Se la linea misura diversamente, scrivi la misura qui sotto e usa la scala suggerita.", // (da approvare)
+  "print.test.caption": "Prova di stampa · 62 × {length} mm · scala {scale} %", // (da approvare)
+  "print.test.ruler": "Questa linea: 50 mm", // (da approvare)
+  "print.test.box": "40 × 20 mm", // (da approvare)
+  "print.test.qr": "Codice QR di prova", // (da approvare)
+  "print.test.outcomeOpened": "La finestra di stampa si è aperta su questo dispositivo.", // (da approvare)
+  "print.test.outcomeNotSeen": "La finestra di stampa non si è vista su questo dispositivo.", // (da approvare)
+  "print.test.measured": "Quanto misura la linea stampata (mm)", // (da approvare)
+  "print.test.measuredHint": "Misura la linea da 50 mm sull'etichetta stampata e scrivi il numero.", // (da approvare)
+  "print.test.suggestion": "Scala suggerita: {scale} %", // (da approvare)
+  "venueSettingsError.print_setting_invalid":
+    "Valore non valido: usa un numero intero nei limiti indicati.", // (da approvare)
 } as const;

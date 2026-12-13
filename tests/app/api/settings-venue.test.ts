@@ -30,6 +30,7 @@ const SETTINGS = {
   receiptTypes: ["scontrino", "fattura"],
   paymentTypes: ["cash", "card", "other"],
   saleVatRates: [10, 22],
+  printing: { labelLengthMm: 40, printScalePct: 100, comandaPrint: false },
 };
 const CHANGE = { changed: true, settings: SETTINGS };
 const BODY = { saleVatRates: [10, 22] };
@@ -121,6 +122,7 @@ describe("PATCH /api/settings/venue", () => {
     ["receipt_type_invalid"],
     ["payment_type_invalid"],
     ["settings_list_empty"],
+    ["print_setting_invalid"],
   ])("P0001 %s is 422 with its Italian text", async (code) => {
     as("owner", { set_tenant_settings: [failure("P0001", code)] });
     const response = await patch(BODY);
@@ -172,6 +174,45 @@ describe("PATCH /api/settings/venue", () => {
   });
 });
 
+describe("PATCH /api/settings/venue: the print settings (label printing, plan 2026-12-13 §5)", () => {
+  it("labelLengthMm, printScalePct and comandaPrint go to set_tenant_settings untouched", async () => {
+    const body = { labelLengthMm: 50, printScalePct: 95, comandaPrint: true };
+    const response = await patch(body);
+    expect(response.status).toBe(200);
+    expect(client.rpc).toHaveBeenCalledWith("set_tenant_settings", { p_patch: body });
+    expect((await response.json()).settings.printing).toEqual(SETTINGS.printing);
+  });
+
+  it("an out-of-range number reaches the database (its 422 is the authority)", async () => {
+    as("owner", { set_tenant_settings: [failure("P0001", "print_setting_invalid")] });
+    const response = await patch({ labelLengthMm: 999 });
+    expect(response.status).toBe(422);
+    expect(client.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a length as text", { labelLengthMm: "40" }],
+    ["a scale as text", { printScalePct: "100" }],
+    ["comandaPrint as a word", { comandaPrint: "yes" }],
+  ])("%s is a 400 without any RPC", async (_name, body) => {
+    const response = await patch(body);
+    expect(response.status).toBe(400);
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each(["waiter", "chef"])("%s cannot change them: 403 before any RPC", async (role) => {
+    as(role);
+    expect((await patch({ comandaPrint: true })).status).toBe(403);
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
+  it("an answer without the printing block is refused (500)", async () => {
+    const { printing: _drop, ...rest } = SETTINGS;
+    as("owner", { set_tenant_settings: [ok({ changed: true, settings: rest })] });
+    expect((await patch({ labelLengthMm: 50 })).status).toBe(500);
+  });
+});
+
 describe("the venueSettingsError texts", () => {
   const CODES = [
     "locale_invalid",
@@ -179,6 +220,7 @@ describe("the venueSettingsError texts", () => {
     "receipt_type_invalid",
     "payment_type_invalid",
     "settings_list_empty",
+    "print_setting_invalid",
   ];
   it.each(CODES)("%s has an Italian and an English text", (code) => {
     const key = `venueSettingsError.${code}` as keyof typeof itMessages;

@@ -288,6 +288,7 @@ export type ErrorCode =
   | "cancel_closed"
   | "locale_invalid"
   | "settings_list_empty"
+  | "print_setting_invalid"
   // opening stock (plan 2026-11-18 §3.9)
   | "opening_draft_changed"
   | "opening_location_counted"

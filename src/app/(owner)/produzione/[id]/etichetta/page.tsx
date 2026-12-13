@@ -9,6 +9,14 @@ import { formatStockQty } from "@/lib/stock/stock-view";
 import type { BatchLabel } from "@/server/batches/types";
 import { negativesKey, type NegativeNote } from "../../negatives";
 import { LabelText } from "./label-text";
+import { BatchLabelContent } from "@/components/print/label-contents";
+import { PrintControls } from "@/components/print/print-controls";
+import { PrintSettingsLink } from "@/components/print/print-settings-link";
+import { PrintPage, PrintPreview, PrintSheet } from "@/components/print/print-sheet";
+import { usePrintSettings } from "@/components/print/use-print-settings";
+import { labelLines } from "@/lib/batches/batch-view";
+import { LABEL_WIDTH_MM } from "@/lib/printing/settings";
+import { batchQrUrl, labelPage } from "@/lib/printing/sheet";
 
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
@@ -16,7 +24,8 @@ const NOT_FOUND = 404;
 /**
  * The label text of a batch, to copy by hand. Reads /api/batches/:id/label only. Right after a split (`?diviso=1`)
  * it says which new lot was made. Right after a production (`?nuovo=1`) it also confirms the lot code and says which locations the production left negative (the notes the
- * production page left in session storage, which stay there for this tab).
+ * production page left in session storage, which stay there for this tab). Label printing (plan 2026-12-13 §3, ADR-052): «Stampa etichetta»
+ * opens the phone's print sheet with one 62 mm × (venue length) page; the QR carries the batch screen's address. This page is the reprint too.
  */
 export default function LabelPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -25,6 +34,8 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
   const [fresh, setFresh] = useState(false);
   const [wasSplit, setWasSplit] = useState(false);
   const [notes, setNotes] = useState<NegativeNote[]>([]);
+  const [origin, setOrigin] = useState<string | null>(null);
+  const print = usePrintSettings();
 
   useEffect(() => {
     // Reading the address and the notes the production page left is the effect's job here.
@@ -33,6 +44,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFresh(isNew);
     setWasSplit(query.get("diviso") === "1");
+    setOrigin(window.location.origin);
     if (isNew) {
       const stored = window.sessionStorage.getItem(negativesKey(id));
       if (stored) {
@@ -80,6 +92,16 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
         <>
           <LabelText label={label} />
           <Muted>{t("production.label.note")}</Muted>
+          {print.settings && origin ? (
+            <BatchLabelPrint
+              lines={labelLines(label)}
+              qrText={batchQrUrl(origin, label.batchId)}
+              lengthMm={print.settings.labelLengthMm}
+              scalePct={print.settings.printScalePct}
+            />
+          ) : (
+            <ErrorAlert message={print.error} />
+          )}
         </>
       ) : (
         <>
@@ -87,6 +109,38 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
           {!message && <Muted>{t("common.loading")}</Muted>}
         </>
       )}
+    </>
+  );
+}
+
+/** The printed label: the preview at real size, the «Stampa etichetta» controls and the sheet the printer gets. */
+function BatchLabelPrint({
+  lines,
+  qrText,
+  lengthMm,
+  scalePct,
+}: {
+  lines: string[];
+  qrText: string;
+  lengthMm: number;
+  scalePct: number;
+}) {
+  const content = (
+    <PrintPage widthMm={LABEL_WIDTH_MM} lengthMm={lengthMm}>
+      <BatchLabelContent
+        lines={lines}
+        qrText={qrText}
+        qrLabel={t("print.label.qr")}
+        lengthMm={lengthMm}
+      />
+    </PrintPage>
+  );
+  return (
+    <>
+      <PrintPreview label={t("print.preview")}>{content}</PrintPreview>
+      <PrintControls label={t("print.button.label")} />
+      <PrintSettingsLink />
+      <PrintSheet size={labelPage(lengthMm, scalePct)}>{content}</PrintSheet>
     </>
   );
 }
