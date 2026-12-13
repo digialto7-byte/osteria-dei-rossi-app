@@ -16,9 +16,13 @@ supplier items pointing at one ingredient) keeps working.
    granted to authenticated. They read one plan (`app.merge_ingredients_plan`), so the preview and the merge never disagree.
    Ingredients are SP5 `core` (`create_recipe` and `create_recipe_version` have no `require_feature`), so neither procedure has
    that line. `merge_ingredients` is listed as core in the procedure catalogue test (464).
-3. **Locks:** the recipe graph, then the invoices in review that map the source (invoice first, as in every review
-   procedure), then the supplier items, then the cost and stock locks of both ingredients, then both ingredient rows. The plan
-   is read again after the locks.
+3. **Locks** (reordered after code review): the invoices in review that map the source, then the supplier items of both
+   ingredients, then the recipe graph (exclusive), then the stock locks of both ingredients, then both ingredient rows
+   (`for no key update`). There are no cost locks: the merge never reads or writes a cost. `approve_invoice` takes invoice →
+   items → cost → graph (shared), and fire/produce take graph (shared) → cost → stock. An exclusive graph waiter must therefore
+   hold no cost lock, and must not hold the graph while it waits for an item. The race case `merge-vs-approve` in
+   `scripts/test-db-races.sh` deadlocks with the old order (graph first) and passes with this one. The plan is read again
+   after the locks.
 4. **Supplier items:** re-pointed to the target. If the target already has a preferred item, it stays the only preferred
    one.
 5. **Invoice lines:** lines of invoices that are not approved or rejected are re-pointed to the target (both `ingredient_id`
@@ -40,15 +44,18 @@ supplier items pointing at one ingredient) keeps working.
     copied onto the target. If the target already has a rule, or is not a stock item, the merge is refused with
     `merge_staff_meal_conflict`.
 12. **Earlier merges** into the source are re-pointed to the target, so the pointer is always one hop.
-13. **Retire:** the source gets `is_active = false`, `merged_into` and `merged_at`, and is never deleted. Pickers, group
+13. **Guard:** a trigger on `invoice_line` and `supplier_item` refuses mapping a merged ingredient (`ingredient_merged`, 409
+    in the API). It takes FOR SHARE on the ingredient row, so it waits for a merge in flight and then sees its result. This way
+    a mapping that races the merge cannot later post stock to the retired source.
+14. **Retire:** the source gets `is_active = false`, `merged_into` and `merged_at`, and is never deleted. Pickers, group
     suggestions, counts and recipe validation already leave inactive ingredients out. `public.ingredient_costs` (the costs
     screen and the MCP tool `costi_ingredienti`) now also leaves merged ingredients out.
-14. **Refusals:** same ingredient (`merge_same_ingredient`); not found or another tenant (404); source already merged; target
+15. **Refusals:** same ingredient (`merge_same_ingredient`); not found or another tenant (404); source already merged; target
     merged or inactive; different base unit; drink vs non-drink; source has stock; open count containing the source; draft
     opening-stock line for the source; recipe conflict or invalid new version; staff-meal conflict. Each has an Italian
     message in the API. Warnings only: allergens added, group copied, `is_stock` differs.
-15. **Audit:** one `audit_event` `ingredient.merged` per merge, entity = the source, `after` = {targetId, supplierItems,
+16. **Audit:** one `audit_event` `ingredient.merged` per merge, entity = the source, `after` = {targetId, supplierItems,
     recipes, invoiceLines, staffMealRule, allergensAdded, groupCopied}.
-16. **API and UI:** `GET /api/ingredients/[id]/merge?target=…` returns the preview; `POST /api/ingredients/[id]/merge
+17. **API and UI:** `GET /api/ingredients/[id]/merge?target=…` returns the preview; `POST /api/ingredients/[id]/merge
     {targetId}` runs the merge. On the ingredient screen, «Unisci con…» (owner and admin) opens: pick the target, read the
     preview, then «Conferma unione». Help text sits behind `InfoTip`. No MCP tool.

@@ -80,6 +80,14 @@ describe("mapReviewError", () => {
     },
   );
 
+  it("maps the merged-ingredient guard to 409 ingredient_merged with an Italian sentence", () => {
+    expect(mapped(p0001("ingredient_merged"))).toEqual({
+      status: 409,
+      code: "ingredient_merged",
+      message: "Questo ingrediente è stato unito a un altro: scegli quello che lo sostituisce.",
+    });
+  });
+
   it("maps a backstop unique violation on the ledgers to 409 conflict", () => {
     for (const name of [
       "payable_invoice_uq",

@@ -4,7 +4,7 @@
 -- and a second merge of the same source refused.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(81);
+select plan(88);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-00000000000a', 'owner-a@example.test'),
@@ -88,7 +88,10 @@ insert into public.ingredient (id, tenant_id, name, base_unit, allergens, is_dri
   (pg_temp.uid(13), '11111111-1111-4111-8111-111111111111', 'Burro chiarificato (demo)', 'kg', '{latte}', false, true),
   (pg_temp.uid(14), '11111111-1111-4111-8111-111111111111', 'Uova (demo)', 'pz', '{uova}', false, true),
   (pg_temp.uid(15), '11111111-1111-4111-8111-111111111111', 'Uova fresche (demo)', 'pz', '{uova}', false, true),
-  (pg_temp.uid(16), '11111111-1111-4111-8111-111111111111', 'Uova bio (demo)', 'pz', '{uova}', false, true);
+  (pg_temp.uid(16), '11111111-1111-4111-8111-111111111111', 'Uova bio (demo)', 'pz', '{uova}', false, true),
+  (pg_temp.uid(17), '11111111-1111-4111-8111-111111111111', 'Pepe (demo)', 'kg', '{}', false, true),
+  (pg_temp.uid(18), '11111111-1111-4111-8111-111111111111', 'Pepe nero (demo)', 'kg', '{}', false, true),
+  (pg_temp.uid(19), '11111111-1111-4111-8111-111111111111', 'Noce moscata (demo)', 'kg', '{}', false, true);
 -- 1 has a group, 2 none (copied); 2's allergens are confirmed by the owner (cleared by the merge, which adds uova).
 update public.ingredient set stock_group = 'latticini' where id = pg_temp.uid(1);
 update public.ingredient set allergens_confirmed_at = now(), allergens_confirmed_by = 'a1000000-0000-4000-8000-00000000000a'
@@ -209,6 +212,18 @@ select matches(pg_temp.merge(9, 10), '^P0001 merge_recipe_conflict \| .*Salamoia
 -- Earlier merge: 12 into 1 (no recipes, one supplier item).
 select is(pg_temp.merge(12, 1), 'ok', '12 merged into 1');
 select is((select merged_into from public.ingredient where id = pg_temp.uid(12)), pg_temp.uid(1), '12 points at 1');
+select matches(pg_temp.merge(12, 2), '^P0001 merge_source_merged', 'an already merged source is refused');
+
+-- R6 uses 17 and 19; 19 is deactivated afterwards, so R6's new version would not be valid: the merge names R6.
+select is(pg_temp.run(format('select public.create_recipe(%L, %L)', 'sub',
+  pg_temp.sub('Salsa al pepe (demo)', jsonb_build_array(pg_temp.line(17, 5), pg_temp.line(19, 1))))), 'ok', 'R6');
+select is(pg_temp.run(format('update public.ingredient set is_active = false where id = %L', pg_temp.uid(19))), 'ok',
+  '19 deactivated');
+select is(pg_temp.preview(17, 18) -> 'blockers',
+  '[{"code": "merge_recipe_invalid", "recipes": ["Salsa al pepe (demo)"]}]'::jsonb,
+  'the preview names the recipe whose new version would be invalid');
+select is(pg_temp.merge(17, 18), 'P0001 merge_recipe_invalid | ["Salsa al pepe (demo)"]',
+  'the merge refuses it with the recipe in DETAIL');
 
 -- Preview of 1 -> 2.
 select is((pg_temp.preview(1, 2) ->> 'supplierItems')::int, 3, 'preview: three supplier items move');
@@ -316,6 +331,15 @@ select ok(not exists (select 1 from public.ingredient_costs() c where c.ingredie
   'the costs list (and the connector''s costi_ingredienti) no longer shows the source');
 select matches(pg_temp.merge(1, 2), '^P0001 merge_source_merged', 'a second merge of the source is refused');
 select matches(pg_temp.merge(9, 1), '^P0001 merge_target_unavailable', 'a merged ingredient is not a target');
+select matches(pg_temp.run(format(
+    'insert into public.supplier_item (supplier_id, ingredient_id, supplier_code, pack_qty, pack_unit) values (%L, %L, %L, 1, %L)',
+    pg_temp.uid(701), pg_temp.uid(1), 'P-NEW', 'kg')),
+  '^P0001 ingredient_merged', 'a new supplier item cannot name a merged ingredient');
+reset role;
+select matches(pg_temp.run(format('update public.invoice_line set ingredient_id = %L where id = %L', pg_temp.uid(1), pg_temp.uid(311))),
+  '^P0001 ingredient_merged', 'an invoice line cannot be mapped to a merged ingredient');
+set local role authenticated;
+select pg_temp.owner();
 select matches(pg_temp.run(format('update public.ingredient set is_active = true where id = %L', pg_temp.uid(1))),
   '^23514 ', 'a merged ingredient cannot be reactivated');
 

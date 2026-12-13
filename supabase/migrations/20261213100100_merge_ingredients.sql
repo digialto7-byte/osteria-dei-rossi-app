@@ -272,9 +272,15 @@ begin
 end
 $$;
 
--- One transaction. Lock order: the recipe graph; the invoices in review that map the source (as every review procedure,
--- the invoice first); the supplier items; the ingredient cost and stock locks of both ingredients; both ingredient rows. The
--- plan is read after the locks, so nothing it checked can change before the writes.
+-- One transaction. Lock order (code review, 2026-12-13): the invoices in review that map the source, then the supplier items
+-- of both ingredients (the prefix approve_invoice takes: invoice, items), then the recipe graph EXCLUSIVE, then the stock
+-- locks of both ingredients, then both ingredient rows. approve_invoice takes invoice -> items -> cost locks -> graph (shared),
+-- and fire/produce take graph (shared) -> cost -> stock, so an exclusive graph waiter must hold no cost lock (it would deadlock
+-- with fire) and must not hold the graph while waiting for an item (it would deadlock with an approval): the merge takes no
+-- cost lock at all (it reads and writes no cost) and takes the graph after the items. Stock writers take the graph before
+-- their stock locks, or never. The ingredient rows are FOR NO KEY UPDATE: no key changes, so foreign-key inserts that
+-- reference them (KEY SHARE) are not blocked. The plan is read after the locks, so nothing it checked can change before the
+-- writes.
 create function public.merge_ingredients(p_source uuid, p_target uuid) returns jsonb
   language plpgsql
   volatile
@@ -298,7 +304,6 @@ begin
   -- Shape and existence before any lock (raises not_found / merge_same_ingredient).
   perform app.merge_ingredients_plan(v_tenant, p_source, p_target);
 
-  perform app.lock_recipe_graph(v_tenant);
   perform 1 from public.invoice i
    where i.tenant_id = v_tenant and i.status not in ('approved', 'rejected')
      and exists (select 1 from public.invoice_line il
@@ -310,12 +315,12 @@ begin
    where si.tenant_id = v_tenant and si.ingredient_id in (p_source, p_target)
    order by si.id
      for update;
-  perform app.lock_ingredient_costs(v_tenant, array[p_source, p_target]);
+  perform app.lock_recipe_graph(v_tenant);
   perform app.lock_ingredient_stock(v_tenant, array[p_source, p_target]);
   perform 1 from public.ingredient i
    where i.tenant_id = v_tenant and i.id in (p_source, p_target)
    order by i.id
-     for update;
+     for no key update;
 
   v_plan := app.merge_ingredients_plan(v_tenant, p_source, p_target);
   if jsonb_array_length(v_plan -> 'blockers') > 0 then
@@ -405,6 +410,38 @@ revoke all on function public.merge_ingredients_preview(uuid, uuid), public.merg
   from public, anon;
 grant execute on function public.merge_ingredients_preview(uuid, uuid), public.merge_ingredients(uuid, uuid)
   to authenticated;
+
+-- A merged ingredient is never mapped again (code review, 2026-12-13): an invoice line or a supplier item that names one is
+-- refused, so a mapping that races the merge cannot later post stock to the retired source (ruling A). FOR SHARE waits for a
+-- merge in flight (it holds the ingredient row FOR NO KEY UPDATE) and then reads its result.
+create function app.ingredient_not_merged_guard() returns trigger
+  language plpgsql
+  security definer
+  set search_path = ''
+as $$
+declare
+  v_merged uuid;
+begin
+  if new.ingredient_id is not null and (tg_op = 'INSERT' or new.ingredient_id is distinct from old.ingredient_id) then
+    -- Lock first, then look: a filter on merged_into in the locking query would skip the row without waiting.
+    select i.merged_into into v_merged from public.ingredient i
+     where i.tenant_id = new.tenant_id and i.id = new.ingredient_id
+       for share;
+    if v_merged is not null then
+      raise exception 'ingredient_merged' using errcode = 'P0001';
+    end if;
+  end if;
+  return new;
+end
+$$;
+revoke all on function app.ingredient_not_merged_guard() from public, anon, authenticated, service_role;
+
+create trigger invoice_line_ingredient_not_merged
+  before insert or update of ingredient_id on public.invoice_line
+  for each row execute function app.ingredient_not_merged_guard();
+create trigger supplier_item_ingredient_not_merged
+  before insert or update of ingredient_id on public.supplier_item
+  for each row execute function app.ingredient_not_merged_guard();
 
 -- As 20261023110100_ingredient_cost.sql, plus: a merged (retired) ingredient is not listed. The costs screen and the
 -- connector's costi_ingredienti read this; the source's purchases stay readable through history and merged_into.

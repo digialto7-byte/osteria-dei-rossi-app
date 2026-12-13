@@ -131,6 +131,12 @@ const PROCEDURE_ERRORS: Record<string, [status: number, code: ErrorCode, message
   invoice_line_frozen: [409, "conflict", "La fattura è già stata decisa e non si può modificare."],
   append_only: [409, "conflict", "Le registrazioni già fatte non si possono modificare."],
   payable_immutable: [409, "conflict", "Le registrazioni già fatte non si possono modificare."],
+  // The merged-ingredient guard (20261213100100_merge_ingredients.sql). (da approvare)
+  ingredient_merged: [
+    409,
+    "ingredient_merged",
+    "Questo ingrediente è stato unito a un altro: scegli quello che lo sostituisce.",
+  ],
 };
 
 const fromProcedure = ([status, code, message]: [number, ErrorCode, string]) =>

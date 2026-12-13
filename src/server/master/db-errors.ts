@@ -83,6 +83,15 @@ export function mapDbError(error: DbError): ApiError | Error {
     ]);
   }
   // The allergen guard trigger: the JWT said owner but the person's row is no longer an owner.
+  // The merged-ingredient guard on supplier items (20261213100100_merge_ingredients.sql).
+  if (error.code === "P0001" && error.message === "ingredient_merged") {
+    return new ApiError(
+      409,
+      "ingredient_merged",
+      // (da approvare)
+      "Questo ingrediente è stato unito a un altro: scegli quello che lo sostituisce.",
+    );
+  }
   if (error.code === "P0001" && error.message === "confirmer_not_owner") {
     return new ApiError(403, "forbidden", "Operazione non consentita per il tuo ruolo.");
   }
