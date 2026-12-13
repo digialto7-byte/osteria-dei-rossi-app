@@ -49,7 +49,7 @@ export function RecipeEditor(props: Props) {
   const load = useCallback(async () => {
     const [me, ingredients, recipes, detail] = await Promise.all([
       apiJson<{ user: { role: string } }>("/api/me"),
-      apiJson<{ ingredients: IngredientOption[] }>("/api/ingredients"),
+      apiJson<{ ingredients: IngredientOption[] }>("/api/ingredients?use=recipe"),
       apiJson<{ recipes: RecipeSummary[] }>("/api/recipes"),
       recipeKey
         ? apiJson<{ recipe: RecipeDetail }>(`/api/recipes/${recipeKey}`)

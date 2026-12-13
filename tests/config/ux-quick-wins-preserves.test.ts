@@ -61,7 +61,8 @@ import { COLOR_TOKENS } from "@/lib/design/tokens";
 // Re-pinned on purpose by fixed costs by cost centre (was 20261209101800_entitlements_connector_booking_extraction.sql).
 // Re-pinned on purpose: invoice-level charges in the fixed costs (founder 2026-12-05).
 // Re-pinned on purpose by the utility-bill and credit-note extraction fix (competence month, 2026-12-12).
-const NEWEST_MIGRATION = "20261212100000_extraction_credit_note_and_error_detail.sql";
+// Re-pinned on purpose by ingredient groups and drinks for resale (founder 2026-12-12).
+const NEWEST_MIGRATION = "20261212100100_ingredient_groups_drinks.sql";
 
 describe("UX quick wins add no migration and no token", () => {
   it("keeps the newest migration", () => {

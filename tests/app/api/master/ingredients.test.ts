@@ -21,7 +21,8 @@ const ROW = {
   id: ID,
   name: "Farina",
   base_unit: "kg",
-  category: "Secco",
+  stock_group: "dispensa",
+  is_drink: false,
   is_stock: true,
   allergens: ["glutine"],
   allergen_status: "declared",
@@ -33,7 +34,8 @@ const ITEM = {
   id: ID,
   name: "Farina",
   baseUnit: "kg",
-  category: "Secco",
+  group: "dispensa",
+  isDrink: false,
   isStock: true,
   allergens: ["glutine"],
   allergenStatus: "declared",
@@ -55,7 +57,7 @@ describe("POST /api/ingredients", () => {
       jsonRequest(BASE, {
         name: "Farina",
         baseUnit: "kg",
-        category: "Secco",
+        group: "dispensa",
         allergens: ["glutine"],
         defaultShelfLifeDays: 180,
       }),
@@ -65,10 +67,32 @@ describe("POST /api/ingredients", () => {
     expect(client.query.insert).toHaveBeenCalledWith({
       name: "Farina",
       base_unit: "kg",
-      category: "Secco",
+      stock_group: "dispensa",
       allergens: ["glutine"],
       default_shelf_life_days: 180,
     });
+  });
+
+  it("rejects a group outside the eight fixed keys", async () => {
+    const response = await collection.POST(
+      jsonRequest(BASE, { name: "Farina", baseUnit: "kg", group: "secco" }),
+    );
+    expect(response.status).toBe(400);
+    expect(client.query.insert).not.toHaveBeenCalled();
+  });
+
+  it("still accepts the legacy category on create (parity with app.create_ingredient), but not on PATCH", async () => {
+    await collection.POST(jsonRequest(BASE, { name: "Farina", baseUnit: "kg", category: "Secco" }));
+    expect(client.query.insert).toHaveBeenCalledWith({
+      name: "Farina",
+      base_unit: "kg",
+      category: "Secco",
+    });
+    const patched = await item.PATCH(
+      jsonRequest(`${BASE}/${ID}`, { category: "Secco" }, { method: "PATCH" }),
+      routeContext({ id: ID }),
+    );
+    expect(patched.status).toBe(400);
   });
 
   it("rejects a base unit other than kg, l, pz", async () => {
@@ -106,6 +130,12 @@ describe("GET and PATCH", () => {
     expect(await response.json()).toEqual({ ingredients: [ITEM] });
   });
 
+  it("?use=recipe leaves out drinks for resale", async () => {
+    as("chef", { ingredient: [ok([ROW])] });
+    await collection.GET(new Request(`${BASE}?use=recipe`));
+    expect(client.query.eq).toHaveBeenCalledWith("is_drink", "false");
+  });
+
   it("a waiter may not read", async () => {
     as("waiter");
     expect((await collection.GET(new Request(BASE))).status).toBe(403);
@@ -132,6 +162,14 @@ describe("GET and PATCH", () => {
     expect(client.query.update).toHaveBeenCalledWith({ is_active: false });
     const listed = await collection.GET(new Request(`${BASE}?active=false`));
     expect((await listed.json()).ingredients[0].isActive).toBe(false);
+  });
+
+  it("PATCH sets the group back to «Da assegnare» and flags a drink", async () => {
+    await item.PATCH(
+      jsonRequest(`${BASE}/${ID}`, { group: null, isDrink: true }, { method: "PATCH" }),
+      routeContext({ id: ID }),
+    );
+    expect(client.query.update).toHaveBeenCalledWith({ stock_group: null, is_drink: true });
   });
 
   it("GET by id for an invalid uuid is 404", async () => {

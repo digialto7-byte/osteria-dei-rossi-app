@@ -11,6 +11,7 @@ type Coded = Extract<
   | "recipe_unchanged"
   | "recipe_type_conflict"
   | "recipe_invalid"
+  | "recipe_drink_ingredient"
 >;
 
 // The recipe procedures raise P0001 with the code as the message. The database text is never sent.
@@ -22,6 +23,7 @@ const PROCEDURE_ERRORS: Record<Coded, number> = {
   recipe_unchanged: 422,
   recipe_type_conflict: 422,
   recipe_invalid: 422,
+  recipe_drink_ingredient: 422,
 };
 
 const PRICE_FORBIDDEN = "recipe_price_forbidden";

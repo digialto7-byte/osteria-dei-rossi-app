@@ -46,8 +46,11 @@ const isUnmapped = (line: ReviewLine) => line.isStock && !line.isSplit && line.i
  */
 export function lineBadges(line: ReviewLine): LineBadge[] {
   const badges: LineBadge[] = [];
-  if (isUnmapped(line)) {
+  if (isUnmapped(line) && !line.chargeSuggested) {
     badges.push({ id: "unmapped", tone: "warning", text: t("review.badge.unmapped") });
+  }
+  if (line.chargeSuggested) {
+    badges.push({ id: "charge-suggested", tone: "warning", text: t("review.chargeSuggested") });
   }
   if (!line.isStock) {
     badges.push({

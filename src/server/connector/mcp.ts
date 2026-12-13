@@ -31,6 +31,7 @@ export const TOOL_CODES = [
   "slot_unavailable",
   "name_taken",
   "version_conflict",
+  "drink_not_ingredient",
   "internal",
 ] as const;
 export type ToolCode = (typeof TOOL_CODES)[number];
@@ -54,6 +55,8 @@ export const TOOL_MESSAGES: Record<ToolCode, string> = {
   name_taken: "Esiste già un ingrediente o una ricetta con questo nome: scegline un altro.",
   version_conflict:
     "La ricetta è cambiata nel frattempo: rileggila con ricette e prepara di nuovo la nuova versione.",
+  drink_not_ingredient:
+    "Una bevanda per la rivendita (es. Coca Cola, vino da carta) non può essere un ingrediente: togli quella riga o usa un ingrediente da cucina.",
   internal: "Errore interno: riprova tra poco.",
 };
 
