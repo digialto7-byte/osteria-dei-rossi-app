@@ -1608,6 +1608,21 @@ export const en: Record<MessageKey, string> = {
   "fixedCost.month.empty": "No fixed cost in this month.",
   "fixedCost.month.previous": "‹ previous month",
   "fixedCost.month.next": "next month ›",
+  "monthlySpend.title": "Monthly spend", // (da approvare)
+  "monthlySpend.total": "Month total", // (da approvare)
+  "monthlySpend.purchases": "Purchases", // (da approvare)
+  "monthlySpend.fixed": "Fixed costs", // (da approvare)
+  "monthlySpend.purchasesByGroup": "Purchases by group", // (da approvare)
+  "monthlySpend.fixedByCentre": "Fixed costs by cost centre", // (da approvare)
+  "monthlySpend.noPurchases": "No purchases this month.", // (da approvare)
+  "monthlySpend.notCounted": "Not counted as fixed costs: {amount}", // (da approvare)
+  "monthlySpend.help.total":
+    "Stock purchases plus fixed costs of the month, VAT excluded. Approved invoices count in their competence month (when set) or their invoice date's month.", // (da approvare)
+  "monthlySpend.help.purchases":
+    "Stock lines of approved invoices, net of credited quantities and with their share of the invoice charges. Stock lines have no cost centre: purchases are a single item. «Unassigned»: a line with no ingredient or an ingredient with no group.", // (da approvare)
+  "monthlySpend.help.fixed": "The same amounts as the Fixed costs by month card.", // (da approvare)
+  "monthlySpend.help.notCounted":
+    "Lines in cost centres that do not count as fixed costs: left out of the total.", // (da approvare)
   "costs.fixed.title": "Fixed costs",
   "costs.fixed.month": "Fixed costs of the month",
   "costs.fixed.sold": "Plates sold in the last 30 days",
@@ -3443,6 +3458,7 @@ export const en: Record<MessageKey, string> = {
   "connector.consent.error.generic": "I cannot complete the connection.", // (da approvare)
   "nav.notifications": "Phone notifications", // (da approvare)
   "nav.fixedCosts": "Fixed costs", // (da approvare)
+  "nav.monthlySpend": "Monthly spend", // (da approvare)
   "nav.costCentres": "Cost centres", // (da approvare)
   "nav.password": "Set or change password",
   "webPush.title": "Notifications", // (da approvare)

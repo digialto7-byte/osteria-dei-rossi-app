@@ -325,6 +325,8 @@ describe("AppShellView, the section row (phone)", () => {
     expect(links("section-nav").map((l) => [l.text, l.href])).toEqual([
       ["Fatture", "/fatture"],
       ["Pagamenti", "/pagamenti"],
+      // Re-pinned on purpose by «Spesa del mese» (Gestione).
+      ["Spesa del mese", "/report/spesa"],
     ]);
   });
 
@@ -407,10 +409,12 @@ describe("AppShellView, the sidebar (laptop)", () => {
     // M25b: Home 3 (Home, Avvisi, Da spingere) + Gestione 2 + Cucina 5 (with P2-2 Tracciabilità) + Sala 3 (Tavoli, Prenotazioni, Menu) + Impostazioni 6 (home-menu cleanup; «Notifiche» and «Costi fissi» re-pinned by web push PR B; «Personale» and «Dispositivi» by the menu drawer) + Anagrafica 5 + Registro 6 (with Sicurezza and P2-1 Verifica in due passaggi).
     // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» left the drawer for a section of Costi fissi (Anagrafica 5 again).
     // Re-pinned on purpose by the Home redesign (founder 2026-12-03): «Imposta o cambia password» sits by «Esci», after the sections (+1).
-    expect(links("sidebar-nav")).toHaveLength(3 + 2 + 5 + 3 + 6 + 5 + 6 + 1);
+    // Re-pinned on purpose by «Spesa del mese»: Gestione 3.
+    expect(links("sidebar-nav")).toHaveLength(3 + 3 + 5 + 3 + 6 + 5 + 6 + 1);
   });
 
-  it("lists the owner's 30 links in the order of the model", () => {
+  // Re-pinned on purpose by «Spesa del mese» in Gestione (was 30).
+  it("lists the owner's 31 links in the order of the model", () => {
     const { links } = shell(ok("owner"), "/");
     expect(links("sidebar-nav").map((l) => l.href)).toEqual([
       "/",
@@ -418,6 +422,7 @@ describe("AppShellView, the sidebar (laptop)", () => {
       "/spingere",
       "/fatture",
       "/pagamenti",
+      "/report/spesa",
       "/cucina",
       "/produzione",
       "/magazzino",

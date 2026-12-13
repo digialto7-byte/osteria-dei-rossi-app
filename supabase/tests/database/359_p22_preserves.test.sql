@@ -203,6 +203,9 @@ insert into p27_objs values
 -- group check (app.validate_recipe_lines, app.connector_write_apply and app.connector_write_code are re-created with the same signatures).
 insert into p27_objs values
   ('column', 'ingredient.stock_group'), ('column', 'ingredient.is_drink'), ('constraint', 'ingredient.ingredient_stock_group_ck');
+-- Spesa del mese (20261213100000_monthly_spend.sql), left out on purpose: the owner/admin report and the shared line-allocation helper
+-- (app.fixed_cost_centres is re-created with the same signature and reads it).
+insert into p27_objs values ('public_fn', 'monthly_spend'), ('app_fn', 'invoice_line_allocations');
 -- SP5 PR 1 (20261209100300_entitlements_catalogue.sql, 20261209100400_entitlements_functions.sql), left out on purpose: the three append-only entitlement tables
 -- and the observation log (app_table), the tenant insert trigger, the resolution and check helpers, and the two public RPCs (connector_enabled keeps its line above).
 insert into p27_objs values

@@ -109,6 +109,8 @@ const ALLOWED_NEW_OWNER_PAGES = [
   "tracciabilita/piatto/[lineId]/page.tsx",
   // Re-pinned on purpose by approval-location and cost centres: Impostazioni › Centri di costo (founder 2026-12-03).
   "impostazioni/centri-di-costo/page.tsx",
+  // Re-pinned on purpose by «Spesa del mese»: Report › Spesa del mese.
+  "report/spesa/page.tsx",
 ];
 
 const LAST_BASE_MIGRATION = "20261116100000_push_menu_price_missing.sql";
@@ -320,6 +322,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261212100000_extraction_credit_note_and_error_detail.sql",
   // Ingredient groups and drinks for resale (founder 2026-12-12): one migration, added here on purpose.
   "20261212100100_ingredient_groups_drinks.sql",
+  // «Spesa del mese» (December 2026): one migration, added here on purpose.
+  "20261213100000_monthly_spend.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

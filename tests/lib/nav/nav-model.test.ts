@@ -24,7 +24,8 @@ const ID = "5b0c9f0e-1c1d-4b5e-9d5a-0a1b2c3d4e5f";
 // P2-1 B5 adds /doppia-verifica ("Verifica in due passaggi", owner and admin) in Registro, next to /sicurezza, on purpose.
 const OWNER_GROUPS: Record<string, string[]> = {
   home: ["/", "/avvisi", "/spingere"],
-  gestione: ["/fatture", "/pagamenti"],
+  // Re-pinned on purpose by «Spesa del mese» (Impostazioni and Registro already hold six sections).
+  gestione: ["/fatture", "/pagamenti", "/report/spesa"],
   cucina: ["/cucina", "/produzione", "/magazzino", "/riordino", "/tracciabilita"],
   sala: ["/tavoli", "/prenotazioni", "/menu"],
   // Home-menu cleanup (founder 2026-11-29): the seventh group, owner and admin only, shown inside Altro and never as a tab.
@@ -153,6 +154,7 @@ describe("navFor", () => {
               "/impostazioni/notifiche",
               "/costi/impostazioni",
               "/dispositivi",
+              "/report/spesa" /* «Spesa del mese», owner and admin, on purpose */,
               // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» is a section of /costi/impostazioni, no drawer item.
             ]
           : []),
@@ -163,11 +165,12 @@ describe("navFor", () => {
     },
   );
 
-  it("gives the owner 30 links in seven groups", () => {
+  it("gives the owner 31 links in seven groups", () => {
+    // Re-pinned on purpose by «Spesa del mese» in Gestione (was 30).
     // Re-pinned on purpose by web push PR B (was 27): «Notifiche» and «Costi fissi» in Impostazioni; again (was 29) by the menu drawer's «Dispositivi».
     // Re-pinned on purpose by approval-location and cost centres (was 30): «Centri di costo» in Anagrafica.
     // re-pinned on purpose by fixed costs by cost centre (founder 2026-12-03): «Centri di costo» left the drawer for a section of Costi fissi (was 31).
-    expect(Object.values(asTable("owner")).flat()).toHaveLength(30);
+    expect(Object.values(asTable("owner")).flat()).toHaveLength(31);
     expect(Object.keys(asTable("owner"))).toHaveLength(7);
   });
 
@@ -706,7 +709,8 @@ describe("features (SP5)", () => {
   });
 
   it("drops a group that is left with no screen, and the tabs and drawer follow", () => {
-    const features = ALL.filter((k) => k !== "invoices" && k !== "payables");
+    // Re-pinned on purpose by «Spesa del mese» (Gestione, reports): reports goes too, so Gestione is empty.
+    const features = ALL.filter((k) => k !== "invoices" && k !== "payables" && k !== "reports");
     expect(navFor("owner", features).map((g) => g.key)).not.toContain("gestione");
     expect(phoneTabs("owner", features).map((t) => t.key)).not.toContain("gestione");
     expect(hrefs(drawerGroups("owner", features))).not.toContain("/fatture");
