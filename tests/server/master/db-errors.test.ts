@@ -24,6 +24,17 @@ describe("mapDbError", () => {
     });
   });
 
+  it("maps the merged-ingredient guard (P0001 ingredient_merged) and the merged check to 409 ingredient_merged", () => {
+    expect(mapped({ code: "P0001", message: "ingredient_merged" })).toEqual({
+      status: 409,
+      code: "ingredient_merged",
+    });
+    expect(mapped(check("ingredient_merged_ck"))).toEqual({
+      status: 409,
+      code: "ingredient_merged",
+    });
+  });
+
   it("does not turn other P0001 messages into 403", () => {
     expect(mapped({ code: "P0001", message: "something_else" })).toBe("rethrown");
   });

@@ -29,6 +29,7 @@ const ROW = {
   allergens_confirmed_at: null,
   default_shelf_life_days: 180,
   is_active: true,
+  merged_into: null,
 };
 const ITEM = {
   id: ID,
@@ -42,6 +43,8 @@ const ITEM = {
   allergensConfirmedAt: null,
   defaultShelfLifeDays: 180,
   isActive: true,
+  // Merge ingredients: the pointer to the ingredient that replaced this one (null: never merged).
+  mergedIntoId: null,
 };
 const ok = (data: unknown): FakeResult => ({ data, error: null });
 

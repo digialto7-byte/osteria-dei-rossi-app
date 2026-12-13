@@ -58,6 +58,7 @@ insert into decision (proc, key) values
   ('kitchen_mark_line', 'kitchen'),
   ('kitchen_set_ticket', 'kitchen'),
   ('mark_reservation', 'reservations'),
+  ('merge_ingredients', 'core'),
   ('mfa_record_enrolled', 'core'),
   ('mfa_record_failure', 'core'),
   ('mfa_record_unenrolled', 'core'),

@@ -49,6 +49,7 @@ interface IngredientRow {
   allergens_confirmed_at: string | null;
   default_shelf_life_days: number | null;
   is_active: boolean;
+  merged_into: string | null;
 }
 
 export interface Ingredient {
@@ -66,12 +67,14 @@ export interface Ingredient {
   allergensConfirmedAt: string | null;
   defaultShelfLifeDays: number | null;
   isActive: boolean;
+  /** Set when this ingredient was merged into another («Unisci con…»): it is retired for good. */
+  mergedIntoId: string | null;
 }
 
 export const ingredientSpec: ResourceSpec<IngredientRow, Ingredient> = {
   table: "ingredient",
   columns:
-    "id, name, base_unit, stock_group, is_drink, is_stock, allergens, allergen_status, allergens_confirmed_at, default_shelf_life_days, is_active",
+    "id, name, base_unit, stock_group, is_drink, is_stock, allergens, allergen_status, allergens_confirmed_at, default_shelf_life_days, is_active, merged_into",
   toItem: (row) => ({
     id: row.id,
     name: row.name,
@@ -84,6 +87,7 @@ export const ingredientSpec: ResourceSpec<IngredientRow, Ingredient> = {
     allergensConfirmedAt: row.allergens_confirmed_at,
     defaultShelfLifeDays: row.default_shelf_life_days,
     isActive: row.is_active,
+    mergedIntoId: row.merged_into ?? null,
   }),
 };
 

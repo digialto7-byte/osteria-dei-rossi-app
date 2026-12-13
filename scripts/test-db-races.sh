@@ -195,6 +195,7 @@
 #   (M19b) kitchen-mark-twice, kitchen-mark-last-two, kitchen-close-twice, kitchen-mark-vs-close, kitchen-void-vs-mark, kitchen-mark-vs-void,
 #   kitchen-mark-vs-close-table, kitchen-mark-vs-fire-replay, kitchen-close-vs-close-table, kitchen-close-table-vs-close: see the comment above the cases at the end of this file.
 #   (M25c) services-save, override-vs-close, close-vs-override: see the comment above the cases at the end of this file.
+#   (merge ingredients) merge-vs-approve: see the comment above the case at the end of this file.
 #   (reservations) resv_slot_limit, resv_accept_same_table, resv_seat_vs_close, resv_seat_vs_open_joined: see the comment above the cases at the end of this file.
 # Opening stock (docs/plans/2026-11-18-opening-stock.md section 5 step 8; migration 20261206210400: post_opening_stock locks the location's
 # draft rows FOR UPDATE, then the stock locks of its ingredients, and only then checks the cut-off and the date). Each case builds its own
@@ -3197,6 +3198,42 @@ check "sp3-crossing-auth-id-changes: no deadlock between the two guard calls" "$
 check "sp3-crossing-auth-id-changes: the staff move was refused by the staff guard" "$(failed_with "$WORK/c1.out" platform_support_has_member_row)" yes
 check "sp3-crossing-auth-id-changes: the member move was refused by the app_user guard" "$(failed_with "$WORK/c2.out" platform_staff_member_role)" yes
 check "sp3-crossing-auth-id-changes: no row moved" "$(query "select (select count(*) from platform.staff where auth_id = '$CX') || ',' || (select count(*) from public.app_user where auth_id = '$CY')")" "1,1"
+drop_db
+
+# Merge ingredients (20261213100100_merge_ingredients.sql; code review 2026-12-13). approve_invoice locks invoice -> items -> cost locks
+# -> recipe graph (shared); the merge locks invoices -> items -> recipe graph (exclusive) -> stock locks, and takes no cost lock.
+#   merge-vs-approve: session h holds MAN-1 (Manzo's item). The merge of Manzo into Sedano starts and waits for MAN-1; the approval of
+#                     invoice 3 (items VIT-1 and SED-1, Sedano's) then runs. With the graph taken first, the merge would hold the graph
+#                     while waiting for MAN-1, the approval would hold SED-1 while waiting for the graph, and once h lets go the merge
+#                     would wait for SED-1: a deadlock. With the graph after the items, both commit.
+CASE=merge-vs-approve
+fresh_db merge_vs_approve
+PGAPPNAME=h psql -X -v ON_ERROR_STOP=1 -q -d "$DB" \
+  -c "begin; select 1 from public.supplier_item where id = '$ITEM' for update; $WAIT_GATE commit;" \
+  >"$WORK/h.out" 2>&1 &
+h=$!
+parked h "$h"
+PGAPPNAME=s1 psql -X -v ON_ERROR_STOP=1 -q -d "$DB" \
+  -c "begin; $OWNER select public.merge_ingredients('$BEEF', '$SEDANO'); commit;" >"$WORK/s1.out" 2>&1 &
+s1=$!
+finished_or_blocked s1 "$s1"
+PGAPPNAME=s2 psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "begin; $OWNER $(approve $INV3) commit;" \
+  >"$WORK/s2.out" 2>&1 &
+s2=$!
+finished_or_blocked s2 "$s2"
+query "insert into race.gate values (true)" >/dev/null
+rc_h=0 rc1=0 rc2=0
+wait "$h" || rc_h=$?
+wait "$s1" || rc1=$?
+wait "$s2" || rc2=$?
+[ "$rc1$rc2" = 00 ] || cat "$WORK/s1.out" "$WORK/s2.out" >&2
+check "merge-vs-approve: the item holder commits" "$rc_h" 0
+check "merge-vs-approve: the merge commits" "$rc1" 0
+check "merge-vs-approve: the approval commits" "$rc2" 0
+check "merge-vs-approve: no deadlock reported" "$(cat "$WORK/s1.out" "$WORK/s2.out" | grep -c 'deadlock detected')" 0
+check "merge-vs-approve: Manzo is merged into Sedano and its item points at Sedano" \
+  "$(query "select (select merged_into from public.ingredient where id = '$BEEF') || ',' || (select ingredient_id from public.supplier_item where id = '$ITEM')")" \
+  "$SEDANO,$SEDANO"
 drop_db
 
 "${PSQL[@]}" -d postgres -c "drop database if exists $TEMPLATE" >/dev/null

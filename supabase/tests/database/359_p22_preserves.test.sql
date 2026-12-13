@@ -206,6 +206,16 @@ insert into p27_objs values
 -- Spesa del mese (20261213100000_monthly_spend.sql), left out on purpose: the owner/admin report and the shared line-allocation helper
 -- (app.fixed_cost_centres is re-created with the same signature and reads it).
 insert into p27_objs values ('public_fn', 'monthly_spend'), ('app_fn', 'invoice_line_allocations');
+-- Merge ingredients (20261213100100_merge_ingredients.sql), left out on purpose: the two procedures, their four helpers, the two ingredient columns,
+-- their check, foreign key and index, the guard that refuses a merged ingredient on invoice lines and supplier items (public.ingredient_costs
+-- is re-created with the same signature).
+insert into p27_objs values
+  ('public_fn', 'merge_ingredients'), ('public_fn', 'merge_ingredients_preview'), ('app_fn', 'merge_ingredients_plan'),
+  ('app_fn', 'merge_recipe_plan'), ('app_fn', 'merge_recipe_lines'), ('app_fn', 'merge_recipe_content'),
+  ('column', 'ingredient.merged_into'), ('column', 'ingredient.merged_at'), ('constraint', 'ingredient.ingredient_merged_ck'),
+  ('constraint', 'ingredient.ingredient_merged_into_fk'), ('index', 'ingredient_merged_into_idx'),
+  ('app_fn', 'ingredient_not_merged_guard'), ('trigger', 'invoice_line.invoice_line_ingredient_not_merged'),
+  ('trigger', 'supplier_item.supplier_item_ingredient_not_merged');
 -- SP5 PR 1 (20261209100300_entitlements_catalogue.sql, 20261209100400_entitlements_functions.sql), left out on purpose: the three append-only entitlement tables
 -- and the observation log (app_table), the tenant insert trigger, the resolution and check helpers, and the two public RPCs (connector_enabled keeps its line above).
 insert into p27_objs values

@@ -324,6 +324,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261212100100_ingredient_groups_drinks.sql",
   // «Spesa del mese» (December 2026): one migration, added here on purpose.
   "20261213100000_monthly_spend.sql",
+  // Merge ingredients («Unisci ingredienti», December 2026): one migration, added here on purpose.
+  "20261213100100_merge_ingredients.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

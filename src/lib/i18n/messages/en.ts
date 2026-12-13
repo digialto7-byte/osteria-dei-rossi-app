@@ -3530,4 +3530,50 @@ export const en: Record<MessageKey, string> = {
   "review.chargeSuggestedHint":
     "The description looks like a charge (transport, deposit, processing…), not a product: «Not stock» is preselected. Choose the cost centre and save to confirm, or untick it.",
   "groups.suggestedDrink": "«Drink for resale» for {name}",
+  "merge.button": "Merge with…",
+  "merge.title": "Merge «{name}» with another ingredient",
+  "merge.intro":
+    "For when the same product exists twice, for example created from two different invoice descriptions. Choose the ingredient that stays: supplier items, recipes in use and invoices still in review move to it. «{name}» is no longer offered anywhere, but its history (approved invoices, old recipe versions, lots) stays readable. Stock is not moved: if there is any, bring it to zero with a count before merging.",
+  "merge.target": "Ingredient that stays",
+  "merge.chooseTarget": "Choose…",
+  "merge.noTargets": "No other active ingredient with the same base unit.",
+  "merge.showPreview": "Show what changes",
+  "merge.supplierItems": "Supplier items moved: {n}",
+  "merge.invoiceLines": "Invoice lines in review moved: {n}",
+  "merge.recipes": "Recipes getting a new version: {n}",
+  "merge.recipeCombined": "{name}: the two lines become one",
+  "merge.recipeInactive": "{name} (inactive)",
+  "merge.staffMeal": "The staff meal rule moves to «{name}».",
+  "merge.stockLine": "{location}: {qty}",
+  "merge.blockersTitle": "Cannot merge:",
+  "merge.warningsTitle": "Good to know:",
+  "merge.warning.allergens_added":
+    "«{name}» will also declare: {allergens}. Its allergens will need confirming again.",
+  "merge.warning.group_copied": "«{name}» takes the group «{group}».",
+  "merge.warning.stock_flag_differs":
+    "One is a stock item and the other is not: «{name}» keeps its setting.",
+  "merge.confirm": "Confirm merge",
+  "merge.done": "«{source}» was merged into «{target}».",
+  "merge.mergedInto": "merged into {name}",
+  "merge.mergedIntoUnknown": "merged into another ingredient",
+  "merge.blocker.merge_same_ingredient": "Choose an ingredient other than this one.",
+  "merge.blocker.merge_source_merged": "This ingredient was already merged into another.",
+  "merge.blocker.merge_target_unavailable":
+    "The chosen ingredient is inactive or already merged: choose an active one.",
+  "merge.blocker.merge_unit_mismatch":
+    "The two ingredients have different base units: they cannot be merged.",
+  "merge.blocker.merge_drink_mismatch":
+    "One is a drink for resale and the other is not: they cannot be merged.",
+  "merge.blocker.merge_source_has_stock":
+    "This ingredient still has stock: bring it to zero with a count (or use it) before merging.",
+  "merge.blocker.merge_open_count":
+    "An open count includes this ingredient: close or cancel it before merging.",
+  "merge.blocker.merge_opening_draft":
+    "This ingredient is in an opening stock not yet posted: post it or remove it before merging.",
+  "merge.blocker.merge_recipe_conflict":
+    "These recipes already have both, with different units or yields: fix them before merging. {recipes}",
+  "merge.blocker.merge_recipe_invalid":
+    "The new version of these recipes would not be valid: open and fix them before merging. {recipes}",
+  "merge.blocker.merge_staff_meal_conflict":
+    "Both have a staff meal rule, or the chosen one is not a stock item: sort it out before merging.",
 };

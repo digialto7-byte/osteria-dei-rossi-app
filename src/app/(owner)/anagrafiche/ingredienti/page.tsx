@@ -31,6 +31,7 @@ import { useMe } from "@/components/use-me";
 import { useSuccessNote } from "@/components/use-success-note";
 import { apiJson } from "@/lib/api/client";
 import { canConfirmAllergens } from "@/lib/ingredients/allergen-view";
+import { canMerge, mergedLabel } from "@/lib/ingredients/merge-view";
 import type { IngredientGroup } from "@/lib/ingredients/groups";
 import { groupLabel } from "@/lib/ingredients/group-view";
 import { t } from "@/lib/i18n";
@@ -40,6 +41,7 @@ import { ingredientFacets } from "@/lib/nav/facet-links";
 import { BASE_UNITS, type BaseUnit } from "@/lib/units/units";
 import type { Ingredient } from "@/server/master/ingredients";
 import { AllergenCell, AllergenConfirmForm } from "./allergen-confirm-form";
+import { MergeForm } from "./merge-form";
 
 const EMPTY_FORM = {
   name: "",
@@ -67,6 +69,7 @@ export default function IngredientsPage() {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [merging, setMerging] = useState<string | null>(null);
 
   async function confirmAllergens(ingredient: Ingredient, allergens: string[]) {
     setConfirmBusy(true);
@@ -202,10 +205,13 @@ export default function IngredientsPage() {
                         </>
                       )}
                       {!ingredient.isActive && (
-                        <span className="text-ink-muted"> ({t("common.inactive")})</span>
+                        <span className="text-ink-muted">
+                          {" "}
+                          ({mergedLabel(ingredient, list.items ?? []) ?? t("common.inactive")})
+                        </span>
                       )}
                     </span>
-                    {canEdit && (
+                    {canEdit && !ingredient.mergedIntoId && (
                       <DeactivateButton
                         name={ingredient.name}
                         isActive={ingredient.isActive}
@@ -222,6 +228,31 @@ export default function IngredientsPage() {
                     }}
                   />
                   <FacetLinks links={ingredientFacets(ingredient, role, "master")} />
+                  {canMerge(ingredient, canEdit) && merging !== ingredient.id && (
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      className="self-start"
+                      onClick={() => {
+                        feedback.clear();
+                        setMerging(ingredient.id);
+                      }}
+                    >
+                      {t("merge.button")}
+                    </Button>
+                  )}
+                  {merging === ingredient.id && (
+                    <MergeForm
+                      source={ingredient}
+                      all={list.items ?? []}
+                      onCancel={() => setMerging(null)}
+                      onDone={(message) => {
+                        setMerging(null);
+                        feedback.show(message);
+                        void list.reload();
+                      }}
+                    />
+                  )}
                   {confirming === ingredient.id && (
                     <AllergenConfirmForm
                       ingredient={ingredient}

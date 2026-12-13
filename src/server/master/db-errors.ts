@@ -50,6 +50,16 @@ const UNIQUE_BY_CONSTRAINT: [RegExp, ApiError][] = [
 ];
 
 const CHECK_BY_CONSTRAINT: [RegExp, ApiError][] = [
+  // A merged ingredient stays inactive for good (20261213100100_merge_ingredients.sql).
+  [
+    /ingredient_merged_ck/,
+    new ApiError(
+      409,
+      "ingredient_merged",
+      // (da approvare)
+      "Questo ingrediente è stato unito a un altro: non si può riattivare.",
+    ),
+  ],
   [/supplier_vat_number_ck/, new ApiError(422, "invalid_vat_number", "Partita IVA non valida.")],
   [
     /supplier_item_pack_(qty|count)_check/,
@@ -73,6 +83,15 @@ export function mapDbError(error: DbError): ApiError | Error {
     ]);
   }
   // The allergen guard trigger: the JWT said owner but the person's row is no longer an owner.
+  // The merged-ingredient guard on supplier items (20261213100100_merge_ingredients.sql).
+  if (error.code === "P0001" && error.message === "ingredient_merged") {
+    return new ApiError(
+      409,
+      "ingredient_merged",
+      // (da approvare)
+      "Questo ingrediente è stato unito a un altro: scegli quello che lo sostituisce.",
+    );
+  }
   if (error.code === "P0001" && error.message === "confirmer_not_owner") {
     return new ApiError(403, "forbidden", "Operazione non consentita per il tuo ruolo.");
   }
