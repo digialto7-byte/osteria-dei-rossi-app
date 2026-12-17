@@ -27,6 +27,8 @@ import { ClosedSection } from "./closed-section";
 import { RemainingCount } from "./remaining-count";
 import { StaleBanner } from "./stale-banner";
 import { TicketCard } from "./ticket-card";
+import { ComandaPrint } from "@/components/print/comanda-print";
+import type { PrintSettings } from "@/lib/printing/settings";
 import { UndoNotice } from "./undo-notice";
 
 const FORBIDDEN = 403;
@@ -65,6 +67,16 @@ function writeFailure(result: Extract<ApiResult<unknown>, { ok: false }>): {
  * close are the server's. Writes are online-only: offline or stale, the buttons are disabled and nothing is queued.
  */
 export default function KitchenPage() {
+  // «Ristampa» (comanda printing PR 2): the card's own ticket goes to the print sheet, from this screen's data (no second read of the
+  // ticket). The venue's print scale is read only when it is tapped, so the poll stays the screen's only read.
+  const [reprint, setReprint] = useState<{ ticket: KitchenTicket; scalePct: number } | null>(null);
+  const [reprintError, setReprintError] = useState<string | null>(null);
+  async function onReprint(ticket: KitchenTicket) {
+    setReprintError(null);
+    const result = await apiJson<PrintSettings>("/api/settings/print");
+    if (!result.ok) return setReprintError(result.error.message);
+    setReprint({ ticket, scalePct: result.data.printScalePct });
+  }
   const [data, setData] = useState<KitchenTickets | null>(null);
   const [mountedAt] = useState(() => Date.now());
   const [lastOkAt, setLastOkAt] = useState<number | null>(null);
@@ -237,6 +249,7 @@ export default function KitchenPage() {
                   blocked={block !== null}
                   onTapLine={(target, line) => void onTapLine(target, line)}
                   onClose={(target) => void onSetTicket(target, true)}
+                  onReprint={(target) => void onReprint(target)}
                 />
               ))}
             </div>
@@ -250,6 +263,15 @@ export default function KitchenPage() {
             />
           )}
           <UndoNotice undo={undo} onUndo={() => void onUndo()} disabled={block !== null} />
+          <ErrorAlert message={reprintError} />
+          {reprint && (
+            <ComandaPrint
+              tickets={[reprint.ticket]}
+              scalePct={reprint.scalePct}
+              reprint
+              onClose={() => setReprint(null)}
+            />
+          )}
         </>
       )}
     </div>

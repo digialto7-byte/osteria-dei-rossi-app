@@ -27,6 +27,7 @@ export function OrderSheet({
   onDiscard,
   renderEditor,
   onSend,
+  onReprint,
   course,
   sending,
   voidingId = null,
@@ -42,6 +43,8 @@ export function OrderSheet({
   renderEditor: (line: QueuedLine) => ReactNode;
   /** Queues the given line ids for the kitchen (M19, M20). Without it the sheet shows no send buttons. */
   onSend?: (ids: string[]) => void;
+  /** «Ristampa comanda» under an unfolded course: prints the kitchen's tickets of its sent lines (comanda printing PR 2). */
+  onReprint?: (ids: string[]) => void;
   /** The selected course tab: the bar sends it first (W-b). */
   course: Course;
   /** A send is being queued: the bar says "Invio…" and every send button waits. */
@@ -136,6 +139,18 @@ export function OrderSheet({
                       {group.sent.map(renderLine)}
                     </ul>
                   )}
+                  {unfolded.has(group.course) && onReprint && reprintIds(group.sent).length > 0 && (
+                    <Button
+                      variant="secondary"
+                      className="self-start"
+                      aria-label={t("print.comanda.reprintAria", {
+                        course: courseLabel(group.course),
+                      })}
+                      onClick={() => onReprint(reprintIds(group.sent))}
+                    >
+                      {t("print.comanda.reprint")}
+                    </Button>
+                  )}
                 </>
               )}
             </section>
@@ -171,4 +186,17 @@ export function OrderSheet({
       </StickyActionBar>
     </>
   );
+}
+
+/** The ids «Ristampa comanda» asks for: the course's lines the server has as sent (not queued, not voided before the kitchen saw them). */
+function reprintIds(lines: readonly QueuedLine[]): string[] {
+  return lines
+    .filter(
+      (line) =>
+        (line.state === "fired" || line.state === "voided") &&
+        line.queue !== "fire" &&
+        !line.queuedAddOpId,
+    )
+    .map((line) => line.id)
+    .slice(0, 50);
 }
