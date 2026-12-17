@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { InfoTip } from "@/components/info-tip";
 import { Button, warningNoteClass } from "@/components/ui";
 import { t } from "@/lib/i18n";
@@ -33,15 +33,19 @@ export function PrintControls({
   label,
   disabled = false,
   onOutcome,
+  autoStart = false,
 }: {
   label: string;
   disabled?: boolean;
   onOutcome?: (outcome: PrintOutcome) => void;
+  /** Opens the print sheet once by itself as soon as the device is known (the comanda after a send); the button stays for a retry. */
+  autoStart?: boolean;
 }) {
   const env = usePrintEnv();
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<PrintOutcome | null>(null);
   const [copied, setCopied] = useState(false);
+  const started = useRef(false);
 
   async function print() {
     setBusy(true);
@@ -51,6 +55,15 @@ export function PrintControls({
     setBusy(false);
     onOutcome?.(result);
   }
+
+  useEffect(() => {
+    if (!autoStart || disabled || env === null || started.current) return;
+    started.current = true;
+    // One automatic attempt, after the device is known; a refused or silent print leaves the button and the fallback.
+    void print();
+    // print() is stable enough for one call; re-running on its identity would print twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, disabled, env]);
 
   async function copy() {
     try {

@@ -216,6 +216,8 @@ insert into p27_objs values
   ('constraint', 'ingredient.ingredient_merged_into_fk'), ('index', 'ingredient_merged_into_idx'),
   ('app_fn', 'ingredient_not_merged_guard'), ('trigger', 'invoice_line.invoice_line_ingredient_not_merged'),
   ('trigger', 'supplier_item.supplier_item_ingredient_not_merged');
+-- Comanda printing PR 2 (20261217100000_comanda_tickets.sql), left out on purpose: the read of the tickets for the printed comanda.
+insert into p27_objs values ('public_fn', 'comanda_tickets');
 -- Label printing PR 1 (20261214100000_print_settings.sql), left out on purpose: the two reads, the three tenant print columns and their two checks
 -- (public.set_tenant_settings is re-created with the same signature).
 insert into p27_objs values

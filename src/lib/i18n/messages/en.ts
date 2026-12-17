@@ -3634,4 +3634,19 @@ export const en: Record<MessageKey, string> = {
   "print.test.suggestion": "Suggested scale: {scale} %", // (da approvare)
   "venueSettingsError.print_setting_invalid":
     "Invalid value: use a whole number within the limits shown.", // (da approvare)
+  "print.settings.comanda": "Print the comanda after Send", // (da approvare)
+  "print.settings.comandaHint":
+    "When a waiter sends a course, their phone opens printing with the kitchen ticket (62 mm). The kitchen screen stays the reference: if printing does not start, nothing is lost. Every comanda can be reprinted from the kitchen screen or the table.", // (da approvare)
+  "print.comanda.title": "Print the comanda", // (da approvare)
+  "print.comanda.button": "Print comanda", // (da approvare)
+  "print.comanda.close": "Close", // (da approvare)
+  "print.comanda.readyOne": "Comanda ready: {table}", // (da approvare)
+  "print.comanda.readyMany": "{count} comande ready", // (da approvare)
+  "print.comanda.reprint": "Reprint comanda", // (da approvare)
+  "print.comanda.reprintAria": "Reprint the comanda of {course}", // (da approvare)
+  "print.comanda.reprintTable": "Reprint the comanda of {table}, {course}", // (da approvare)
+  "print.comanda.reprintMark": "REPRINT", // (da approvare)
+  "print.comanda.none":
+    "No comanda to print: the dishes are still waiting for their course to be called.", // (da approvare)
+  "print.comanda.forbidden": "You can only reprint the comande you sent.", // (da approvare)
 };
