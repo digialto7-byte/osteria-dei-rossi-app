@@ -3647,6 +3647,6 @@ export const en: Record<MessageKey, string> = {
   "print.comanda.reprintTable": "Reprint the comanda of {table}, {course}", // (da approvare)
   "print.comanda.reprintMark": "REPRINT", // (da approvare)
   "print.comanda.none":
-    "No comanda to print: the dishes are still waiting for their course to be called.", // (da approvare)
+    "No comanda to print: the dishes are still waiting for their course, or the comanda is no longer on today's kitchen screen.", // (da approvare)
   "print.comanda.forbidden": "You can only reprint the comande you sent.", // (da approvare)
 };

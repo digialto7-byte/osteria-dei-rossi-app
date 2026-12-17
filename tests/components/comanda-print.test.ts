@@ -118,6 +118,22 @@ describe("ComandaPrint", () => {
     expect(window.print).toHaveBeenCalledTimes(1);
   });
 
+  it("the measure box renders the same styled ticket as the paper (font, line height, padding)", async () => {
+    render(
+      createElement(ComandaPrint, { tickets: [stew!], scalePct: 100, onClose: () => undefined }),
+    );
+    const sheet = await waitFor(
+      () => document.body.querySelector(":scope > [data-print-sheet]") as HTMLElement,
+    );
+    const measured = screen
+      .getByTestId("comanda-measure")
+      .querySelector("[data-testid=comanda-ticket]") as HTMLElement;
+    const printed = sheet.querySelector("[data-testid=comanda-ticket]") as HTMLElement;
+    expect(measured.getAttribute("style")).toBe(printed.getAttribute("style"));
+    expect(printed.style.fontFamily).toContain("system-ui");
+    expect(printed.style.lineHeight).toBe("1.2");
+  });
+
   it("a reprint is marked RISTAMPA on the paper", async () => {
     render(
       createElement(ComandaPrint, {
@@ -191,14 +207,14 @@ describe("useComandaAutoPrint", () => {
     const { result, rerender } = hook();
     act(() => result.current.remember(["op1"], ["l1", "l2"]));
     rerender({ outcomes: [outcome("op1", "applied", now + 2_000)] });
-    expect(result.current.job).toEqual({ lineIds: ["l1", "l2"], mode: "auto" });
+    expect(result.current.job).toMatchObject({ lineIds: ["l1", "l2"], mode: "auto" });
   });
 
   it("an outcome already in before the queue call returned still prints", () => {
     const { result, rerender } = hook();
     rerender({ outcomes: [outcome("op1", "applied", now + 500)] });
     act(() => result.current.remember(["op1"], ["l1"]));
-    expect(result.current.job).toEqual({ lineIds: ["l1"], mode: "auto" });
+    expect(result.current.job).toMatchObject({ lineIds: ["l1"], mode: "auto" });
   });
 
   it("applied after 20 s (a replay): nothing", () => {
@@ -227,6 +243,27 @@ describe("useComandaAutoPrint", () => {
     const { result, rerender } = hook();
     rerender({ outcomes: [outcome("other", "applied", now + 1_000)] });
     expect(result.current.job).toBeNull();
+  });
+
+  it("a page in the background when the send settles: nothing", () => {
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const { result, rerender } = hook();
+    act(() => result.current.remember(["op1"], ["l1"]));
+    rerender({ outcomes: [outcome("op1", "applied", now + 1_000)] });
+    expect(result.current.job).toBeNull();
+    hidden.mockRestore();
+  });
+
+  it("each job has a new id", () => {
+    const { result, rerender } = hook();
+    act(() => result.current.remember(["op1"], ["l1"]));
+    rerender({ outcomes: [outcome("op1", "applied", now + 1_000)] });
+    const first = result.current.job!.id;
+    act(() => result.current.remember(["op2"], ["l2"]));
+    rerender({
+      outcomes: [outcome("op1", "applied", now + 1_000), outcome("op2", "applied", now + 1_500)],
+    });
+    expect(result.current.job!.id).not.toBe(first);
   });
 
   it("a rejected send: nothing, and it is forgotten", () => {

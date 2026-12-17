@@ -3690,6 +3690,6 @@ export const it = {
   "print.comanda.reprintTable": "Ristampa la comanda di {table}, {course}", // (da approvare)
   "print.comanda.reprintMark": "RISTAMPA", // (da approvare)
   "print.comanda.none":
-    "Nessuna comanda da stampare: i piatti sono ancora in attesa della loro uscita.", // (da approvare)
+    "Nessuna comanda da stampare: i piatti aspettano ancora la loro uscita, oppure la comanda non è più nello schermo Cucina di oggi.", // (da approvare)
   "print.comanda.forbidden": "Puoi ristampare solo le comande che hai inviato tu.", // (da approvare)
 } as const;

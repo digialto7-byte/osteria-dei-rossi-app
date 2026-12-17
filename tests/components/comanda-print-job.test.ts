@@ -25,7 +25,7 @@ afterEach(() => {
 const show = (mode: "auto" | "reprint", onClose = vi.fn()) => {
   render(
     createElement(ComandaPrintJob, {
-      job: { lineIds: ["l1", "l2"], mode },
+      job: { id: 1, lineIds: ["l1", "l2"], mode },
       scalePct: 100,
       onClose,
     }),
@@ -101,5 +101,55 @@ describe("ComandaPrintJob", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("ComandaPrintJob keyed per job (review: a new job never shows the old one)", () => {
+  it("a second «Ristampa» that is refused shows its error, not the first job's tickets", async () => {
+    apiJson
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        data: { tickets: [KITCHEN_TICKETS.tickets[0]] },
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        error: { code: "forbidden", message: "Non tua." },
+      });
+    const job = (id: number) =>
+      createElement(ComandaPrintJob, {
+        key: id,
+        job: { id, lineIds: [`l${id}`], mode: "reprint" as const },
+        scalePct: 100,
+        onClose: () => undefined,
+      });
+    const { rerender } = render(job(1));
+    await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("Comanda pronta"));
+    rerender(job(2));
+    await waitFor(() => expect(screen.getByText("Non tua.")).toBeTruthy());
+    expect(screen.queryByText(/Comanda pronta/)).toBeNull();
+  });
+
+  it("a second automatic job prints again by itself", async () => {
+    const print = vi
+      .spyOn(window, "print")
+      .mockImplementation(() => window.dispatchEvent(new Event("beforeprint")));
+    apiJson.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { tickets: [KITCHEN_TICKETS.tickets[0]] },
+    });
+    const job = (id: number) =>
+      createElement(ComandaPrintJob, {
+        key: id,
+        job: { id, lineIds: [`l${id}`], mode: "auto" as const },
+        scalePct: 100,
+        onClose: () => undefined,
+      });
+    const { rerender } = render(job(1));
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    rerender(job(2));
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(2));
   });
 });

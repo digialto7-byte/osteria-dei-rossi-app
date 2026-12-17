@@ -9,6 +9,8 @@ import type { KitchenTicket } from "@/server/kitchen/output";
 import { ComandaPrint } from "./comanda-print";
 
 export interface ComandaJob {
+  /** A new id per job: the page keys the job on it, so a new job never shows the previous one's tickets or skips its automatic print. */
+  id: number;
   lineIds: string[];
   /** After a send (opens the print sheet by itself, goes after 30 s) or «Ristampa» (marked RISTAMPA, stays until closed). */
   mode: "auto" | "reprint";

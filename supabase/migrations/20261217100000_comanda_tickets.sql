@@ -5,7 +5,7 @@
 --                                   printed ticket is exactly what the kitchen sees: same lines, quantities, weights, notes, shared and void marks; no
 --                                   second formula) that contain at least one of the given lines, in ticket order. 1 to 50 ids, else 22023.
 --                                   A held line (uscita >= 2 not called) is in no ticket yet, so it returns nothing until «Via la n».
---   Roles (checked first, before any read): owner, admin and chef read any ticket; a waiter only the tickets they sent (firedBy) or whose uscita
+--   Roles (checked first, before any read): owner, admin and chef read any ticket; a waiter only the tickets holding a line they sent (order_line.fired_by; a called uscita can hold several waiters' lines) or whose uscita
 --   they called (uscita_call.called_by). A waiter who asks only for other people's tickets gets 42501; mixed, only their own come back.
 --   No euro value: the ticket shape is the kitchen's (pgTAP 059's chef regex already covers it).
 
@@ -46,7 +46,9 @@ begin
 
   select coalesce(jsonb_agg(f.tj order by f.ord), '[]'::jsonb) into v_kept
     from jsonb_array_elements(v_found) with ordinality f (tj, ord)
-   where (f.tj -> 'firedBy' ->> 'id')::uuid = v_user
+   where exists (select 1 from jsonb_array_elements(f.tj -> 'lines') l
+                   join public.order_line o on o.tenant_id = v_tenant and o.id = (l ->> 'id')::uuid
+                  where o.fired_by = v_user)
       or ((f.tj ->> 'uscita')::int >= 2
           and exists (select 1 from public.uscita_call c
                        where c.tenant_id = v_tenant and c.table_session_id = (f.tj ->> 'sessionId')::uuid

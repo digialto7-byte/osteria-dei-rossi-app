@@ -1,5 +1,6 @@
+import type { CSSProperties } from "react";
 import { comandaView } from "@/lib/printing/comanda-view";
-import { pm } from "@/lib/printing/sheet";
+import { PRINT_FONT, pm } from "@/lib/printing/sheet";
 import type { KitchenTicket } from "@/server/kitchen/output";
 
 /**
@@ -7,6 +8,18 @@ import type { KitchenTicket } from "@/server/kitchen/output";
  * board: the table, covers and uscita, the time and who sent it, then every dish with its quantity or weight, its note, «Da dividere», and a
  * voided dish struck through with its reason, all in the kitchen screen's words. A reprint says «RISTAMPA», so the kitchen never cooks it twice.
  */
+/**
+ * The ticket's own font, line height and padding: the off-screen measure and the printed page render the same box, so the page length is the
+ * printed height (a different font in the measure could wrap a dish onto one more line and cut the last one off the paper).
+ */
+export const COMANDA_TICKET_STYLE: CSSProperties = {
+  padding: `${pm(2)} ${pm(2.5)} ${pm(6)}`,
+  color: "#000",
+  background: "#fff",
+  fontFamily: PRINT_FONT,
+  lineHeight: 1.2,
+};
+
 export function ComandaTicket({
   ticket,
   reprintLabel,
@@ -16,10 +29,7 @@ export function ComandaTicket({
 }) {
   const view = comandaView(ticket);
   return (
-    <div
-      style={{ padding: `${pm(2)} ${pm(2.5)} ${pm(4)}`, color: "#000", background: "#fff" }}
-      data-testid="comanda-ticket"
-    >
+    <div style={COMANDA_TICKET_STYLE} data-testid="comanda-ticket">
       {reprintLabel && (
         <p
           style={{

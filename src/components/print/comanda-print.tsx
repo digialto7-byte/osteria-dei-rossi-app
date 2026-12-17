@@ -32,6 +32,7 @@ export function ComandaPrint({
 }) {
   const measure = useRef<HTMLDivElement>(null);
   const [lengthMm, setLengthMm] = useState<number | null>(null);
+  const [sheetReady, setSheetReady] = useState(false);
   const reprintLabel = reprint ? t("print.comanda.reprintMark") : undefined;
 
   useLayoutEffect(() => {
@@ -69,7 +70,10 @@ export function ComandaPrint({
         ))}
       </div>
       {lengthMm !== null && (
-        <PrintSheet size={{ widthMm: LABEL_WIDTH_MM, lengthMm, scalePct }}>
+        <PrintSheet
+          size={{ widthMm: LABEL_WIDTH_MM, lengthMm, scalePct }}
+          onReady={() => setSheetReady(true)}
+        >
           {tickets.map((ticket) => (
             <PrintPage key={ticket.key} widthMm={LABEL_WIDTH_MM} lengthMm={lengthMm}>
               <ComandaTicket ticket={ticket} reprintLabel={reprintLabel} />
@@ -91,7 +95,7 @@ export function ComandaPrint({
         </p>
         <PrintControls
           label={t("print.comanda.button")}
-          disabled={lengthMm === null}
+          disabled={lengthMm === null || !sheetReady}
           autoStart={auto}
         />
         <Button variant="secondary" onClick={onClose}>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AUTO_PRINT_WINDOW_MS, shouldAutoPrint } from "@/lib/printing/comanda-view";
 import type { OutcomeRecord } from "@/lib/sync/types";
 import type { ComandaJob } from "./comanda-print-job";
+import { nextComandaJobId } from "./comanda-job-id";
 
 interface Pending {
   lineIds: string[];
@@ -38,7 +39,8 @@ export function useComandaAutoPrint(enabled: boolean, outcomes: readonly Outcome
         });
         if (print) ready.push(...entry.lineIds);
       }
-      if (ready.length > 0) setJob({ lineIds: [...new Set(ready)], mode: "auto" });
+      if (ready.length > 0)
+        setJob({ id: nextComandaJobId(), lineIds: [...new Set(ready)], mode: "auto" });
     },
     [enabled],
   );

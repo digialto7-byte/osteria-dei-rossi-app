@@ -4,7 +4,7 @@
 begin;
 set local timezone = 'UTC';
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(40);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-00000000000a', 'owner-a@example.test'),
@@ -148,6 +148,14 @@ select is((select string_agg(t ->> 'sessionId', ',') from jsonb_array_elements(p
 select is(pg_temp.run('callo', pg_temp.call(2, 2)), 'ok', 'fixture: the waiter calls uscita 2 of the owner''s session');
 select is(pg_temp.ct('callw', array[6]), 'ok', 'the waiter who called an uscita may print it');
 select is(pg_temp.n('callw'), 1, 'one ticket');
+
+-- 3b. A called uscita can hold lines of several people: the waiter who sent any of its lines may print it, whoever the ticket names.
+select pg_temp.draft(7, 3, 3, 2), pg_temp.draft(8, 3, 3, 2);
+select is(pg_temp.run('o7', pg_temp.fire(3, array[7]), 'owner'), 'ok', 'fixture: the owner holds a dish for uscita 2 of session 3');
+select is(pg_temp.run('w8', pg_temp.fire(3, array[8])), 'ok', 'fixture: the waiter holds another dish for the same uscita');
+select is(pg_temp.run('c3', pg_temp.call(3, 2), 'owner'), 'ok', 'fixture: the owner calls it');
+select is(pg_temp.ct('shared', array[8]), 'ok', 'the waiter prints the called ticket that holds their dish');
+select is(pg_temp.line_names(pg_temp.j('shared') -> 'tickets' -> 0), 'Spezzatino (demo),Spezzatino (demo)', 'the whole ticket, both people''s dishes');
 
 -- 4. Owner and chef read any ticket; another tenant reads nothing.
 select is(pg_temp.ct('own', array[1, 5], 'owner'), 'ok', 'owner: ok');

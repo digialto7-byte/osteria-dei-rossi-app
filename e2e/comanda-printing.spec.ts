@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { tenantIdOf } from "./helpers/seed-invoice";
 import { seedFiringCatalogue } from "./helpers/seed-firing";
 import { createWaiter, seedTables, WAITER_A } from "./helpers/seed-menu-tables";
-import { nextSync } from "./helpers/offline";
+import { goOffline, goOnline } from "./helpers/offline";
 import {
   closeContexts,
   dish,
@@ -167,13 +167,14 @@ test.describe("comanda printing on a phone (360 px)", () => {
     await tab(a.page, /^Primi/).click();
     await tapDish(a.page, sessionId, dish(a.page, ids.tagliatelle));
 
-    await a.context.setOffline(true);
+    await goOffline(a.context);
     await a.page
       .getByRole("button", { name: "Invia in cucina: Primi, 1 piatto", exact: true })
       .click();
-    await a.page.waitForTimeout(500);
-    const [replayed] = await Promise.all([nextSync(a.page), a.context.setOffline(false)]);
-    expect(replayed.status()).toBe(200);
+    await expect(a.page.getByText("In coda per la cucina")).toHaveCount(1);
+    await goOnline(a.context);
+    // The replay carries the send; no open-ended wait on a single response (it may already have gone).
+    await expect(a.page.getByText(/In coda/)).toHaveCount(0, { timeout: 30_000 });
     await a.page.waitForTimeout(1_500);
     await expect(a.page.getByRole("dialog", { name: "Stampa della comanda" })).toHaveCount(0);
     expect(await prints(a.page)).toBe(0);

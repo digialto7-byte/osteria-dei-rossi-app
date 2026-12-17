@@ -51,6 +51,7 @@ import { TableHeader } from "./table-header";
 import { WeightSheet } from "./weight-sheet";
 import { VoidDialog } from "./void-dialog";
 import { ComandaPrintJob } from "@/components/print/comanda-print-job";
+import { nextComandaJobId } from "@/components/print/comanda-job-id";
 import { useComandaAutoPrint } from "@/components/print/use-comanda-autoprint";
 import { usePrintSettings } from "@/components/print/use-print-settings";
 
@@ -600,7 +601,12 @@ function OrderScreen({
           editingId={editingId}
           onEdit={(id) => setEditingId((current) => (current === id ? null : id))}
           onSend={(ids) => void sendLines(ids)}
-          onReprint={(ids) => comandaPrint.setJob({ lineIds: ids, mode: "reprint" })}
+          onReprint={
+            printSettings.settings
+              ? (ids) =>
+                  comandaPrint.setJob({ id: nextComandaJobId(), lineIds: ids, mode: "reprint" })
+              : undefined
+          }
           course={course}
           sending={sending}
           voidingId={voidingId}
@@ -677,6 +683,7 @@ function OrderScreen({
       )}
       {comandaPrint.job && printSettings.settings && (
         <ComandaPrintJob
+          key={comandaPrint.job.id}
           job={comandaPrint.job}
           scalePct={printSettings.settings.printScalePct}
           onClose={() => comandaPrint.setJob(null)}
