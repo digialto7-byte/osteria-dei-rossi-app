@@ -82,7 +82,6 @@ export function PrintPreview({
     if (!page || !inner) return;
     const content = Array.from(inner.querySelectorAll<HTMLElement>("p"));
     const bottom = page.getBoundingClientRect().bottom;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOverflows(content.some((line) => line.getBoundingClientRect().bottom > bottom + 0.5));
   }, [children]);
   return (

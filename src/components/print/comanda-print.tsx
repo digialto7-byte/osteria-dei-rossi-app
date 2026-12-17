@@ -42,7 +42,6 @@ export function ComandaPrint({
       ...Array.from(box.children).map((child) => (child as HTMLElement).offsetHeight),
     );
     // Measuring the rendered tickets is the effect's job here: their height depends on the text and the fonts.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLengthMm(lengthFromPx(tallest, COMANDA_MIN_MM));
   }, [tickets, reprintLabel]);
 
