@@ -9,6 +9,7 @@ type Coded = Extract<
   | "receipt_type_invalid"
   | "payment_type_invalid"
   | "settings_list_empty"
+  | "print_setting_invalid"
 >;
 
 // The P0001 messages of public.set_tenant_settings (SP1 plan §3.3): code -> HTTP status.
@@ -18,6 +19,7 @@ const PROCEDURE_ERRORS: Record<Coded, number> = {
   receipt_type_invalid: 422,
   payment_type_invalid: 422,
   settings_list_empty: 422,
+  print_setting_invalid: 422,
 };
 
 /**

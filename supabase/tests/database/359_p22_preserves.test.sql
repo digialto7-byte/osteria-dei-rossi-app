@@ -216,6 +216,12 @@ insert into p27_objs values
   ('constraint', 'ingredient.ingredient_merged_into_fk'), ('index', 'ingredient_merged_into_idx'),
   ('app_fn', 'ingredient_not_merged_guard'), ('trigger', 'invoice_line.invoice_line_ingredient_not_merged'),
   ('trigger', 'supplier_item.supplier_item_ingredient_not_merged');
+-- Label printing PR 1 (20261214100000_print_settings.sql), left out on purpose: the two reads, the three tenant print columns and their two checks
+-- (public.set_tenant_settings is re-created with the same signature).
+insert into p27_objs values
+  ('public_fn', 'print_settings'), ('public_fn', 'raw_lot_label'),
+  ('column', 'tenant.label_length_mm'), ('column', 'tenant.print_scale_pct'), ('column', 'tenant.comanda_print'),
+  ('constraint', 'tenant.tenant_label_length_mm_check'), ('constraint', 'tenant.tenant_print_scale_pct_check');
 -- SP5 PR 1 (20261209100300_entitlements_catalogue.sql, 20261209100400_entitlements_functions.sql), left out on purpose: the three append-only entitlement tables
 -- and the observation log (app_table), the tenant insert trigger, the resolution and check helpers, and the two public RPCs (connector_enabled keeps its line above).
 insert into p27_objs values

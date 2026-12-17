@@ -394,7 +394,12 @@ describe("POST /api/sync as a waiter, a weighted add", () => {
 // sale VAT list only at `settings.saleVatRates`, and the strict output refuses any other cost-like key.
 describe("PATCH /api/settings/venue", () => {
   const PATH = "PATCH /api/settings/venue";
-  const SETTINGS = { ...ME_SETTINGS, saleVatRates: [10, 22] };
+  // Label printing PR 1 adds the print settings block (two sizes and a switch, nothing cost-like).
+  const SETTINGS = {
+    ...ME_SETTINGS,
+    saleVatRates: [10, 22],
+    printing: { labelLengthMm: 40, printScalePct: 100, comandaPrint: false },
+  };
   const call = () =>
     venue.PATCH(
       jsonRequest(

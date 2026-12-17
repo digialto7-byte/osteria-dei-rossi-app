@@ -111,6 +111,9 @@ const ALLOWED_NEW_OWNER_PAGES = [
   "impostazioni/centri-di-costo/page.tsx",
   // Re-pinned on purpose by «Spesa del mese»: Report › Spesa del mese.
   "report/spesa/page.tsx",
+  // Re-pinned on purpose by label printing PR 1: Impostazioni › Stampa (test print) and the decant label of a lot.
+  "impostazioni/stampa/page.tsx",
+  "magazzino/[ingredientId]/lotto/[lotId]/etichetta/page.tsx",
 ];
 
 const LAST_BASE_MIGRATION = "20261116100000_push_menu_price_missing.sql";
@@ -326,6 +329,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261213100000_monthly_spend.sql",
   // Merge ingredients («Unisci ingredienti», December 2026): one migration, added here on purpose.
   "20261213100100_merge_ingredients.sql",
+  // Label printing PR 1 (December 2026): one migration, added here on purpose.
+  "20261214100000_print_settings.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

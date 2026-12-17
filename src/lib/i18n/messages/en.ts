@@ -3576,4 +3576,62 @@ export const en: Record<MessageKey, string> = {
     "The new version of these recipes would not be valid: open and fix them before merging. {recipes}",
   "merge.blocker.merge_staff_meal_conflict":
     "Both have a staff meal rule, or the chosen one is not a stock item: sort it out before merging.",
+  "print.button.label": "Print label", // (da approvare)
+  "print.button.test": "Test print", // (da approvare)
+  "print.help":
+    'The phone\'s print sheet opens: choose the Brother printer, 62 mm paper, scale 100 % (actual size, not "Fit to page"), then tap Print.', // (da approvare)
+  "print.notSeen":
+    "The print sheet was not seen. Tap the button again or open the page in the browser.", // (da approvare)
+  "print.failed":
+    "The phone did not open printing. Open the page in the browser and try from there.", // (da approvare)
+  "print.fallback.hint":
+    "If printing does not open, open this page in the browser and tap the button there.", // (da approvare)
+  "print.fallback.iosHint":
+    "In the app installed on iPhone, printing sometimes does not start. Open the page in Safari and tap the button there (Safari may ask you to sign in), or copy the link and paste it into Safari.", // (da approvare)
+  "print.fallback.open": "Open in browser", // (da approvare)
+  "print.fallback.copy": "Copy link", // (da approvare)
+  "print.fallback.copied": "Link copied: paste it into Safari.", // (da approvare)
+  "print.mode.line": "This device: {mode}", // (da approvare)
+  "print.mode.iosApp": "app installed on iPhone or iPad", // (da approvare)
+  "print.mode.app": "installed app", // (da approvare)
+  "print.mode.browser": "browser", // (da approvare)
+  "print.overflow":
+    "The text does not all fit on the label: increase the length in the print settings.", // (da approvare)
+  "print.preview": "Actual-size preview", // (da approvare)
+  "print.label.qr": "QR code: opens the batch in the app", // (da approvare)
+  "print.forbidden": "Print settings are for the owner and the admin only.", // (da approvare)
+  "print.decant.title": "Decant label", // (da approvare)
+  "print.decant.back": "Back to stock", // (da approvare)
+  "print.decant.link": "Label", // (da approvare)
+  "print.decant.help":
+    "For the containers you decant a received product into. The use-by is the supplier's; the use-by after opening is not recorded in the app yet.", // (da approvare)
+  "print.decant.received": "Received: {date}", // (da approvare)
+  "print.decant.expiry": "Supplier use-by: {date}", // (da approvare)
+  "print.decant.lot": "Supplier lot: {code}", // (da approvare)
+  "print.decant.supplier": "Supplier: {name}", // (da approvare)
+  "print.settings.link": "Print settings and test print", // (da approvare)
+  "print.settings.title": "Printing", // (da approvare)
+  "print.settings.intro":
+    "Labels print from the phone on the Brother QL-820NWBc (62 mm continuous roll). Here you choose the label length and correct the scale if prints come out larger or smaller.", // (da approvare)
+  "print.settings.labelLength": "Label length (mm)", // (da approvare)
+  "print.settings.labelLengthHint": "The width is always 62 mm. Length from {min} to {max} mm.", // (da approvare)
+  "print.settings.scale": "Print scale (%)", // (da approvare)
+  "print.settings.scaleHint":
+    "100 % is actual size. Change it only if the test print measures wrong: from {min} to {max} %.", // (da approvare)
+  "print.settings.save": "Save", // (da approvare)
+  "print.settings.saved": "Print settings saved.", // (da approvare)
+  "print.test.title": "Test print", // (da approvare)
+  "print.test.help":
+    "Print the test and measure with a ruler: the line must be 50 mm and the box 40 × 20 mm. If the line measures differently, write the measure below and use the suggested scale.", // (da approvare)
+  "print.test.caption": "Test print · 62 × {length} mm · scale {scale} %", // (da approvare)
+  "print.test.ruler": "This line: 50 mm", // (da approvare)
+  "print.test.box": "40 × 20 mm", // (da approvare)
+  "print.test.qr": "Test QR code", // (da approvare)
+  "print.test.outcomeOpened": "The print sheet opened on this device.", // (da approvare)
+  "print.test.outcomeNotSeen": "The print sheet was not seen on this device.", // (da approvare)
+  "print.test.measured": "How long the printed line is (mm)", // (da approvare)
+  "print.test.measuredHint": "Measure the 50 mm line on the printed label and write the number.", // (da approvare)
+  "print.test.suggestion": "Suggested scale: {scale} %", // (da approvare)
+  "venueSettingsError.print_setting_invalid":
+    "Invalid value: use a whole number within the limits shown.", // (da approvare)
 };
