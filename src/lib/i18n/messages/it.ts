@@ -3434,7 +3434,7 @@ export const it = {
   "connector.settingsLink": "Collegamento a Claude ›", // (da approvare)
   "connector.title": "Collegamento a Claude", // (da approvare)
   "connector.intro":
-    "Permetti a Claude di leggere i dati di questo locale per rispondere alle tue domande. Claude può solo leggere: non cambia nulla.", // (da approvare)
+    "Permetti a Claude di leggere i dati di questo locale per rispondere alle tue domande. Claude scrive solo dopo il tuo OK a un'anteprima.", // (da approvare)
   "connector.switch.title": "Collegamento", // (da approvare)
   "connector.switch.label": "Collegamento a Claude attivo", // (da approvare)
   "connector.switch.error": "Non riesco a cambiare il collegamento.", // (da approvare)
@@ -3466,7 +3466,7 @@ export const it = {
     "In una chat: + › Connectors, e accendi Costì per quella chat. Il connettore compare anche nelle app per telefono.", // (da approvare)
   "connector.help.step6": "Per scollegare: rimuovilo in Claude, oppure premi «Revoca» qui sopra.", // (da approvare)
   "connector.help.writes":
-    "Oltre a leggere, Claude può prenotare, creare ingredienti e ricette, salvare una nuova versione di una ricetta e impostare un prezzo manuale. Ogni scrittura mostra prima un'anteprima e avviene solo dopo il tuo OK; gli allergeni restano da confermare in Costì.", // (da approvare)
+    "Oltre a leggere, Claude può prenotare, creare ingredienti e ricette, salvare una nuova versione di una ricetta, impostare un prezzo manuale, correggere e approvare fatture e segnarle pagate. Ogni scrittura mostra prima un'anteprima e avviene solo dopo il tuo OK; gli allergeni restano da confermare in Costì.", // (da approvare)
   "connector.error.forbidden": "Operazione non consentita per il tuo ruolo.", // (da approvare)
   "connector.error.invalid": "Richiesta non valida.", // (da approvare)
   "connector.error.notFound": "Collegamento non trovato.", // (da approvare)
@@ -3475,7 +3475,7 @@ export const it = {
   "connector.consent.intro":
     "{client} chiede di leggere i dati del locale che scegli, a tuo nome, per 30 giorni.", // (da approvare)
   "connector.consent.reads":
-    "Potrà leggere: riepilogo di oggi, KPI, vendite, magazzino, costi e margini, fornitori, fatture, scadenze, prenotazioni e coperti (solo numeri), disponibilità. Potrà creare una prenotazione solo dopo il tuo OK in chat.", // (da approvare)
+    "Potrà leggere: riepilogo di oggi, KPI, vendite, magazzino, costi e margini, fornitori, fatture, scadenze, prenotazioni e coperti (solo numeri), disponibilità. Solo dopo il tuo OK in chat potrà: creare prenotazioni, ingredienti e ricette, impostare prezzi, correggere e approvare fatture (l'approvazione è definitiva) e segnarle pagate.", // (da approvare)
   "connector.consent.never":
     "Non vedrà mai: nomi, telefoni ed e-mail degli ospiti, dati di accesso, PIN, dispositivi, registro delle attività.", // (da approvare)
   "connector.consent.venue": "Locale", // (da approvare)

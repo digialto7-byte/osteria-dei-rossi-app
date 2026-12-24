@@ -3392,7 +3392,7 @@ export const en: Record<MessageKey, string> = {
   "connector.settingsLink": "Claude connection ›", // (da approvare)
   "connector.title": "Claude connection", // (da approvare)
   "connector.intro":
-    "Let Claude read this venue's data to answer your questions. Claude can only read: it changes nothing.", // (da approvare)
+    "Let Claude read this venue's data to answer your questions. Claude writes only after your OK to a preview.", // (da approvare)
   "connector.switch.title": "Connection", // (da approvare)
   "connector.switch.label": "Claude connection on", // (da approvare)
   "connector.switch.error": "I cannot change the connection.", // (da approvare)
@@ -3424,7 +3424,7 @@ export const en: Record<MessageKey, string> = {
     "In a chat: + › Connectors, and turn Costì on for that chat. The connector also shows in the phone apps.", // (da approvare)
   "connector.help.step6": "To disconnect: remove it in Claude, or press «Revoke» above.", // (da approvare)
   "connector.help.writes":
-    "Besides reading, Claude can book, create ingredients and recipes, save a new version of a recipe and set a manual price. Every write shows a preview first and happens only after your OK; allergens stay to be confirmed in Costì.", // (da approvare)
+    "Besides reading, Claude can book, create ingredients and recipes, save a new version of a recipe, set a manual price, correct and approve invoices and mark them paid. Every write shows a preview first and happens only after your OK; allergens stay to be confirmed in Costì.", // (da approvare)
   "connector.error.forbidden": "Not allowed for your role.", // (da approvare)
   "connector.error.invalid": "Invalid request.", // (da approvare)
   "connector.error.notFound": "Connection not found.", // (da approvare)
@@ -3433,7 +3433,7 @@ export const en: Record<MessageKey, string> = {
   "connector.consent.intro":
     "{client} asks to read the data of the venue you choose, on your behalf, for 30 days.", // (da approvare)
   "connector.consent.reads":
-    "It may read: today's summary, KPIs, sales, stock, costs and margins, suppliers, invoices, payables, bookings and covers (numbers only), availability. It may create a booking only after your OK in the chat.", // (da approvare)
+    "It may read: today's summary, KPIs, sales, stock, costs and margins, suppliers, invoices, payables, bookings and covers (numbers only), availability. Only after your OK in the chat it may: create bookings, ingredients and recipes, set prices, correct and approve invoices (an approval is final) and mark them paid.", // (da approvare)
   "connector.consent.never":
     "It never sees: guests' names, phones and e-mails, sign-in data, PINs, devices, the activity log.", // (da approvare)
   "connector.consent.venue": "Venue", // (da approvare)

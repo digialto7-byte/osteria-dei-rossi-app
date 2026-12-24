@@ -253,7 +253,7 @@ select is(pg_temp.parity('prenotazioni_coperti'), 'same', 'prenotazioni_coperti 
 
 -- 7. Shape and grants ----------------------------------------------------------------------------------------------------------------------------------------------
 reset role;
-select is((select array_agg(t.tool order by t.tool) from tool_case t), (select array_agg(x order by x) from unnest(app.connector_tools()) x where x <> 'crea_prenotazione' and x <> all (app.connector_write_tools()) /* re-pinned on purpose by the MCP catalogue write tools */),
+select is((select array_agg(t.tool order by t.tool) from tool_case t), (select array_agg(x order by x) from unnest(app.connector_tools()) x where x <> 'crea_prenotazione' and x <> 'fattura_dettaglio' /* re-pinned on purpose by the MCP invoice tools: it needs an invoice, 474 covers it */ and x <> all (app.connector_write_tools()) /* re-pinned on purpose by the MCP catalogue write tools */),
   'the cases cover every read tool of app.connector_tools()');
 select is((select p.prosecdef and p.proconfig = array['search_path=""'] and p.provolatile = 'v' from pg_proc p
             where p.oid = 'public.connector_read(text, jsonb)'::regprocedure), true, 'connector_read: volatile security definer with search_path = ""');

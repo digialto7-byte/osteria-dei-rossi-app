@@ -170,3 +170,13 @@ ruling.
   `public.connector_eligible_tenants()` (aal2, the caller's own memberships, refused to connector tokens) lists the venues with the reason when one is
   not eligible.
 - **Not here (PR 4, step 17):** an expired grant answers a tool error with the renewal text, not yet the 401 with `WWW-Authenticate`.
+
+**Addendum 4 (invoice tools, lead V9 2026-12-24):**
+- The connector may also correct, approve and mark as paid a supplier invoice (`docs/plans/2026-12-24-mcp-invoice-writes.md`), through the same
+  two steps and the same existing procedures as the catalogue writes. It gains the read `fattura_dettaglio`.
+- **An approval cannot be undone**, so a token is tied to more than its body: the pending row keeps a digest of the data the write starts from
+  and one of the preview. The commit refuses when the data changed, and rolls back when the result is not what was shown (`invoice_changed`).
+- Three audit actions name the grantor and the grant: `invoice.corrected_by_connector`, `invoice.approved_by_connector`,
+  `payable.paid_by_connector`.
+- `feature_disabled` inside a connector write now answers `forbidden` (it was `invalid_request`).
+- Grants made before this change were given on a consent page that named only bookings as a write. They gain the new tools without a new consent.

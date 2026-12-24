@@ -331,6 +331,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261213100100_merge_ingredients.sql",
   // Label printing PR 1 (December 2026): one migration, added here on purpose.
   "20261214100000_print_settings.sql",
+  // re-pinned on purpose by the MCP invoice tools (December 2026)
+  "20261224100000_connector_invoice_write.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

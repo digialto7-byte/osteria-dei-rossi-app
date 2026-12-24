@@ -7,6 +7,7 @@ import { reportError } from "@/lib/observability/report";
 import { createSupabaseBearerClient } from "@/lib/supabase/bearer";
 import { MAX_RESULT_CHARS, sanitiseValue } from "./sanitise";
 import {
+  blockerList,
   CONNECTOR_TOOLS,
   SERVER_INSTRUCTIONS,
   type BookingInput,
@@ -32,6 +33,21 @@ export const TOOL_CODES = [
   "name_taken",
   "version_conflict",
   "drink_not_ingredient",
+  "invoice_changed",
+  "approval_blocked",
+  "invoice_not_editable",
+  "no_payable",
+  "already_paid",
+  "paid_on_future",
+  "supplier_required",
+  "pack_required",
+  "cost_centre_required",
+  "non_stock_has_ingredient",
+  "line_split",
+  "split_child_locked",
+  "not_mapped",
+  "credit_qty_exceeds_qty",
+  "ingredient_merged",
   "internal",
 ] as const;
 export type ToolCode = (typeof TOOL_CODES)[number];
@@ -57,12 +73,32 @@ export const TOOL_MESSAGES: Record<ToolCode, string> = {
     "La ricetta è cambiata nel frattempo: rileggila con ricette e prepara di nuovo la nuova versione.",
   drink_not_ingredient:
     "Una bevanda per la rivendita (es. Coca Cola, vino da carta) non può essere un ingrediente: togli quella riga o usa un ingrediente da cucina.",
+  // Invoice tools (docs/plans/2026-12-24-mcp-invoice-writes.md), «da approvare»; from supplier_required on, the review screen's own texts.
+  invoice_changed:
+    "La fattura (o i dati collegati) è cambiata dopo l'anteprima: non ho scritto nulla. Rileggila con fattura_dettaglio e ripeti il primo passo.",
+  approval_blocked: "La fattura non si può ancora approvare: ecco i motivi.",
+  invoice_not_editable:
+    "La fattura non è in revisione (già approvata, rifiutata o doppione): da qui non si può cambiare.",
+  no_payable: "Questa fattura non ha ancora un pagamento: va prima approvata.",
+  already_paid: "Questa fattura risulta già pagata. Per correggere il pagamento usa l'app.",
+  paid_on_future: "La data del pagamento non può essere nel futuro.",
+  supplier_required: "Collega prima il fornitore: gli abbinamenti sono per fornitore.",
+  pack_required: "Indica la confezione: l'unità della riga non basta a calcolare la quantità.",
+  cost_centre_required: "Una riga non a magazzino richiede un centro di costo.",
+  non_stock_has_ingredient: "Una riga non a magazzino non può avere un ingrediente.",
+  line_split: "La riga è divisa: modifica le sue parti o annulla la divisione.",
+  split_child_locked: "Quantità e importi di una parte sono fissati dalla divisione.",
+  not_mapped: "Abbina prima la riga a un ingrediente.",
+  credit_qty_exceeds_qty: "La quantità resa non può superare la quantità della riga.",
+  ingredient_merged:
+    "Questo ingrediente è stato unito a un altro: scegli quello che lo sostituisce.",
   internal: "Errore interno: riprova tra poco.",
 };
 
 const reply = z.union([
   z.strictObject({ ok: z.literal(true), data: z.unknown() }),
-  z.strictObject({ ok: z.literal(false), code: z.string() }),
+  // approval_blocked alone carries its blockers: codes of a closed list, line ids and the look-alike.
+  z.strictObject({ ok: z.literal(false), code: z.string(), blockers: blockerList.optional() }),
 ]);
 
 export interface McpDeps {
@@ -77,8 +113,12 @@ const DEFAULT_DEPS: McpDeps = {
   env: process.env,
 };
 
-function toolError(code: ToolCode): CallToolResult {
-  const body = { error: code, message: TOOL_MESSAGES[code] };
+function toolError(code: ToolCode, blockers?: z.infer<typeof blockerList>): CallToolResult {
+  const body = {
+    error: code,
+    message: TOOL_MESSAGES[code],
+    ...(blockers === undefined ? {} : { blockers: sanitiseValue(blockers) }),
+  };
   return { isError: true, content: [{ type: "text", text: JSON.stringify(body) }] };
 }
 
@@ -141,7 +181,7 @@ async function callRpc(
     reportError(new Error(`connector: ${fn} reply rejected`));
     return toolError("internal");
   }
-  if (!envelope.data.ok) return toolError(asCode(envelope.data.code));
+  if (!envelope.data.ok) return toolError(asCode(envelope.data.code), envelope.data.blockers);
   if (data === undefined) return toolData(envelope.data.data);
   const parsed = data.safeParse(envelope.data.data);
   if (!parsed.success) {
@@ -201,7 +241,7 @@ export const bookingPrepareData = z.strictObject({
     .regex(/^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/),
 });
 
-/** A catalogue write's two steps (plan §14): without `conferma` only prepare (the procedure runs and is rolled back; nothing is written), with it only commit. */
+/** A catalogue or invoice write's two steps (plan §14): without `conferma` only prepare (the procedure runs and is rolled back; nothing is written), with it only commit. */
 async function callWrite(
   supabase: SupabaseClient,
   tool: WriteTool,
