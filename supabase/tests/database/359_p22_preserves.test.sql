@@ -160,7 +160,7 @@ insert into p27_objs values
   ('app_fn', 'connector_invoice_tools'), ('app_fn', 'connector_patch_shape'), ('app_fn', 'connector_invoice_body'), ('app_fn', 'connector_digest'),
   ('app_fn', 'connector_invoice_header'), ('app_fn', 'connector_invoice_lines'), ('app_fn', 'connector_invoice_blockers'), ('app_fn', 'connector_invoice_detail'),
   ('app_fn', 'connector_invoice_state'), ('app_fn', 'connector_invoice_changes'), ('app_fn', 'connector_invoice_correct'), ('app_fn', 'connector_invoice_approve'),
-  ('app_fn', 'connector_invoice_header_patch'), ('app_fn', 'connector_invoice_still_open'), ('app_fn', 'connector_invoice_pay'), ('app_fn', 'connector_invoice_apply'), ('app_fn', 'connector_write_refusal');
+  ('app_fn', 'connector_invoice_header_patch'), ('app_fn', 'connector_invoice_pay'), ('app_fn', 'connector_invoice_apply'), ('app_fn', 'connector_write_refusal');
 -- re-pinned on purpose by the reservations board (20261208102400_reservation_board.sql): the waiter-readable table list of the board view.
 insert into p27_objs values ('public_fn', 'reservation_board');
 -- re-pinned on purpose by web push (20261209100000_web_push.sql, ADR-051): the three tables, the trigger on reservation, the four public functions and their app helpers.

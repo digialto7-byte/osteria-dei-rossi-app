@@ -9,7 +9,7 @@
 --   7. the write limit, the module switched off (forbidden), tenant B untouched. Fake data; amounts are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(90);
+select plan(93);
 
 insert into auth.users (id, email) values
   ('c6000000-0000-4000-8000-000000000001', 'owner-a@example.test'), ('c6000000-0000-4000-8000-000000000002', 'admin-a@example.test'),
@@ -303,10 +303,23 @@ create function pg_temp.sup(b jsonb) returns jsonb language sql as $$
   select pg_temp.step1('correggi_fattura', jsonb_build_object('invoiceId', pg_temp.i(11), 'supplierId', '5a000000-0000-4000-8000-000000000001') || b) $$;
 select is(pg_temp.sup('{}') #>> '{data,preview,notice}', 'becomes_duplicate', 'the supplier alone: the duplicate outcome is announced');
 insert into k values ('sl', pg_temp.sup(jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('lineId', pg_temp.l(11, 1), 'qty', 3)))));
-select is((pg_temp.k('sl') ->> 'code') || ' ' || (pg_temp.k('sl') #>> '{blockers,0,lookAlike,invoiceId}'), 'correction_makes_duplicate ' || pg_temp.i(2),
-  'with a line: refused, naming the look-alike');
+select is(jsonb_build_array(pg_temp.k('sl') #> '{data,preview,notice}', pg_temp.k('sl') #> '{data,preview,blockers,0,lookAlike,invoiceId}',
+            pg_temp.k('sl') #> '{data,preview,lineChanges,0,changes,0,field}', pg_temp.k('sl') #> '{data,preview,invoice,number}'),
+  jsonb_build_array('becomes_duplicate', pg_temp.i(2), 'qty', 'FT 2'), 'with a line: the line is applied, the duplicate announced, the number as before');
 insert into k values ('sh', pg_temp.sup('{"header": {"number": "FT 11"}}'));
 select is((pg_temp.k('sh') ->> 'ok') || ' ' || (pg_temp.k('sh') #>> '{data,preview,invoice,status}'), 'true review', 'with a new number: judged on the final data, no duplicate');
+
+-- The duplicate check sees the final supplier and number together, never one of them with the other's old value.
+update public.supplier set vat_number = 'IT98765432103' where id = '5a000000-0000-4000-8000-000000000002';
+select pg_temp.mk(14, false); select pg_temp.mk(15, false);
+update public.invoice set supplier_id = '5a000000-0000-4000-8000-000000000002', supplier_vat = 'IT98765432103', number_raw = 'FT 14' where id = pg_temp.i(15);
+create function pg_temp.move(p_supplier uuid, p_number text) returns text language sql as $$
+  select (r ->> 'ok') || ' ' || coalesce(r #>> '{data,preview,notice}', '-') || ' ' || (r #>> '{data,preview,invoice,status}')
+    from pg_temp.step1('correggi_fattura', jsonb_build_object('invoiceId', pg_temp.i(5), 'supplierId', p_supplier, 'header', jsonb_build_object('number', p_number))) r $$;
+select is(pg_temp.move('5a000000-0000-4000-8000-000000000002', 'FT 2'), 'true - review', 'the number is taken at the OLD supplier only: no duplicate');
+update public.invoice set number_raw = 'FT 5' where id = pg_temp.i(15);
+select is(pg_temp.move('5a000000-0000-4000-8000-000000000002', 'FT 99'), 'true - review', 'the OLD number is taken at the new supplier only: no duplicate');
+select is(pg_temp.move('5a000000-0000-4000-8000-000000000001', 'FT 2'), 'true becomes_duplicate duplicate', 'the same supplier named again: a real duplicate is announced, not refused');
 
 -- A shared pack, and two preferred items for one ingredient.
 select pg_temp.mk(12); select pg_temp.mk(13);

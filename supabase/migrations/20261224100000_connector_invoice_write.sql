@@ -487,22 +487,6 @@ as $$
 $$;
 revoke all on function app.connector_invoice_header_patch(uuid, jsonb) from public, anon, authenticated, service_role;
 
--- Between two steps of one correction: an invoice that has just become a duplicate takes no further step, so the refusal says so and names the look-alike.
-create function app.connector_invoice_still_open(p_tenant uuid, p_invoice uuid) returns void
-  language plpgsql
-  stable
-  security definer
-  set search_path = ''
-as $$
-begin
-  if exists (select 1 from public.invoice i where i.tenant_id = p_tenant and i.id = p_invoice and i.status = 'duplicate') then
-    raise exception 'correction_makes_duplicate' using errcode = 'P0001',
-      detail = app.connector_invoice_blockers(p_tenant, app.approval_blockers(p_invoice, null))::text;
-  end if;
-end
-$$;
-revoke all on function app.connector_invoice_still_open(uuid, uuid) from public, anon, authenticated, service_role;
-
 create function app.connector_invoice_correct(p_body jsonb, p_grant uuid) returns jsonb
   language plpgsql
   volatile
@@ -519,6 +503,7 @@ declare
   v_header jsonb;
   v_changes jsonb;
   v_packs jsonb;
+  v_patch jsonb := coalesce(p_body -> 'header', '{}'::jsonb);
   l jsonb;
 begin
   if v_before is null then
@@ -534,17 +519,14 @@ begin
            select 1 from public.invoice_line x join public.invoice i on i.tenant_id = x.tenant_id and i.id = x.invoice_id
             where x.tenant_id = v_tenant and x.supplier_item_id = si.id and x.invoice_id <> v_id and i.status = 'review' and x.superseded_at is null);
 
-  -- The supplier and the header (number, date) can each move the invoice to duplicate, which locks it. With a new supplier: the header first, so the
-  -- supplier's check sees the final number and date, then the lines (its change clears their mappings). Without one: the header last.
+  -- Becoming a duplicate locks the invoice, and the supplier and the number are each checked as they change. So with a new supplier the number is set
+  -- aside first (no number, no duplicate) and comes back with the header, which goes last: the check runs once, on the final data.
   if p_body ? 'supplierId' then
-    if p_body ? 'header' then
-      perform app.connector_invoice_header_patch(v_id, p_body -> 'header');
-      perform app.connector_invoice_still_open(v_tenant, v_id);
+    if v_before ->> 'number' is not null then
+      perform app.connector_invoice_header_patch(v_id, '{"number": null}');
+      v_patch := jsonb_build_object('number', v_before -> 'number') || v_patch;
     end if;
     perform public.review_set_supplier(v_id, (p_body ->> 'supplierId')::uuid, null);
-    if p_body ?| array['competenceMonth', 'lines'] then
-      perform app.connector_invoice_still_open(v_tenant, v_id);
-    end if;
   end if;
   if p_body ? 'competenceMonth' then
     perform public.set_invoice_competence_month(v_id, (p_body ->> 'competenceMonth')::date);
@@ -557,8 +539,8 @@ begin
                                          else e.key end, e.value)
         from jsonb_each(l - 'lineId') e));
   end loop;
-  if p_body ? 'header' and not p_body ? 'supplierId' then
-    perform app.connector_invoice_header_patch(v_id, p_body -> 'header');
+  if v_patch <> '{}'::jsonb then
+    perform app.connector_invoice_header_patch(v_id, v_patch);
   end if;
 
   v_after := app.connector_invoice_header(v_tenant, v_id);
@@ -864,7 +846,7 @@ as $$
     when p_state = 'P0002' then 'not_found'
     -- SP5: the venue's plan lacks the module.
     when p_message = 'feature_disabled' then 'forbidden'
-    when p_message in ('invoice_changed', 'approval_blocked', 'no_payable', 'paid_on_future', 'correction_makes_duplicate', 'mapping_conflict') then p_message
+    when p_message in ('invoice_changed', 'approval_blocked', 'no_payable', 'paid_on_future', 'mapping_conflict') then p_message
     when p_message in ('payable_already_paid', 'payable_paid_locked') then 'already_paid'
     when p_message in ('invoice_not_in_review', 'invoice_already_approved', 'invoice_rejected', 'invoice_line_frozen') then 'invoice_not_editable'
     -- What the person can fix in the same correction: the review procedures' own codes, a closed list.
@@ -877,14 +859,14 @@ as $$
     else 'internal' end
 $$;
 
--- The refusal of a write; a blocked approval, and a correction stopped by a duplicate, also carry the blockers.
+-- The refusal of a write; a blocked approval also carries its blockers.
 create function app.connector_write_refusal(p_state text, p_message text, p_detail text) returns jsonb
   language sql
   immutable
   set search_path = ''
 as $$
   select jsonb_build_object('ok', false, 'code', app.connector_write_code(p_state, p_message))
-         || case when p_state = 'P0001' and p_message in ('approval_blocked', 'correction_makes_duplicate') then jsonb_build_object('blockers', p_detail::jsonb) else '{}'::jsonb end
+         || case when p_state = 'P0001' and p_message = 'approval_blocked' then jsonb_build_object('blockers', p_detail::jsonb) else '{}'::jsonb end
 $$;
 revoke all on function app.connector_write_refusal(text, text, text) from public, anon, authenticated, service_role;
 
