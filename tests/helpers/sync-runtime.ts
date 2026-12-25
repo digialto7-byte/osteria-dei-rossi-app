@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { unreadOutcomes } from "@/lib/sync/settled";
 import { EMPTY_VIEW } from "@/lib/sync/view";
 import { openOutbox } from "@/pwa/outbox";
 import { createSyncRuntime, type SyncRuntime } from "@/pwa/runtime";
@@ -57,6 +58,9 @@ export function useOutboxMock() {
       ),
     useSyncBoot: () => undefined,
     getSyncRuntime: async () => runtime(),
+    unreadOpIds: (sessionId: string) =>
+      unreadOutcomes(runtime().getSnapshot().outcomes, sessionId).map((o) => o.opId),
+    markRead: async (ids: string[]) => runtime().outbox.markRead(ids),
     markNoticesSeen: async (ids: string[]) => runtime().outbox.markSeen(ids),
     queue: {
       queueOpenTable: (i: never) => runtime().queue.queueOpenTable(i),

@@ -292,6 +292,96 @@ describe("Comanda page: reading", () => {
   });
 });
 
+describe("Comanda page: an operation the server took, before the order is read again", () => {
+  const NEW_LINE = {
+    ...LINE_STEW,
+    id: addDraft(9).scope.lineId!,
+    updatedAt: "2026-11-02T19:40:00+00:00",
+  };
+  const failed: Result = {
+    ok: false,
+    status: 0,
+    error: { code: "network", message: "Nessuna rete" },
+  };
+  const unread = async () =>
+    (await bridge.runtime!.outbox.outcomes()).filter((o) => o.unread !== undefined).length;
+  const settleAdd = async () => {
+    const op = await bridge.runtime!.outbox.enqueue(addDraft(9));
+    await waitFor(() => expect(row(NEW_LINE.id).textContent).toContain("In coda"));
+    await bridge.runtime!.outbox.settle([
+      { opId: op.opId, status: "applied", settledAt: 1, unread: { lines: [NEW_LINE] } },
+    ]);
+    await waitFor(() => expect(row(NEW_LINE.id)?.textContent ?? "").not.toContain("In coda"));
+  };
+  const readAgain = async () => {
+    const before = reads(LINES).length;
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(reads(LINES).length).toBe(before + 1));
+  };
+
+  it("stays while the read fails or is the worker's older copy, and gives way to the next live read", async () => {
+    await open();
+    viewReply = failed;
+    await settleAdd();
+    expect(row(NEW_LINE.id)).not.toBeNull();
+
+    viewReply = ok(ORDER_VIEW, "2026-11-02T19:39:00.000Z");
+    await readAgain();
+    expect(row(NEW_LINE.id)).not.toBeNull();
+    expect(await unread()).toBe(1);
+
+    // A colleague removed it meanwhile: the live view is without it, and the kept answer does not bring it back.
+    viewReply = ok(ORDER_VIEW);
+    await readAgain();
+    await waitFor(() => expect(row(NEW_LINE.id)).toBeNull());
+    await waitFor(async () => expect(await unread()).toBe(0));
+  });
+
+  it("a live read that began before the operation settled does not drop it", async () => {
+    await open();
+    let answer: (result: Result) => void = () => undefined;
+    const slow = new Promise<Result>((resolve) => (answer = resolve));
+    const op = await bridge.runtime!.outbox.enqueue(addDraft(9));
+    await waitFor(() => expect(row(NEW_LINE.id)).not.toBeNull());
+    viewReply = slow as unknown as Result; // the page awaits it
+    await readAgain();
+    // It settles while that read is under way; the read the settle asks for fails.
+    viewReply = failed;
+    await act(async () => {
+      await bridge.runtime!.outbox.settle([
+        { opId: op.opId, status: "applied", settledAt: 1, unread: { lines: [NEW_LINE] } },
+      ]);
+    });
+    await act(async () => answer(ok(ORDER_VIEW)));
+    expect(row(NEW_LINE.id)).not.toBeNull();
+    expect(await unread()).toBe(1);
+  });
+
+  it("right after an applied send nothing is left to send, so the bar offers no Invia", async () => {
+    await open();
+    expect(screen.getByRole("button", { name: "Comanda · 2 righe · 1 da inviare" })).toBeTruthy();
+    viewReply = failed;
+    const op = await bridge.runtime!.outbox.enqueue({
+      ...addDraft(3),
+      kind: "fire",
+      payload: { sessionId: OIDS.session, lineIds: [LINE_STEW.id] },
+      scope: { sessionId: OIDS.session },
+    });
+    await waitFor(() => expect(bridge.runtime!.getSnapshot().pending).toBe(1));
+    const fired = { ...LINE_STEW, state: "fired" as const };
+    await act(async () => {
+      await bridge.runtime!.outbox.settle([
+        { opId: op.opId, status: "applied", settledAt: 1, unread: { lines: [fired] } },
+      ]);
+    });
+    await waitFor(() => expect(bridge.runtime!.getSnapshot().pending).toBe(0));
+    expect(await screen.findByRole("button", { name: "Comanda · 2 righe" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Invia secondi/ })).toBeNull();
+  });
+});
+
 describe("Comanda page: a dish sold by weight (P2-0b)", () => {
   const plain = (text: string | null) => (text ?? "").replaceAll("\u00a0", " ");
   const WEIGHT_MENU = (weightMaxG = 3000): ServiceMenu => ({

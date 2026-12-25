@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpDraft, Settlement } from "@/lib/sync/types";
 import { openOutbox, type Outbox } from "@/pwa/outbox";
+import { LINE_STEW } from "../helpers/orders-data";
 
 // M20 plan §3.6.1 and step 13: the IndexedDB outbox (fake-indexeddb stands in for the browser). A fresh database name per test.
 const SESSION_A = "5e000000-0000-4000-8000-00000000000a";
@@ -147,6 +148,32 @@ describe("settle", () => {
       settledAt: 1_000,
       conflict: { reason: "fired" },
     });
+  });
+
+  it("keeps an applied op's effect over a reload until markRead drops it; the outcome itself stays", async () => {
+    const name = freshName();
+    const first = await openOutbox({ name });
+    const a = await first.enqueue(draft(1));
+    const b = await first.enqueue(draft(2));
+    const unread = { lines: [LINE_STEW] };
+    await first.settle([
+      { ...settlement(a.opId), unread },
+      { ...settlement(b.opId), unread },
+    ]);
+    first.close();
+
+    const again = await outbox(name);
+    expect((await again.outcomes()).map((o) => o.unread)).toEqual([unread, unread]);
+    const told = vi.fn();
+    again.subscribe(told);
+    await again.markRead([a.opId, line(404)]);
+    expect((await again.outcomes()).map((o) => [o.opId, o.unread])).toEqual([
+      [a.opId, undefined],
+      [b.opId, unread],
+    ]);
+    expect(told).toHaveBeenCalledTimes(1);
+    await again.markRead([a.opId]);
+    expect(told).toHaveBeenCalledTimes(1); // nothing left to drop: nobody is woken
   });
 
   it("an abort mid-transaction leaves both stores unchanged", async () => {

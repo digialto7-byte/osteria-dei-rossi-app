@@ -1,8 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { tapEsci } from "./helpers/sign-out";
 import {
+  expectNothingQueued,
   expectQueued,
   COMANDA_URL,
+  goOffline,
   goOnline,
   isSyncPost,
   nextSync,
@@ -13,7 +15,17 @@ import {
   sessionIdOf,
   type SyncReply,
 } from "./helpers/offline";
-import { bar, dish, lineRow, main, newContext, tab } from "./helpers/order-ui";
+import {
+  bar,
+  dish,
+  lineRow,
+  main,
+  newContext,
+  openTableAndOrder,
+  send,
+  tab,
+  tapDish,
+} from "./helpers/order-ui";
 import { seedFiringCatalogue } from "./helpers/seed-firing";
 import { createWaiter, seedTables, WAITER_A, WAITER_B } from "./helpers/seed-menu-tables";
 import { tenantIdOf } from "./helpers/seed-invoice";
@@ -40,6 +52,9 @@ requireSupabaseStack();
 // offline, so it does not cover the offline tap branch (`tavoli/page.tsx`, `location.assign`); Chromium covers that.
 // The write path is cut with `goOffline` (the browser offline, POST /api/sync aborted, and on Chromium the worker's own requests
 // aborted too; PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS is set in playwright.config.ts).
+
+/** GET /api/table-sessions/:id/lines, the comanda's read of the order. */
+const LINES_READ = /\/api\/table-sessions\/[^/]+\/lines/;
 
 /** Dark and light, as the other signed-in specs do. */
 async function expectPhoneFriendlyBothThemes(page: Page) {
@@ -315,5 +330,82 @@ test.describe("the offline queue on a phone (360 px)", () => {
     await expect(told).toContainText(WAITER_B);
     await expectPhoneFriendlyBothThemes(a.page);
     await Promise.all([a.context.close(), b.context.close()]);
+  });
+
+  test("a dish the server took stays on the comanda while the order cannot be read again", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    await signInWithMagicLink(page, createOwner());
+    const tenantId = await tenantIdOf(page);
+    const ids = await seedFiringCatalogue(page, tenantId);
+    const t1 = (await seedTables(page, ["Tavolo 1 (demo)"]))["Tavolo 1 (demo)"]!;
+    const a = await newContext(browser, testInfo.project.use);
+    await signInWithMagicLink(a.page, await createWaiter(tenantId, WAITER_A), "/tavoli");
+    await a.page.goto("/tavoli");
+    await a.page.waitForLoadState("networkidle");
+    await serviceWorkerReady(a.page);
+    const sessionId = await openTableAndOrder(a.page, t1);
+    await tab(a.page, /^Primi/).click();
+    await a.page.waitForLoadState("networkidle"); // the empty order is read (and, on Chromium, in the worker's copy)
+
+    // Only the read is cut: the add still reaches the server.
+    await a.context.route(LINES_READ, (route) => route.abort("internetdisconnected"));
+    const line = await tapDish(a.page, sessionId, dish(a.page, ids.tagliatelle));
+    // The mark goes when the operation leaves the outbox: from here only the kept answer can show the dish.
+    await expectNothingQueued(a.page);
+    await expect(lineRow(a.page, line)).toHaveCount(1);
+
+    await goOffline(a.context);
+    await expect(a.page.getByText(/Sei offline/)).toBeVisible();
+    await expect(lineRow(a.page, line)).toHaveCount(1);
+    await expect(
+      a.page.getByRole("button", { name: "Invia primi · 1", exact: true }),
+    ).toBeVisible();
+    if (testInfo.project.name === "phone") {
+      // A reload offline draws the worker's older copy, read before the add (WebKit runs without the worker: it cannot reload offline).
+      await a.page.reload();
+      await expect(lineRow(a.page, line)).toHaveCount(1);
+    }
+
+    await a.context.unroute(LINES_READ);
+    await goOnline(a.context);
+    await expect(a.page.getByText(/Sei offline/)).toHaveCount(0);
+    await expect(lineRow(a.page, line)).toHaveCount(1);
+    await a.context.close();
+  });
+
+  test("right after a send the exit does not ask again, even if the order has not been read yet", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    await signInWithMagicLink(page, createOwner());
+    const tenantId = await tenantIdOf(page);
+    const ids = await seedFiringCatalogue(page, tenantId);
+    const t1 = (await seedTables(page, ["Tavolo 1 (demo)"]))["Tavolo 1 (demo)"]!;
+    const a = await newContext(browser, testInfo.project.use);
+    await signInWithMagicLink(a.page, await createWaiter(tenantId, WAITER_A), "/tavoli");
+    const sessionId = await openTableAndOrder(a.page, t1);
+    await tab(a.page, /^Primi/).click();
+    const line = await tapDish(a.page, sessionId, dish(a.page, ids.tagliatelle));
+    await expectNothingQueued(a.page);
+    await expect(lineRow(a.page, line)).toHaveCount(1);
+    await a.page.waitForLoadState("networkidle"); // the order with the draft is read
+
+    // The reads that follow the send wait until the test lets them go.
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await a.context.route(LINES_READ, async (route) => {
+      await released;
+      await route.continue().catch(() => undefined); // the page may have left meanwhile
+    });
+    await send(a.page, sessionId, "Invia primi · 1");
+    await expectNothingQueued(a.page);
+    await a.page.getByRole("link", { name: "← Tavoli", exact: true }).click();
+    await a.page.waitForURL((url) => url.pathname === "/tavoli", { timeout: 15_000 });
+    await expect(a.page.getByRole("dialog")).toHaveCount(0);
+
+    release();
+    await a.context.close();
   });
 });

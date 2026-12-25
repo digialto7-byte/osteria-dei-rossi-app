@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { MeState } from "@/components/use-me";
 import { newSessionId } from "@/lib/tables/session-id";
+import { unreadOutcomes } from "@/lib/sync/settled";
 import { EMPTY_VIEW, type SyncView } from "@/lib/sync/view";
 import { openOutbox } from "./outbox";
 import { readTablesThroughWorker } from "./read-tables";
@@ -67,6 +68,16 @@ export function useSyncView(): SyncView {
 /** "Ho capito": marks outcomes seen, so their notices go (and the badge count drops). */
 export async function markNoticesSeen(opIds: string[]): Promise<void> {
   await (await getSyncRuntime()).outbox.markSeen(opIds);
+}
+
+/** The settled ops of this session no live read has covered yet, as of now: take them when a read of the order begins. */
+export function unreadOpIds(sessionId: string): string[] {
+  return unreadOutcomes(getSnapshot().outcomes, sessionId).map((outcome) => outcome.opId);
+}
+
+/** That read came back live: it has their effects, which are no longer kept. */
+export async function markRead(opIds: string[]): Promise<void> {
+  if (opIds.length > 0) await (await getSyncRuntime()).outbox.markRead(opIds);
 }
 
 /**

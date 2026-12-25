@@ -224,6 +224,8 @@ export interface Outbox {
   /** Deletes ops that were never sent, with no outcome ("Scarta"). */
   discard(opIds: string[]): Promise<void>;
   markSeen(opIds: string[]): Promise<void>;
+  /** A live read of the order has these ops' effects: drops the `unread` part of their outcomes (the outcomes stay, for the notices). */
+  markRead(opIds: string[]): Promise<void>;
   /** Deletes outcomes that are seen or older than `keepMs`; returns how many. */
   pruneOutcomes(now: number, keepMs?: number): Promise<number>;
   /** One replayer per device: true when `holder` now holds the lease (or already did). */
@@ -288,6 +290,7 @@ export async function openOutbox(options: OpenOptions = {}): Promise<Outbox> {
     ...(s.conflict !== undefined ? { conflict: s.conflict } : {}),
     ...(s.error !== undefined ? { error: s.error } : {}),
     ...(s.droppedReason !== undefined ? { droppedReason: s.droppedReason } : {}),
+    ...(s.unread !== undefined ? { unread: s.unread } : {}),
     seen: false,
   });
 
@@ -431,6 +434,20 @@ export async function openOutbox(options: OpenOptions = {}): Promise<Outbox> {
         }
       });
       changed();
+    },
+
+    async markRead(opIds) {
+      let changedAny = false;
+      await backend.run(["outcomes"], "readwrite", async (tx) => {
+        for (const id of opIds) {
+          const outcome = await tx.get<OutcomeRecord>("outcomes", id);
+          if (outcome?.unread === undefined) continue;
+          const { unread: _covered, ...rest } = outcome;
+          await tx.put("outcomes", rest);
+          changedAny = true;
+        }
+      });
+      if (changedAny) changed();
     },
 
     async pruneOutcomes(now, keepMs = OUTCOME_KEEP_MS) {

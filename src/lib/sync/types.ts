@@ -1,5 +1,7 @@
 import type { SyncKind } from "@/server/sync/constants";
 import type { OpError, SyncConflict } from "@/server/sync/output";
+import type { OrderLine } from "@/server/orders/output";
+import type { TableSession } from "@/server/tables/output";
 
 // The shapes the phone keeps for the offline queue (M20 plan §3.6.1). Plain data: the pure modules of src/lib/sync work on these,
 // and src/pwa/outbox.ts stores them in IndexedDB. Nothing here is a cost; a label holds the dish and table names as shown when
@@ -61,6 +63,12 @@ export type OutcomeStatus = "applied" | "conflict" | "rejected" | "duplicate" | 
 /** Why the phone dropped an op it never sent (`dropped` exists only on the phone). */
 export type DroppedReason = "session_not_created" | "line_not_created" | "discarded_by_owner";
 
+/** What the server answered for an op it applied: the lines as it left them and, for an opened table, the session. No cost is in it. */
+export interface SettledEffect {
+  lines: OrderLine[];
+  session?: TableSession;
+}
+
 /** What happened to an op, kept for the notices (and, for applied line writes, the overwritten warning). */
 export interface OutcomeRecord {
   opId: string;
@@ -76,6 +84,11 @@ export interface OutcomeRecord {
   conflict?: SyncConflict;
   error?: OpError;
   droppedReason?: DroppedReason;
+  /**
+   * The effect of an applied op, kept until a live read of the order that began after it has succeeded (src/lib/sync/settled.ts). Stored
+   * with the outcome in IndexedDB, so it survives a reload: offline, the page is drawn from the worker's copy, which can be older.
+   */
+  unread?: SettledEffect;
   /** The person dismissed the notice. */
   seen: boolean;
 }
@@ -89,6 +102,7 @@ export interface Settlement {
   conflict?: SyncConflict;
   error?: OpError;
   droppedReason?: DroppedReason;
+  unread?: SettledEffect;
 }
 
 export interface LastUser {

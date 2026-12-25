@@ -1,9 +1,10 @@
 import type { OrderLine, OrderView } from "@/server/orders/output";
 import { type Course, HELD_FROM, uscitaDefault } from "@/server/orders/constants";
-import type { OutboxOp } from "./types";
+import { applySettled, unreadOutcomes } from "./settled";
+import type { OutboxOp, OutcomeRecord } from "./types";
 
 // The comanda as the phone shows it (M20 plan §3.1.12): the server's view of one session with that session's queued ops applied on
-// top, in `seq` order. Pure data shaping; React only renders it. A queued fire never turns a line into "fired" (the kitchen does
+// top, in `seq` order, after the effects of the ops the server has taken that the view does not have yet (settled.ts). Pure data shaping; React only renders it. A queued fire never turns a line into "fired" (the kitchen does
 // not have it yet): the line stays a draft and carries `queue: "fire"`.
 
 export type QueueFlag = "add" | "edit" | "fire" | "void";
@@ -21,10 +22,12 @@ export interface QueuedLine extends OrderLine {
  * The session the comanda shows. `source: "server"` is the server's view as it is. `source: "queued"` is a table opened offline whose
  * open is still in the outbox: it carries only what the phone really knows (the covers, the opener who queued it, the tap time). The
  * server stamps openedAt when it applies the open and freezes the coperto from the sale settings then, so none of openedAt, openedToday
- * and coperto exists on this variant (no invented value: a screen must narrow on `source` before reading them).
+ * and coperto exists on this variant (no invented value: a screen must narrow on `source` before reading them). `source: "settled"` is a
+ * table the server has opened but whose order was never read: it is the open's answer, which does not say openedToday.
  */
 export type OverlaidSession =
   | (OrderView["session"] & { source: "server" })
+  | (Omit<OrderView["session"], "openedToday"> & { source: "settled" })
   | (Omit<OrderView["session"], "openedAt" | "openedToday" | "coperto"> & {
       source: "queued";
       /** When the waiter tapped (the op's clientTs), not when the server opened the table. */
@@ -50,12 +53,29 @@ export function overlayOrder(
   view: OrderView | null,
   ops: readonly OutboxOp[],
   sessionId: string,
+  outcomes: readonly OutcomeRecord[] = [],
 ): OverlaidOrder | null {
+  const settled = unreadOutcomes(outcomes, sessionId);
+  const opened = settled.find((o) => o.unread?.session !== undefined)?.unread?.session;
   const mine = ops.filter((op) => op.scope.sessionId === sessionId).sort((a, b) => a.seq - b.seq);
 
   let session: OverlaidSession;
   if (view) {
     session = { ...view.session, source: "server" };
+  } else if (opened) {
+    session = {
+      source: "settled",
+      id: sessionId,
+      tableId: opened.tableId,
+      tableName: opened.tableName,
+      covers: opened.covers,
+      status: "open",
+      billRequested: opened.billRequested,
+      closed: false,
+      openedAt: opened.openedAt,
+      openedBy: { displayName: opened.waiter.displayName },
+      coperto: opened.coperto,
+    };
   } else {
     const open = mine.find((op) => op.kind === "open_table");
     if (!open) return null;
@@ -73,7 +93,9 @@ export function overlayOrder(
     };
   }
 
-  const lines: QueuedLine[] = (view?.lines ?? []).map((line) => ({ ...line }));
+  const lines: QueuedLine[] = applySettled(view?.lines ?? [], settled).map((line) => ({
+    ...line,
+  }));
   const find = (id: unknown) => lines.find((line) => line.id === id);
   const queuedCalls: number[] = [];
 

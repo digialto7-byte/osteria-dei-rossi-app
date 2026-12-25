@@ -33,7 +33,8 @@ import { sessionHeaderOf } from "@/lib/orders/session-header";
 import { noticesFor, overwrittenNotices } from "@/lib/sync/notices";
 import { overlayOrder } from "@/lib/sync/overlay";
 import { comandaSessionId, comandaTab, type ComandaTab } from "@/lib/tables/comanda-url";
-import { markNoticesSeen, queue, useSyncView } from "@/pwa/use-outbox";
+import { unreadOutcomes } from "@/lib/sync/settled";
+import { markNoticesSeen, markRead, queue, unreadOpIds, useSyncView } from "@/pwa/use-outbox";
 import { MAX_SPLIT_PARTS, MIN_SPLIT_PARTS } from "@/server/bill/constants";
 import { splitInvalidDetails, type BillOutput, type CloseOutput } from "@/server/bill/output";
 import type { ServiceMenu, ServiceMenuItem } from "@/server/menu/output";
@@ -79,6 +80,8 @@ function OrderScreen({
   const defaultReceipt = me?.settings.receiptTypes[0] ?? null;
   const [menu, setMenu] = useState<ServiceMenu | null>(null);
   const [view, setView] = useState<OrderView | null>(null);
+  // The settled operations the view on the screen already has (their kept effects are not drawn over it again).
+  const [covered, setCovered] = useState<readonly string[]>([]);
   const [cachedAt, setCachedAt] = useState<string | null>(null);
   const [readFailedOffline, setReadFailedOffline] = useState(false);
   const [course, setCourse] = useState<Course>(COURSES[0]);
@@ -139,13 +142,21 @@ function OrderScreen({
 
   const loadView = useCallback(async () => {
     const isNewest = startView();
+    // Settled before this read begins, so its live answer has them. Whatever settles while it runs waits for the next one.
+    const settled = unreadOpIds(sessionId);
     const result = await apiJson<OrderView>(`/api/table-sessions/${sessionId}/lines`);
     if (!isNewest()) return;
     if (result.ok) {
       setLoadError(null);
       setReadFailedOffline(false);
       setCachedAt(result.cachedAt ?? null);
-      return setView(result.data);
+      setView(result.data);
+      if (result.cachedAt === undefined) {
+        setCovered(settled);
+        // A failed write only keeps them for the next read; `covered` already holds them off the screen.
+        void markRead(settled).catch(() => undefined);
+      }
+      return;
     }
     if (result.status === FORBIDDEN) return setForbidden(true);
     setReadFailedOffline(result.status === NETWORK);
@@ -170,7 +181,8 @@ function OrderScreen({
     };
   }, [loadMenu, loadView]);
 
-  const overlaid = overlayOrder(view, sync.ops, sessionId);
+  const unread = unreadOutcomes(sync.outcomes, sessionId, covered);
+  const overlaid = overlayOrder(view, sync.ops, sessionId, unread);
   const covers = overlaid?.session.covers ?? MIN_SPLIT_PARTS;
   // A closed table opens on its bill; a person's own choice (or ?vista=conto) wins.
   const activeTab: ComandaTab = tab ?? (overlaid?.session.closed ? "bill" : "order");
@@ -210,18 +222,23 @@ function OrderScreen({
   }, [activeTab, wantedParts, loadBill]);
 
   // When operations leave the outbox the server has them: read the order (and the bill, if it is shown) at once instead of waiting for
-  // the next tick.
+  // the next tick. The same when kept effects appear that no read covers yet (the queue opened after the first read, or one operation
+  // was queued as another settled).
   const waiting = sync.ops.length;
   const lastWaiting = useRef(waiting);
+  const unreadCount = unread.length;
+  const lastUnread = useRef(unreadCount);
   useEffect(() => {
-    if (waiting < lastWaiting.current) {
+    const appeared = unreadCount > lastUnread.current;
+    lastUnread.current = unreadCount;
+    if (waiting < lastWaiting.current || appeared) {
       void loadView();
       // Reading the bill after the queue emptied is the effect's job here, as for the order above.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (activeTab === "bill") void loadBill(wantedParts);
     }
     lastWaiting.current = waiting;
-  }, [waiting, loadView, loadBill, activeTab, wantedParts]);
+  }, [waiting, unreadCount, loadView, loadBill, activeTab, wantedParts]);
 
   // A change to the table itself (covers, "Conto richiesto"): the PATCH, then one read of the order. The answer is the refusal's words
   // or null; the header says them next to what failed.
