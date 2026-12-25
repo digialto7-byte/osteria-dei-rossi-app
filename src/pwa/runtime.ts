@@ -202,6 +202,8 @@ export async function createSyncRuntime(deps: RuntimeDeps): Promise<SyncRuntime>
       current = null;
       remembered = null;
       await outbox.clearLastUser();
+      // The kept answers are order data the worker's cache also holds, and it is emptied at logout too; the queue and the notices stay.
+      await outbox.markRead((await outbox.outcomes()).map((outcome) => outcome.opId));
       if (before !== null) replayer.resetUserHolds();
       cancelTablesRefresh();
       await refresh();

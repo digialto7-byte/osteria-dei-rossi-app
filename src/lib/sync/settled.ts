@@ -37,7 +37,11 @@ function atLeastAsNew(answer: OrderLine, shown: OrderLine): boolean {
   return Date.parse(answer.updatedAt) >= Date.parse(shown.updatedAt);
 }
 
-/** The view's lines with the settled effects on top, in `seq` order. A removed line goes; any other is replaced or added. */
+/**
+ * The view's lines with the settled effects on top, in `seq` order. The server never shows a line voided before it was sent (removed by
+ * me, or by a colleague and then named in my fire's answer), so a voided answer only marks a line that is on the comanda as sent; over a
+ * draft it takes the line away, and it never adds one.
+ */
 export function applySettled(
   lines: readonly OrderLine[],
   settled: readonly OutcomeRecord[],
@@ -46,11 +50,25 @@ export function applySettled(
   for (const outcome of [...settled].sort((a, b) => a.seq - b.seq)) {
     for (const answer of outcome.unread?.lines ?? []) {
       const index = result.findIndex((line) => line.id === answer.id);
-      if (outcome.kind === "remove_line") {
-        if (index >= 0) result.splice(index, 1);
-      } else if (index < 0) result.push(answer);
-      else if (atLeastAsNew(answer, result[index]!)) result[index] = answer;
+      const shown = result[index];
+      if (shown === undefined) {
+        if (answer.state !== "voided") result.push(answer);
+      } else if (answer.state === "voided" && shown.state === "draft") result.splice(index, 1);
+      else if (atLeastAsNew(answer, shown)) result[index] = answer;
     }
   }
   return result;
+}
+
+/**
+ * Reads the order and says which settled ops its answer covers: those settled BEFORE the read began, and only when it came back live.
+ * Null when it proves nothing (it failed, or it is the worker's copy). An op that settles while the read runs waits for the next one.
+ */
+export async function readCovering<R extends { ok: boolean; cachedAt?: string }>(
+  read: () => Promise<R>,
+  unreadNow: () => string[],
+): Promise<{ result: R; covered: string[] | null }> {
+  const before = unreadNow();
+  const result = await read();
+  return { result, covered: result.ok && result.cachedAt === undefined ? before : null };
 }

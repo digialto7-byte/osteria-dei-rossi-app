@@ -3,8 +3,8 @@ import { type Course, HELD_FROM, uscitaDefault } from "@/server/orders/constants
 import { applySettled, unreadOutcomes } from "./settled";
 import type { OutboxOp, OutcomeRecord } from "./types";
 
-// The comanda as the phone shows it (M20 plan §3.1.12): the server's view of one session with that session's queued ops applied on
-// top, in `seq` order, after the effects of the ops the server has taken that the view does not have yet (settled.ts). Pure data shaping; React only renders it. A queued fire never turns a line into "fired" (the kitchen does
+// The comanda as the phone shows it (M20 plan §3.1.12): the server's view of one session, then the effects of the ops the server has
+// taken that the view does not have yet (settled.ts), then that session's queued ops, in `seq` order. Pure data shaping; React only renders it. A queued fire never turns a line into "fired" (the kitchen does
 // not have it yet): the line stays a draft and carries `queue: "fire"`.
 
 export type QueueFlag = "add" | "edit" | "fire" | "void";

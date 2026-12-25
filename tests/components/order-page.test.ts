@@ -19,7 +19,7 @@ import { LINE_SOUP, LINE_STEAK, LINE_STEW, OIDS, ORDER_VIEW, STEW } from "../hel
 import { BILL, BILL_BY_COVERS, BILL_BY_ITEMS, BILL_CLOSED, TOKEN } from "../helpers/bill-data";
 import { assignLine, initialSplitForm, splitBodyFrom } from "@/lib/bill/split-form";
 import { bridge, startRuntime, stopRuntime } from "../helpers/sync-runtime";
-import { addDraft, DEMO, DUE } from "../helpers/sync-data";
+import { addDraft, DEMO, DUE, openDraft } from "../helpers/sync-data";
 
 // The Comanda page after M20 (plan step 20): the page READS /api/menu and /api/table-sessions/:id/lines and WRITES only into the outbox. Here
 // apiJson answers the reads and records every call, a real runtime (memory outbox, the real queue and overlay) stands behind the
@@ -339,24 +339,56 @@ describe("Comanda page: an operation the server took, before the order is read a
     await waitFor(async () => expect(await unread()).toBe(0));
   });
 
-  it("a live read that began before the operation settled does not drop it", async () => {
+  it("effects that show up after the first read (the queue opened late) cause exactly one more read", async () => {
     await open();
-    let answer: (result: Result) => void = () => undefined;
-    const slow = new Promise<Result>((resolve) => (answer = resolve));
-    const op = await bridge.runtime!.outbox.enqueue(addDraft(9));
-    await waitFor(() => expect(row(NEW_LINE.id)).not.toBeNull());
-    viewReply = slow as unknown as Result; // the page awaits it
-    await readAgain();
-    // It settles while that read is under way; the read the settle asks for fails.
-    viewReply = failed;
+    const { outbox } = bridge.runtime!;
+    vi.spyOn(outbox, "pending").mockResolvedValue([]); // the operation left the outbox before this page saw it
+    const before = reads(LINES).length;
+    const op = await outbox.enqueue(addDraft(9));
     await act(async () => {
-      await bridge.runtime!.outbox.settle([
+      await outbox.settle([
         { opId: op.opId, status: "applied", settledAt: 1, unread: { lines: [NEW_LINE] } },
       ]);
     });
-    await act(async () => answer(ok(ORDER_VIEW)));
-    expect(row(NEW_LINE.id)).not.toBeNull();
+    await waitFor(async () => expect(await unread()).toBe(0));
+    expect(reads(LINES)).toHaveLength(before + 1);
+  });
+
+  it("a live view is shown as it is even when the kept answer cannot be dropped from the phone", async () => {
+    await open();
+    viewReply = failed;
+    await settleAdd();
+    vi.spyOn(bridge.runtime!.outbox, "markRead").mockRejectedValue(new Error("storage"));
+    viewReply = ok(ORDER_VIEW);
+    await readAgain();
+    await waitFor(() => expect(row(NEW_LINE.id)).toBeNull());
     expect(await unread()).toBe(1);
+  });
+
+  it("a table the server opened whose order cannot be read says why, next to what the phone knows", async () => {
+    viewReply = {
+      ok: false,
+      status: 500,
+      error: { code: "internal", message: "Errore del server" },
+    };
+    const { outbox } = bridge.runtime!;
+    const op = await outbox.enqueue(openDraft(1));
+    const session = {
+      id: OIDS.session,
+      tableId: OIDS.table,
+      tableName: "Tavolo 1 (demo)",
+      covers: 2,
+      openedAt: "2026-11-02T19:14:00+00:00",
+      businessDate: "2026-11-02",
+      waiter: DEMO,
+      billRequested: false,
+      coperto: null,
+    };
+    await outbox.settle([
+      { opId: op.opId, status: "applied", settledAt: 1, unread: { lines: [], session } },
+    ]);
+    await open();
+    expect((await screen.findByRole("alert")).textContent).toBe("Errore del server");
   });
 
   it("right after an applied send nothing is left to send, so the bar offers no Invia", async () => {

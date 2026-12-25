@@ -370,7 +370,8 @@ test.describe("the offline queue on a phone (360 px)", () => {
 
     await a.context.unroute(LINES_READ);
     await goOnline(a.context);
-    await expect(a.page.getByText(/Sei offline/)).toHaveCount(0);
+    // The banner goes with the page's next live read (every 15 s); that read has the dish.
+    await expect(a.page.getByText(/Sei offline/)).toHaveCount(0, { timeout: 30_000 });
     await expect(lineRow(a.page, line)).toHaveCount(1);
     await a.context.close();
   });

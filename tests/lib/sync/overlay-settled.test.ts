@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { unsentLines } from "@/lib/orders/order-view";
 import { overlayOrder } from "@/lib/sync/overlay";
-import { unreadOutcomes } from "@/lib/sync/settled";
+import { readCovering, unreadOutcomes } from "@/lib/sync/settled";
 import type { OutcomeRecord, SettledEffect } from "@/lib/sync/types";
 import type { OrderLine, OrderView } from "@/server/orders/output";
 import type { SyncKind } from "@/server/sync/constants";
@@ -78,6 +78,15 @@ describe("overlayOrder with settled ops the view does not have yet", () => {
     expect(overlay(fired, [settled(1, "void_line", { lines: [gone] })])!.lines).toEqual([gone]);
   });
 
+  it("a draft a colleague removed never comes back, as Stornato or otherwise, from a fire or a replayed add", () => {
+    const removed = later(LINE_STEW, { state: "voided" });
+    const soup = { ...LINE_SOUP, state: "fired" as const };
+    const fire = settled(2, "fire", { lines: [soup, removed] });
+    expect(overlay({ ...ORDER_VIEW, lines: [LINE_SOUP] }, [fire])!.lines).toEqual([soup]);
+    expect(overlay(ORDER_VIEW, [fire])!.lines).toEqual([soup]);
+    expect(overlay(EMPTY, [settled(1, "add_line", { lines: [removed] })])!.lines).toEqual([]);
+  });
+
   it("never puts an older answer over a newer view: a colleague's later edit, a line fired meanwhile", () => {
     const colleague = later(LINE_STEW, { qty: 5 });
     const fired = { ...LINE_SOUP, state: "fired" as const };
@@ -137,6 +146,29 @@ describe("overlayOrder with settled ops the view does not have yet", () => {
     });
     expect(result.lines).toEqual([LINE_STEW]);
     expect(overlay(null, [settled(2, "add_line", { lines: [LINE_STEW] })])).toBeNull();
+  });
+});
+
+describe("readCovering", () => {
+  it("covers what had settled when the read began, not what settled while it ran", async () => {
+    let now = ["a"];
+    const read = async () => {
+      now = ["a", "b"];
+      return { ok: true };
+    };
+    expect((await readCovering(read, () => now)).covered).toEqual(["a"]);
+  });
+
+  it("covers nothing when the read failed or came from the worker's copy", async () => {
+    const covered = async (result: { ok: boolean; cachedAt?: string }) =>
+      (
+        await readCovering(
+          async () => result,
+          () => ["a"],
+        )
+      ).covered;
+    expect(await covered({ ok: false })).toBeNull();
+    expect(await covered({ ok: true, cachedAt: "2026-11-02T19:39:00.000Z" })).toBeNull();
   });
 });
 

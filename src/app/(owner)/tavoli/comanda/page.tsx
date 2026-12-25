@@ -33,7 +33,7 @@ import { sessionHeaderOf } from "@/lib/orders/session-header";
 import { noticesFor, overwrittenNotices } from "@/lib/sync/notices";
 import { overlayOrder } from "@/lib/sync/overlay";
 import { comandaSessionId, comandaTab, type ComandaTab } from "@/lib/tables/comanda-url";
-import { unreadOutcomes } from "@/lib/sync/settled";
+import { readCovering, unreadOutcomes } from "@/lib/sync/settled";
 import { markNoticesSeen, markRead, queue, unreadOpIds, useSyncView } from "@/pwa/use-outbox";
 import { MAX_SPLIT_PARTS, MIN_SPLIT_PARTS } from "@/server/bill/constants";
 import { splitInvalidDetails, type BillOutput, type CloseOutput } from "@/server/bill/output";
@@ -142,16 +142,17 @@ function OrderScreen({
 
   const loadView = useCallback(async () => {
     const isNewest = startView();
-    // Settled before this read begins, so its live answer has them. Whatever settles while it runs waits for the next one.
-    const settled = unreadOpIds(sessionId);
-    const result = await apiJson<OrderView>(`/api/table-sessions/${sessionId}/lines`);
+    const { result, covered: settled } = await readCovering(
+      () => apiJson<OrderView>(`/api/table-sessions/${sessionId}/lines`),
+      () => unreadOpIds(sessionId),
+    );
     if (!isNewest()) return;
     if (result.ok) {
       setLoadError(null);
       setReadFailedOffline(false);
       setCachedAt(result.cachedAt ?? null);
       setView(result.data);
-      if (result.cachedAt === undefined) {
+      if (settled !== null) {
         setCovered(settled);
         // A failed write only keeps them for the next read; `covered` already holds them off the screen.
         void markRead(settled).catch(() => undefined);
@@ -472,7 +473,7 @@ function OrderScreen({
   const showOffline = !online || cachedAt !== null || readFailedOffline;
   const counts = courseCounts(lines);
   // A read that failed for a session only this phone knows (its open is still queued) is no news: the banner says offline.
-  const readError = view === null ? null : loadError;
+  const readError = session.source === "queued" ? null : loadError;
   return (
     <>
       {back}
