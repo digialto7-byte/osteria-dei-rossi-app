@@ -4,7 +4,7 @@
 - **Date:** 2026-12-13 · **Decided by:** founder for the hardware and scope (2026-12-13: one Brother QL-820NWBc, 62 mm continuous DK roll, on the
   venue network; no Raspberry Pi, no bridge, no cloud-polling printer); design by the printing builder, approved by the lead on 2026-12-13.
 - **Plan:** `docs/plans/2026-12-13-label-and-comanda-printing.md`. PR 1 (labels, test print, settings): migration `20261214100000_print_settings.sql`,
-  pgTAP `472`. PR 2 (the comanda ticket) follows.
+  pgTAP `472`. PR 2 (the comanda ticket): migration `20261217100000_comanda_tickets.sql`, pgTAP `473`.
 - **Replaces, for now:** the print bridge of M29 (Raspberry Pi + brother_ql_web) and the bridge half of M40 (ESC/POS over the bridge). M30
   (scan-to-act) is unchanged and still to come; the label QR is already the URL it will open.
 - **Builds on:** ADR-002/003 (ledgers, tenant_id, RLS, roles in Postgres), ADR-022 (the service worker), ADR-027 (the A4 print stylesheet).

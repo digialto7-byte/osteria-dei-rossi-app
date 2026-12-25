@@ -44,6 +44,20 @@ second formula); owner/admin/chef any ticket, a waiter only tickets with `firedB
 weight, notes, voids, large type. «Ristampa» on each ticket card of `/cucina` (chef/owner/admin) and each sent uscita of the order page (that
 waiter, owner, admin).
 
+### 6a. PR 2 as built (2026-12-17)
+- Migration `20261217100000_comanda_tickets.sql`: `public.comanda_tickets(uuid[])`, stable, reads `app.kitchen_ticket_rows(tenant, clock_timestamp())`
+  (as `public.kitchen_tickets`), active and closed tickets. Waiter: tickets they sent or whose uscita they called; only others' → 42501. pgTAP 473.
+- `GET /api/kitchen/tickets/print?lines=…` (owner, admin, chef, waiter; feature `kitchen`, the module of its folder; `no-store`).
+- Order page: `useComandaAutoPrint` remembers the opIds of this tab's fires queued while online; an outcome `applied` within 20 s, page visible,
+  switch on → one automatic `print()` and a «Stampa comanda» bar for 30 s (with the never-silent fallback). Queued offline or replayed later:
+  nothing. «Ristampa comanda» under each unfolded sent course (the lines the server has as sent). The paper of a reprint says RISTAMPA.
+- Kitchen screen: «Ristampa» on each active card prints the card's own ticket (no second read of the ticket); the print scale is read only on
+  the tap, so the poll stays the screen's only read.
+- «Via la n»: no waiter UI queues a call yet (the op kind and its draft exist). The hook takes any op id with the line ids it prints, so a
+  call op prints by the same rule once a button queues it.
+- Allergens: the kitchen screen shows no allergen field per line; the ticket prints exactly what the screen shows (notes, «Da dividere», voids).
+- Settings: «Stampa la comanda dopo «Invia»» on Impostazioni › Stampa (off by default).
+
 ## 7. iOS and the Home-Screen app (lead addition 1)
 `window.print()` has been unreliable or a no-op in iOS standalone web apps. The page detects standalone and iOS, never fails silently: when no
 print sheet is seen (no `beforeprint`/`afterprint`, `print()` did not block), or always in an iOS Home-Screen app, the button stays and

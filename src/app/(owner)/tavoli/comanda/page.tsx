@@ -51,6 +51,10 @@ import { SplitPanel, type SplitMode } from "./split-panel";
 import { TableHeader } from "./table-header";
 import { WeightSheet } from "./weight-sheet";
 import { VoidDialog } from "./void-dialog";
+import { ComandaPrintJob } from "@/components/print/comanda-print-job";
+import { nextComandaJobId } from "@/components/print/comanda-job-id";
+import { useComandaAutoPrint } from "@/components/print/use-comanda-autoprint";
+import { usePrintSettings } from "@/components/print/use-print-settings";
 
 const FORBIDDEN = 403;
 const NETWORK = 0;
@@ -73,6 +77,12 @@ function OrderScreen({
 }) {
   const sync = useSyncView();
   const online = useOnline();
+  // Comanda printing (PR 2, ADR-052): the venue's switch and scale; the print job after a send of this tab, or a «Ristampa».
+  const printSettings = usePrintSettings();
+  const comandaPrint = useComandaAutoPrint(
+    printSettings.settings?.comandaPrint ?? false,
+    sync.outcomes,
+  );
   const { me, status: meStatus } = useMe();
   const closeChoices = closeOptions(me);
   // The document the close sheet preselects: the tenant's first, or none (no settings, or an empty list). Read inline: passing `me` or
@@ -338,7 +348,13 @@ function OrderScreen({
     sendingRef.current = true;
     setSending(true);
     try {
-      await queued(() => queue.queueFire({ sessionId, tableName, lineIds: ids }));
+      await queued(async () => {
+        const ops = await queue.queueFire({ sessionId, tableName, lineIds: ids });
+        comandaPrint.remember(
+          ops.map((op) => op.opId),
+          ids,
+        );
+      });
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -356,7 +372,11 @@ function OrderScreen({
     setLeaveError(null);
     const go = leaving;
     try {
-      await queue.queueFire({ sessionId, tableName, lineIds: ids });
+      const ops = await queue.queueFire({ sessionId, tableName, lineIds: ids });
+      comandaPrint.remember(
+        ops.map((op) => op.opId),
+        ids,
+      );
     } catch {
       setLeaveError(t("common.genericError"));
       return;
@@ -599,6 +619,12 @@ function OrderScreen({
           editingId={editingId}
           onEdit={(id) => setEditingId((current) => (current === id ? null : id))}
           onSend={(ids) => void sendLines(ids)}
+          onReprint={
+            printSettings.settings
+              ? (ids) =>
+                  comandaPrint.setJob({ id: nextComandaJobId(), lineIds: ids, mode: "reprint" })
+              : undefined
+          }
           course={course}
           sending={sending}
           voidingId={voidingId}
@@ -671,6 +697,14 @@ function OrderScreen({
             go();
           }}
           onStay={() => setLeaving(null)}
+        />
+      )}
+      {comandaPrint.job && printSettings.settings && (
+        <ComandaPrintJob
+          key={comandaPrint.job.id}
+          job={comandaPrint.job}
+          scalePct={printSettings.settings.printScalePct}
+          onClose={() => comandaPrint.setJob(null)}
         />
       )}
     </>
