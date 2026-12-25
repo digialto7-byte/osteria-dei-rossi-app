@@ -6,6 +6,7 @@ import { goOffline, goOnline } from "./helpers/offline";
 import {
   closeContexts,
   dish,
+  lineRow,
   newContext,
   openTableAndOrder,
   send,
@@ -165,7 +166,10 @@ test.describe("comanda printing on a phone (360 px)", () => {
     await signInWithMagicLink(a.page, await createWaiter(tenantId, WAITER_A), "/tavoli");
     const sessionId = await openTableAndOrder(a.page, tables[TABLE]!);
     await tab(a.page, /^Primi/).click();
-    await tapDish(a.page, sessionId, dish(a.page, ids.tagliatelle));
+    const line = await tapDish(a.page, sessionId, dish(a.page, ids.tagliatelle));
+    // The dish as read back from the server, not only as queued: between the sync reply and the next read of the order the line is in
+    // neither, so a connection cut in that gap leaves the sheet without it and there is nothing to send.
+    await expect(lineRow(a.page, line).filter({ hasNotText: /In coda/ })).toBeVisible();
 
     await goOffline(a.context);
     await a.page
