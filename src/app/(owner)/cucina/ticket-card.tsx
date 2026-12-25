@@ -17,6 +17,7 @@ export function TicketCard({
   blocked,
   onTapLine,
   onClose,
+  onReprint,
 }: {
   ticket: KitchenTicket;
   /** Line ids and comanda keys with a request on the way. */
@@ -25,6 +26,8 @@ export function TicketCard({
   blocked: boolean;
   onTapLine: (ticket: KitchenTicket, line: Line) => void;
   onClose: (ticket: KitchenTicket) => void;
+  /** «Ristampa»: the printed comanda of this card (comanda printing PR 2); absent, no button. */
+  onReprint?: (ticket: KitchenTicket) => void;
 }) {
   const heading = ticketHeading(ticket);
   return (
@@ -68,6 +71,19 @@ export function TicketCard({
       >
         {t("kitchen.close")}
       </Button>
+      {onReprint && (
+        <Button
+          variant="secondary"
+          className="w-full"
+          aria-label={t("print.comanda.reprintTable", {
+            table: heading.table,
+            course: heading.course,
+          })}
+          onClick={() => onReprint(ticket)}
+        >
+          {t("print.comanda.reprint")}
+        </Button>
+      )}
     </article>
   );
 }

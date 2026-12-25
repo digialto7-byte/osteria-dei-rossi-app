@@ -9,6 +9,7 @@ import { usePrintSettings } from "@/components/print/use-print-settings";
 import {
   Button,
   Card,
+  Checkbox,
   ErrorAlert,
   Field,
   Heading,
@@ -41,13 +42,14 @@ function whole(value: string): number | null {
  * Impostazioni › «Stampa» (label printing, plan 2026-12-13 §4–§5, ADR-052): the label length and the print scale (owner and admin, through PATCH
  * /api/settings/venue, audited in Postgres) and the test print: a 62 mm page with a 50 mm ruler and a 40 × 20 mm box, to check on the real
  * phone that the printer prints at actual size. The page says which mode the device runs in (browser or installed app), so the first test
- * tells whether printing works from the Home-Screen app. The comanda switch arrives with PR 2.
+ * tells whether printing works from the Home-Screen app. «Stampa la comanda» (PR 2) opens the print sheet with the kitchen ticket after a send.
  */
 export default function PrintSettingsPage() {
   const role = useMe().me?.user.role ?? null;
   const { settings, error, reload } = usePrintSettings();
   const [length, setLength] = useState("");
   const [scale, setScale] = useState("");
+  const [comanda, setComanda] = useState(false);
   const [measured, setMeasured] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -60,6 +62,7 @@ export default function PrintSettingsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLength(String(settings.labelLengthMm));
     setScale(String(settings.printScalePct));
+    setComanda(settings.comandaPrint);
   }, [settings]);
 
   if (role !== null && !canManagePrinting(role)) {
@@ -83,7 +86,7 @@ export default function PrintSettingsPage() {
     setSaving(true);
     const result = await apiJson("/api/settings/venue", {
       method: "PATCH",
-      body: { labelLengthMm, printScalePct },
+      body: { labelLengthMm, printScalePct, comandaPrint: comanda },
     });
     setSaving(false);
     if (!result.ok) return setSaveError(result.error.message);
@@ -158,6 +161,16 @@ export default function PrintSettingsPage() {
                   onChange={(event) => setScale(event.target.value)}
                 />
               </Field>
+              <div className="flex items-center gap-1">
+                <Checkbox
+                  label={t("print.settings.comanda")}
+                  checked={comanda}
+                  onChange={(event) => setComanda(event.target.checked)}
+                />
+                <InfoTip>
+                  <span className="text-sm leading-snug">{t("print.settings.comandaHint")}</span>
+                </InfoTip>
+              </div>
               <Button type="submit" variant="secondary" disabled={saving}>
                 {t("print.settings.save")}
               </Button>

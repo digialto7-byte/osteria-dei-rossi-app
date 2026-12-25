@@ -63,8 +63,8 @@ import { COLOR_TOKENS } from "@/lib/design/tokens";
 // Re-pinned on purpose by the utility-bill and credit-note extraction fix (competence month, 2026-12-12).
 // Re-pinned on purpose by ingredient groups and drinks for resale (founder 2026-12-12).
 // Re-pinned on purpose by «Spesa del mese» (was 20261212100100_ingredient_groups_drinks.sql).
-// Re-pinned on purpose by label printing (was 20261213100100_merge_ingredients.sql).
-const NEWEST_MIGRATION = "20261214100000_print_settings.sql";
+// Re-pinned on purpose by comanda printing (was 20261214100000_print_settings.sql).
+const NEWEST_MIGRATION = "20261217100000_comanda_tickets.sql";
 
 describe("UX quick wins add no migration and no token", () => {
   it("keeps the newest migration", () => {

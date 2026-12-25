@@ -88,3 +88,6 @@ export function lengthFromPx(heightPx: number, minMm: number): number {
 export function batchQrUrl(origin: string, batchId: string): string {
   return `${origin.replace(/\/+$/, "")}/produzione/${encodeURIComponent(batchId)}`;
 }
+
+/** The font stack of everything printed: system fonts, which carry the Italian letters at every weight. */
+export const PRINT_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
