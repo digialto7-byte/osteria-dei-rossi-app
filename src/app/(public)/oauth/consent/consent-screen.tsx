@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button, ErrorAlert, Muted, Select } from "@/components/ui";
 import { apiJson } from "@/lib/api/client";
 import { t } from "@/lib/i18n";
+import { CONSENT_VERSION } from "@/server/connector/consent-version";
 import type { ConsentView } from "@/server/connector/consent";
 
 type Loaded = Exclude<ConsentView, { redirectUrl: string }>;
@@ -55,7 +56,7 @@ export function ConsentScreen({ authorizationId }: { authorizationId: string }) 
     };
   }, [authorizationId]);
 
-  async function decide(path: string, body: Record<string, string>) {
+  async function decide(path: string, body: Record<string, string | number>) {
     setBusy(true);
     setError(null);
     const result = await apiJson<{ redirectUrl: string }>(path, { method: "POST", body });
@@ -111,6 +112,7 @@ export function ConsentScreen({ authorizationId }: { authorizationId: string }) 
               void decide("/api/connector/grants", {
                 authorization_id: view.authorizationId,
                 tenant_id: tenantId,
+                consent_version: CONSENT_VERSION,
               })
             }
           >

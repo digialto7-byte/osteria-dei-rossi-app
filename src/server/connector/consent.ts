@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { reportError } from "@/lib/observability/report";
 import { createSupabaseConsentClient } from "@/lib/supabase/consent";
 import type { DbError } from "@/server/master/db-errors";
+import { CONSENT_VERSION } from "./consent-version";
 import { parseReply } from "./output";
 
 // The consent page's server side (MCP plan §2.2 "consent screen", ADR-050 addendum 2; step 15 of PR 4, built in PR 3b by the lead's step 7). The browser
@@ -19,6 +20,8 @@ export const consentQuery = z.strictObject({ authorization_id: authorizationId }
 export const approveBody = z.strictObject({
   authorization_id: authorizationId,
   tenant_id: z.uuid(),
+  // The version of the text the person saw; a page that does not say showed the old one.
+  consent_version: z.literal([1, CONSENT_VERSION]).default(1),
 });
 export const denyBody = z.strictObject({ authorization_id: authorizationId });
 export const MAX_CONSENT_BODY_BYTES = 512;
@@ -166,6 +169,7 @@ export async function approveConsent(
     p_tenant: body.tenant_id,
     p_client_id: found.client.id,
     p_client_name: found.client.name.slice(0, 100),
+    p_consent_version: body.consent_version,
   });
   if (error) throw dbError(error);
   const { data, error: approveError } = await oauth.auth.oauth.approveAuthorization(found.id, {

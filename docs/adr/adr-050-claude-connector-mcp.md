@@ -179,4 +179,5 @@ ruling.
 - Three audit actions name the grantor and the grant: `invoice.corrected_by_connector`, `invoice.approved_by_connector`,
   `payable.paid_by_connector`.
 - `feature_disabled` inside a connector write now answers `forbidden` (it was `invalid_request`).
-- Grants made before this change were given on a consent page that named only bookings as a write. They gain the new tools without a new consent.
+- **A new power needs a new consent** (lead ruling, 2026-12-25). A grant keeps the version of the text the person accepted. The invoice tools need
+  version 2 and answer `reconsent_required` on an older grant; the other tools are unaffected. The next tool with a new power raises the version.

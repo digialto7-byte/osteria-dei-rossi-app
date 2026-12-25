@@ -21,7 +21,15 @@
 --   app.connector_dispatch               20261208102300's text plus the fattura_dettaglio branch.
 --   public.audit_event                   invoice.corrected_by_connector, invoice.approved_by_connector, payable.paid_by_connector: created_by is the
 --                                        member who granted the connector, after.grantId the grant. The procedures' own audit rows stay.
--- No new public function, path, grant, ledger or RLS change.
+--   public.connector_grant.consent_version
+--                                        which consent text the person accepted: 1 (every grant so far, a page that named only bookings as a write) or
+--                                        2 (the page that names the invoice writes). The guard makes it immutable like the rest of the row.
+--   public.connector_grant(…, version)   20261208101400's text plus the version of the text the page showed, 1 when the caller does not say (so an old page
+--                                        never gives version 2). Dropped and created again: the signature gains a defaulted parameter.
+--   public.connector_call_begin          20261208101700's text plus one refusal: the four invoice tools on a grant of version 1 are reconsent_required,
+--                                        logged, before anything about an invoice is read (lead ruling 2026-12-25). It is the first statement of the read,
+--                                        of prepare and of commit, so the rule lives in one place. Every other tool is unaffected.
+-- No new path, ledger or RLS change.
 
 alter table public.audit_event drop constraint audit_event_action_check;
 alter table public.audit_event
@@ -48,6 +56,120 @@ create function app.connector_invoice_tools() returns text[] language sql immuta
   select array['correggi_fattura', 'approva_fattura', 'segna_pagata']
 $$;
 revoke all on function app.connector_invoice_tools() from public, anon, authenticated, service_role;
+
+alter table public.connector_grant
+  add column consent_version integer not null default 1 constraint connector_grant_consent_version_check check (consent_version between 1 and 2);
+
+drop function public.connector_grant(uuid, text, text);
+create function public.connector_grant(p_tenant uuid, p_client_id text, p_client_name text, p_consent_version integer default 1) returns jsonb
+  language plpgsql
+  volatile
+  security definer
+  set search_path = ''
+as $$
+declare
+  v_member uuid;
+  v_id uuid;
+  v_granted timestamptz;
+  v_expires timestamptz;
+  r record;
+begin
+  if p_tenant is null or length(btrim(coalesce(p_client_id, ''))) not between 1 and 200
+     or length(btrim(coalesce(p_client_name, ''))) not between 1 and 100
+     or p_consent_version is null or p_consent_version not between 1 and 2 then
+    raise exception 'invalid_request' using errcode = '22023';
+  end if;
+  if app.jwt_aal() <> 'aal2' then
+    raise exception 'mfa_required' using errcode = 'P0001';
+  end if;
+  select u.id into v_member from public.app_user u
+   where u.auth_id = auth.uid() and u.tenant_id = p_tenant and u.is_active and u.login_method = 'email'
+     and u.role = any (app.connector_roles());
+  if v_member is null then
+    raise exception 'insufficient_privilege' using errcode = '42501';
+  end if;
+  if not app.connector_enabled(p_tenant) then
+    raise exception 'connector_disabled' using errcode = 'P0001';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('connector-grant:' || auth.uid()::text, 0));
+  if (select count(*) from public.connector_grant g where g.auth_id = auth.uid() and g.granted_at > clock_timestamp() - interval '1 hour')
+     >= app.connector_grant_hourly_cap() then
+    raise exception 'rate_limited' using errcode = 'P0001';
+  end if;
+  -- At most one live grant per login and client (review of PR 1): the hook takes the newest, so an older live one would be next in line after a
+  -- revocation, in this venue or another (F6). Each earlier live grant is revoked here, by its own member row, with reason superseded.
+  for r in select g.id, g.tenant_id, g.app_user_id from public.connector_grant g
+            where g.auth_id = auth.uid() and g.client_id = btrim(p_client_id) and g.revoked_at is null and g.expires_at > clock_timestamp()
+            for update loop
+    update public.connector_grant set revoked_at = clock_timestamp(), revoked_by = r.app_user_id where id = r.id;
+    insert into public.audit_event (tenant_id, entity_type, entity_id, action, after, created_by)
+      values (r.tenant_id, 'connector_grant', r.id, 'connector_grant.revoked', jsonb_build_object('by', 'self', 'reason', 'superseded'), r.app_user_id);
+  end loop;
+  v_granted := clock_timestamp();
+  v_expires := v_granted + make_interval(days => app.connector_grant_days());
+  insert into public.connector_grant (tenant_id, auth_id, app_user_id, client_id, client_name, granted_at, expires_at, consent_version)
+    values (p_tenant, auth.uid(), v_member, btrim(p_client_id), btrim(p_client_name), v_granted, v_expires, p_consent_version)
+    returning id into v_id;
+  insert into public.audit_event (tenant_id, entity_type, entity_id, action, after, created_by)
+    values (p_tenant, 'connector_grant', v_id, 'connector_grant.created',
+            jsonb_build_object('client', btrim(p_client_name), 'expires_at', v_expires), v_member);
+  return jsonb_build_object('id', v_id, 'expiresAt', v_expires);
+end
+$$;
+revoke all on function public.connector_grant(uuid, text, text, integer) from public, anon, authenticated, service_role;
+grant execute on function public.connector_grant(uuid, text, text, integer) to authenticated;
+
+create or replace function public.connector_call_begin(p_tool text) returns jsonb
+  language plpgsql
+  volatile
+  security definer
+  set search_path = ''
+as $$
+declare
+  g record;
+  latest record;
+  v_code text;
+  v_limits jsonb := app.connector_limits();
+begin
+  if not app.is_connector() then
+    raise exception 'insufficient_privilege' using errcode = '42501';
+  end if;
+  select * into g from app.connector_grant_live();
+  if not found then
+    -- Why not, for the error the route maps (no row is logged without a grant: a log row needs its tenant and grant).
+    select c.id, c.tenant_id, c.revoked_at, c.expires_at into latest from public.connector_grant c
+     where c.auth_id = auth.uid() and c.client_id = auth.jwt() ->> 'client_id' order by c.granted_at desc limit 1;
+    v_code := case
+      when latest.id is null or latest.revoked_at is not null then 'connector_not_granted'
+      when not app.connector_enabled(latest.tenant_id) then 'connector_disabled'
+      when latest.expires_at <= clock_timestamp() then 'connector_grant_expired'
+      else 'connector_not_granted' end;
+    return jsonb_build_object('ok', false, 'code', v_code);
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('connector-call:' || g.tenant_id::text, 0));
+  if nullif(p_tool, '') is null or not (p_tool = any (app.connector_tools())) then
+    v_code := 'invalid_request';
+  elsif (select count(*) from app.connector_call c where c.grant_id = g.grant_id and c.created_at > clock_timestamp() - interval '1 minute')
+        >= (v_limits ->> 'grantPerMinute')::int
+     or (select count(*) from app.connector_call c where c.tenant_id = g.tenant_id and c.outcome = 'ok' and c.created_at > clock_timestamp() - interval '1 hour')
+        >= (v_limits ->> 'tenantPerHour')::int
+     or (select count(*) from app.connector_call c where c.tenant_id = g.tenant_id and c.outcome = 'ok' and c.created_at > clock_timestamp() - interval '1 day')
+        >= (v_limits ->> 'tenantPerDay')::int then
+    v_code := 'rate_limited';
+  elsif (p_tool = 'fattura_dettaglio' or p_tool = any (app.connector_invoice_tools()))
+        and (select c.consent_version from public.connector_grant c where c.id = g.grant_id) < 2 then
+    v_code := 'reconsent_required';
+  end if;
+
+  insert into app.connector_call (tenant_id, auth_id, grant_id, tool, outcome)
+    values (g.tenant_id, auth.uid(), g.grant_id, left(coalesce(nullif(p_tool, ''), '(none)'), 64), coalesce('refused:' || v_code, 'ok'));
+  if v_code is not null then
+    return jsonb_build_object('ok', false, 'code', v_code);
+  end if;
+  return jsonb_build_object('ok', true, 'tenantId', g.tenant_id, 'role', g.role, 'grantId', g.grant_id, 'expiresAt', g.expires_at);
+end
+$$;
 
 create or replace function app.connector_write_tools() returns text[] language sql immutable set search_path = '' as $$
   select array['crea_ingrediente', 'prezzo_ingrediente', 'crea_ricetta', 'nuova_versione_ricetta', 'correggi_fattura', 'approva_fattura', 'segna_pagata']
@@ -594,8 +716,12 @@ begin
     when 'segna_pagata' then app.connector_invoice_pay(p_body, p_grant)
   end;
 exception when unique_violation then
-  -- The one unique rule a correction can meet: two preferred supplier items for one ingredient. No name is involved (name_taken).
-  raise exception 'mapping_conflict' using errcode = 'P0001';
+  -- A correction meets one unique rule: two preferred supplier items for one ingredient. No name is involved (name_taken).
+  if p_tool = 'correggi_fattura' then
+    raise exception 'mapping_conflict' using errcode = 'P0001';
+  end if;
+  -- An approval or a payment expects none: the generic error, not connector_write_code's name_taken.
+  raise exception 'unexpected_unique_violation' using errcode = 'XX000';
 end
 $$;
 revoke all on function app.connector_invoice_apply(text, jsonb, uuid) from public, anon, authenticated, service_role;

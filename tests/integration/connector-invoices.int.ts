@@ -125,8 +125,8 @@ describe.skipIf(env === null)("connector invoice tools on the real stack", () =>
           where not exists (select 1 from auth.mfa_factors where user_id = ${a} and status = 'verified');
        insert into public.tenant_connector_event (tenant_id, enabled, created_by)
          select ${t}, true, id from public.app_user where tenant_id = ${t} and auth_id = ${a};
-       insert into public.connector_grant (tenant_id, auth_id, app_user_id, client_id, client_name, expires_at)
-         select ${t}, ${a}, id, '${CLIENT_ID}', 'Claude', now() + interval '1 day' from public.app_user where tenant_id = ${t} and auth_id = ${a}`,
+       insert into public.connector_grant (tenant_id, auth_id, app_user_id, client_id, client_name, expires_at, consent_version)
+         select ${t}, ${a}, id, '${CLIENT_ID}', 'Claude', now() + interval '1 day', 2 from public.app_user where tenant_id = ${t} and auth_id = ${a}`,
     );
   });
 

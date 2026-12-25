@@ -145,7 +145,7 @@ describe("the connector tool registry", () => {
       [...m[1]!.matchAll(/'([a-z_]+)'/g)].map((x) => x[1]!),
     );
     expect(through).toHaveLength(15);
-    for (const c of [...literal, ...through]) expect(TOOL_CODES).toContain(c);
+    for (const c of [...literal, ...through, "reconsent_required"]) expect(TOOL_CODES).toContain(c);
 
     const blockers = sql("20261212100000_extraction_credit_note_and_error_detail.sql");
     const fn = blockers.slice(

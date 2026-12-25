@@ -171,9 +171,28 @@ describe("POST /api/connector/grants («Consenti»)", () => {
       p_tenant: TENANT,
       p_client_id: CLIENT,
       p_client_name: "Claude",
+      p_consent_version: 1,
     });
     expect(oauth.approveAuthorization).toHaveBeenCalledWith(AUTH_ID, { skipBrowserRedirect: true });
     expect(origins.every((o) => o === ORIGIN)).toBe(true);
+  });
+
+  it("passes on the version of the text the page showed; a page that does not say showed version 1", async () => {
+    await approve.POST(
+      jsonRequest(`${ORIGIN}/api/connector/grants`, { ...body, consent_version: 2 }, sameOrigin),
+    );
+    expect(client.rpc).toHaveBeenCalledWith(
+      "connector_grant",
+      expect.objectContaining({ p_consent_version: 2 }),
+    );
+    for (const consent_version of [0, 3, "2"])
+      expect(
+        (
+          await approve.POST(
+            jsonRequest(`${ORIGIN}/api/connector/grants`, { ...body, consent_version }, sameOrigin),
+          )
+        ).status,
+      ).toBe(400);
   });
 
   it("refuses an unknown client before writing a grant", async () => {

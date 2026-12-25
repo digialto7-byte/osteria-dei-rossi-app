@@ -9,7 +9,7 @@
 --   7. the write limit, the module switched off (forbidden), tenant B untouched. Fake data; amounts are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+select plan(90);
 
 insert into auth.users (id, email) values
   ('c6000000-0000-4000-8000-000000000001', 'owner-a@example.test'), ('c6000000-0000-4000-8000-000000000002', 'admin-a@example.test'),
@@ -25,11 +25,15 @@ insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, c
   ('c8000000-0000-4000-8000-000000000001', 'c6000000-0000-4000-8000-000000000001', 'totp', 'totp', 'verified', now(), now(), 'fake-secret-a'),
   ('c8000000-0000-4000-8000-000000000002', 'c6000000-0000-4000-8000-000000000002', 'totp', 'totp', 'verified', now(), now(), 'fake-secret-b');
 insert into public.tenant_connector_event (tenant_id, enabled, created_by) values ('11111111-1111-4111-8111-111111111111', true, 'c7000000-0000-4000-8000-000000000001');
-insert into public.connector_grant (id, tenant_id, auth_id, app_user_id, client_id, client_name, expires_at) values
+insert into public.connector_grant (id, tenant_id, auth_id, app_user_id, client_id, client_name, expires_at, consent_version) values
   ('c9000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'c6000000-0000-4000-8000-000000000001',
-   'c7000000-0000-4000-8000-000000000001', 'client-claude', 'Claude', clock_timestamp() + interval '30 days'),
+   'c7000000-0000-4000-8000-000000000001', 'client-claude', 'Claude', clock_timestamp() + interval '30 days', 2),
   ('c9000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'c6000000-0000-4000-8000-000000000002',
-   'c7000000-0000-4000-8000-000000000002', 'client-claude', 'Claude', clock_timestamp() + interval '30 days');
+   'c7000000-0000-4000-8000-000000000002', 'client-claude', 'Claude', clock_timestamp() + interval '30 days', 2);
+-- A grant made before the invoice tools (consent version 1, the column's default): the same owner through another client id.
+insert into public.connector_grant (id, tenant_id, auth_id, app_user_id, client_id, client_name, expires_at) values
+  ('c9000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', 'c6000000-0000-4000-8000-000000000001',
+   'c7000000-0000-4000-8000-000000000001', 'client-old', 'Claude', clock_timestamp() + interval '30 days');
 insert into public.ingredient (id, tenant_id, name, base_unit) values
   ('1a000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Manzo (demo)', 'kg'),
   ('1a000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'Vitello (demo)', 'kg'),
@@ -69,9 +73,9 @@ begin
             case when v_a then 'c5000000-0000-4000-8000-000000000001'::uuid end, '{}', '{}');
 end $$;
 
-create function pg_temp.conn(n int default 1) returns void language sql as $$
+create function pg_temp.conn(n int default 1, p_client text default 'client-claude') returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'c6000000-0000-4000-8000-00000000000' || n, 'role', 'authenticated', 'aal', 'aal1',
-    'client_id', 'client-claude', 'connector', true, 'session_id', 'ca000000-0000-4000-8000-000000000001')::text, true)
+    'client_id', p_client, 'connector', true, 'session_id', 'ca000000-0000-4000-8000-000000000001')::text, true)
 $$;
 create function pg_temp.browser() returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'c6000000-0000-4000-8000-000000000001', 'role', 'authenticated', 'aal', 'aal2',
@@ -393,6 +397,33 @@ select is((select status || ' ' || paid_on from public.payable where invoice_id 
           || (select string_agg(a.action, ',' order by a.action) from public.audit_event a where a.entity_type = 'payable' and a.after ->> 'paid_on' = '1998-02-01'),
   'paid 1998-02-01 payable.paid_by_connector,payable.status_changed', 'paid on that date, with the app''s audit row and the connector''s');
 select is(pg_temp.pay(7, '1998-02-01') ->> 'code', 'already_paid', 'a paid invoice is already paid');
+
+-- An approval that meets an unexpected unique violation is the generic error, never a mapping conflict or a taken name.
+create function pg_temp.clash() returns trigger language plpgsql as $$ begin raise exception 'clash' using errcode = '23505'; end $$;
+create trigger clash before insert on public.payable for each row execute function pg_temp.clash();
+select is(pg_temp.step1('approva_fattura', jsonb_build_object('invoiceId', pg_temp.i(9), 'locationId', '10000000-0000-4000-8000-0000000000a1')) ->> 'code', 'internal',
+  'a unique violation inside approve_invoice is internal');
+drop trigger clash on public.payable;
+create trigger clash before update on public.payable for each row execute function pg_temp.clash();
+select is(pg_temp.pay(10, '1998-02-01') ->> 'code', 'internal', 'and so is one inside set_payable_status');
+drop trigger clash on public.payable;
+
+-- A grant of the old consent page: none of the four tools, at any step; every other tool as before (lead ruling 2026-12-25).
+insert into k values ('old', pg_temp.step1('approva_fattura', jsonb_build_object('invoiceId', pg_temp.i(9), 'locationId', '10000000-0000-4000-8000-0000000000a1')));
+select is(pg_temp.k('old') ->> 'ok', 'true', 'the new grant previews the approval');
+select pg_temp.conn(1, 'client-old');
+select is(pg_temp.read(jsonb_build_object('id', pg_temp.i(9))), '{"ok": false, "code": "reconsent_required"}'::jsonb, 'an old grant: the read asks for a new consent');
+select is(pg_temp.read(jsonb_build_object('id', gen_random_uuid())), '{"ok": false, "code": "reconsent_required"}'::jsonb, 'whether the invoice exists or not');
+select is((select string_agg(distinct pg_temp.step1(t, jsonb_build_object('invoiceId', pg_temp.i(9), 'paidOn', '1998-02-01')) ->> 'code', ' ')
+             from unnest(app.connector_invoice_tools()) t), 'reconsent_required', 'so does step 1 of the three writes');
+select is((select string_agg(distinct pg_temp.step2(t, pg_temp.k('old')) ->> 'code', ' ') from unnest(app.connector_invoice_tools()) t), 'reconsent_required', 'and step 2');
+select is(pg_temp.ledger(9) -> 'payable', 'null'::jsonb, 'nothing is approved');
+delete from app.connector_context;
+select is(jsonb_build_array(pg_temp.step1('prezzo_ingrediente', '{"ingredientId": "1a000000-0000-4000-8000-000000000001", "basis": "manual", "unitPriceEur": 9}') -> 'ok',
+            public.connector_call_begin('fatture') -> 'ok'), '[true, true]'::jsonb, 'the other tools work as before');
+select is((select count(*)::int from app.connector_call where grant_id = 'c9000000-0000-4000-8000-000000000003' and outcome = 'refused:reconsent_required'), 3,
+  'the refusals are logged (the three commits; the test rolls the other calls back)');
+select pg_temp.conn();
 
 -- 7. The limit, the module, tenant B ---------------------------------------------------------------------------------------------------------------------------------
 insert into public.tenant_feature_override (tenant_id, feature_key, enabled, reason_code) values ('11111111-1111-4111-8111-111111111111', 'invoices', false, 'test_off');

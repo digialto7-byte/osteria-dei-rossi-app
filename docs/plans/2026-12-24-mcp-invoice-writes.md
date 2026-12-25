@@ -44,6 +44,15 @@ For an approved invoice, `fattura_dettaglio` gives the quantities and costs that
   future date is refused by `set_payable_status`, nothing else is added); every writing tool has `destructiveHint: true`; the audit list copied
   from the newest definition; costs only for a live owner or admin grant (pgTAP: a demoted holder).
 
+## New consent (lead ruling, 2026-12-25)
+
+- `connector_grant.consent_version` says which text the person accepted. Every grant made so far is 1: that page named only bookings as a write.
+  The new page sends 2 with «Consenti»; a page that sends nothing (an old tab, an old deployment) gives 1.
+- On a grant of version 1 the four invoice tools answer `reconsent_required`. `connector_call_begin` refuses first, so nothing about an invoice is
+  read, and the refusal is logged. Every other tool works as before.
+- **To do once after the release:** the founder and the other grant holder press «Revoca» on their own connection in Impostazioni › Collegamento a
+  Claude, then connect Costì again in Claude. Without the revocation Supabase skips the consent page and the grant stays at version 1.
+
 ## Security
 
 - The write path is §14's, unchanged: live grant, switch, role and second factor at every call; tool allowlist; 30 writes an hour per venue shared

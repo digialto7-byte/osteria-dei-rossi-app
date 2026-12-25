@@ -33,6 +33,7 @@ export const TOOL_CODES = [
   "name_taken",
   "version_conflict",
   "drink_not_ingredient",
+  "reconsent_required",
   "invoice_changed",
   "approval_blocked",
   "invoice_not_editable",
@@ -77,6 +78,8 @@ export const TOOL_MESSAGES: Record<ToolCode, string> = {
   drink_not_ingredient:
     "Una bevanda per la rivendita (es. Coca Cola, vino da carta) non può essere un ingrediente: togli quella riga o usa un ingrediente da cucina.",
   // Invoice tools (docs/plans/2026-12-24-mcp-invoice-writes.md), «da approvare»; from supplier_required on, the review screen's own texts.
+  reconsent_required:
+    "Per le fatture serve un nuovo consenso: in Costì › Impostazioni › Collegamento a Claude premi «Revoca» sul tuo collegamento, poi ricollega Costì in Claude.",
   invoice_changed:
     "La fattura (o i dati collegati) è cambiata dopo l'anteprima: non ho scritto nulla. Rileggila con fattura_dettaglio e ripeti il primo passo.",
   approval_blocked: "La fattura non si può ancora approvare: ecco i motivi.",

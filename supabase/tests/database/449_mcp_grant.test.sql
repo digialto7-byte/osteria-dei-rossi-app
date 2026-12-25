@@ -218,10 +218,10 @@ select is((select string_agg(p.proname || ':' || p.prosecdef::text || ':' || (p.
              from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('connector_grant', 'connector_revoke', 'connector_grants', 'connector_state')),
   'connector_grant:true:true,connector_grants:true:true,connector_revoke:true:true,connector_state:true:true',
   'each procedure is a definer with search_path = "", one definition each');
-select is((select string_agg(f || '>' || r, ',' order by f, r) from unnest(array['public.connector_grant(uuid,text,text)', 'public.connector_revoke(uuid)',
+select is((select string_agg(f || '>' || r, ',' order by f, r) from unnest(array['public.connector_grant(uuid,text,text,integer)', 'public.connector_revoke(uuid)',
             'public.connector_grants()', 'public.connector_state()', 'app.connector_roles()', 'app.connector_grant_days()', 'app.connector_grant_hourly_cap()']) f,
             unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, f, 'execute')),
-  'public.connector_grant(uuid,text,text)>authenticated,public.connector_grants()>authenticated,public.connector_revoke(uuid)>authenticated,public.connector_state()>authenticated',
+  'public.connector_grant(uuid,text,text,integer)>authenticated,public.connector_grants()>authenticated,public.connector_revoke(uuid)>authenticated,public.connector_state()>authenticated',
   'the four procedures are for authenticated only; the app helpers are closed');
 
 select * from finish();

@@ -59,7 +59,7 @@ insert into exempt_session (sig, oid)
 -- membership, role and the switch itself; it asks aal2 of every caller (stricter than the gate) and never reads app.membership_ungated.
 create temp table exempt_connector (sig text primary key, oid oid not null);
 insert into exempt_connector (sig, oid)
-  select s, s::regprocedure::oid from unnest(array['public.connector_grant(uuid, text, text)',
+  select s, s::regprocedure::oid from unnest(array['public.connector_grant(uuid, text, text, integer)',
     'public.connector_call_begin(text)' /* re-pinned on purpose by the MCP connector (PR 2, step 8): a connector token has no tenant or role (ADR-050 addendum); the
                                            procedure checks the live grant itself, which includes a verified factor (app.connector_grant_live) */,
     /* re-pinned on purpose by the MCP connector (PR 3b): the two booking procedures run connector_call_begin and app.connector_grant_live first, and take the
