@@ -397,3 +397,36 @@ describe("OrderSheet: sent lines fold per course", () => {
     expect(row(F2.id)).not.toBeNull();
   });
 });
+
+// Comanda printing PR 2: «Ristampa comanda» under an unfolded course, with the ids the server has as sent.
+describe("OrderSheet: «Ristampa comanda»", () => {
+  const sent = (
+    id: string,
+    state: "fired" | "voided" | "draft",
+    extra: Record<string, unknown> = {},
+  ) => ({
+    ...LINE_STEW,
+    id,
+    course: "primi" as const,
+    state,
+    ...extra,
+  });
+  const F1 = sent("30000000-0000-4000-8000-000000000001", "fired");
+  const V1 = sent("30000000-0000-4000-8000-000000000002", "voided");
+  const QF = sent("30000000-0000-4000-8000-000000000003", "fired", { queue: "fire" });
+
+  it("appears once the sent lines are unfolded and hands over their ids (not a fire still in the outbox)", () => {
+    const onReprint = vi.fn();
+    show({ lines: [F1, V1, QF], onReprint });
+    expect(screen.queryByRole("button", { name: /Ristampa/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Primi · \d inviat/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Ristampa la comanda di Primi" }));
+    expect(onReprint).toHaveBeenCalledWith([F1.id, V1.id]);
+  });
+
+  it("without onReprint there is no button", () => {
+    show({ lines: [F1] });
+    fireEvent.click(screen.getByRole("button", { name: /^Primi · 1 inviato/ }));
+    expect(screen.queryByRole("button", { name: /Ristampa/ })).toBeNull();
+  });
+});

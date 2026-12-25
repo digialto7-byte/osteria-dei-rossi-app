@@ -3,15 +3,29 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { warningNoteClass } from "@/components/ui";
 import { createPortal } from "react-dom";
-import { pm, pmmValue, printCss, type PageSize } from "@/lib/printing/sheet";
+import { PRINT_FONT, pm, pmmValue, printCss, type PageSize } from "@/lib/printing/sheet";
 
 /**
  * What the printer gets (plan 2026-12-13 §2, ADR-052): a child of <body>, so its print stylesheet can hide every other child of body and no
  * blank page follows. Its own <style> comes after globals.css, so its `@page` (62 mm × length, no margin) replaces the A4 one. Hidden on screen;
  * the page shows a preview of the same content. Black on white, sizes in scaled mm only.
  */
-export function PrintSheet({ size, children }: { size: PageSize; children?: ReactNode }) {
+export function PrintSheet({
+  size,
+  children,
+  onReady,
+}: {
+  size: PageSize;
+  children?: ReactNode;
+  /** Called once the sheet is in the document, so a print started after it finds the sheet. */
+  onReady?: () => void;
+}) {
   const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (host) onReady?.();
+    // Only the mount matters; a new onReady identity must not call it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [host]);
   useEffect(() => {
     // The portal needs the document; it exists only after the first render in the browser.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -51,7 +65,7 @@ export function PrintPage({
         background: "#fff",
         color: "#000",
         boxSizing: "border-box",
-        fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
+        fontFamily: PRINT_FONT,
       }}
     >
       {children}
@@ -82,7 +96,6 @@ export function PrintPreview({
     if (!page || !inner) return;
     const content = Array.from(inner.querySelectorAll<HTMLElement>("p"));
     const bottom = page.getBoundingClientRect().bottom;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOverflows(content.some((line) => line.getBoundingClientRect().bottom > bottom + 0.5));
   }, [children]);
   return (

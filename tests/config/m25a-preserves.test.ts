@@ -80,6 +80,8 @@ const MIGRATIONS = join(ROOT, "supabase/migrations");
 // Re-pinned on purpose by ingredient groups and drinks for resale (founder 2026-12-12).
 // Re-pinned on purpose by «Spesa del mese» (was 20261212100100_ingredient_groups_drinks.sql).
 // Re-pinned on purpose by label printing (was 20261213100100_merge_ingredients.sql).
+// Re-pinned on purpose by comanda printing (was 20261214100000_print_settings.sql).
+// Re-pinned on purpose by the MCP invoice tools (was 20261217100000_comanda_tickets.sql).
 const LAST_MIGRATION = "20261224100000_connector_invoice_write.sql";
 /** md5 of src/lib/nav/nav-model.ts at main 0f1df68, then M25b's navigation model (changed on purpose, plan §3.9 step 18), then the reservations' Prenotazioni link in Sala (A13, on purpose). P2-1 B5 adds the /doppia-verifica entry in Registro (owner and admin), on purpose. P2-2 adds /tracciabilita, last in Cucina for owner, admin and chef, on purpose. */
 // Re-pinned on purpose by home-menu cleanup (was 2c9f55e8cd55ef3f1cc5a2a46c1795ff): the seventh nav group "impostazioni" (Claude connection, table settings), inside Altro.

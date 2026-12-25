@@ -74,6 +74,8 @@ const ROOT = new URL("../../", import.meta.url);
 // Re-pinned on purpose by ingredient groups and drinks for resale (founder 2026-12-12).
 // Re-pinned on purpose by «Spesa del mese» (was 20261212100100_ingredient_groups_drinks.sql).
 // Re-pinned on purpose by label printing (was 20261213100100_merge_ingredients.sql).
+// Re-pinned on purpose by comanda printing (was 20261214100000_print_settings.sql).
+// Re-pinned on purpose by the MCP invoice tools (was 20261217100000_comanda_tickets.sql).
 const LAST_MIGRATION = "20261224100000_connector_invoice_write.sql";
 // md5 of src/lib/nav/nav-model.ts: main after M25b's navigation by job (ADR-030) plus the one Prenotazioni link of the reservations (A13), then P2-1 B5's /doppia-verifica entry (on purpose), then P2-2's /tracciabilita in Cucina (on purpose); M25 itself changes no navigation.
 // Re-pinned on purpose by home-menu cleanup (was 2c9f55e8cd55ef3f1cc5a2a46c1795ff): the seventh nav group "impostazioni" (Claude connection, table settings), inside Altro.

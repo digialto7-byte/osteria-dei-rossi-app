@@ -3677,4 +3677,19 @@ export const it = {
   "print.test.suggestion": "Scala suggerita: {scale} %", // (da approvare)
   "venueSettingsError.print_setting_invalid":
     "Valore non valido: usa un numero intero nei limiti indicati.", // (da approvare)
+  "print.settings.comanda": "Stampa la comanda dopo «Invia»", // (da approvare)
+  "print.settings.comandaHint":
+    "Quando un cameriere invia una portata, il suo telefono apre la stampa con lo scontrino per la cucina (62 mm). Lo schermo Cucina resta il riferimento: se la stampa non parte, non si perde niente. Ogni comanda si può ristampare da Cucina o dal tavolo.", // (da approvare)
+  "print.comanda.title": "Stampa della comanda", // (da approvare)
+  "print.comanda.button": "Stampa comanda", // (da approvare)
+  "print.comanda.close": "Chiudi", // (da approvare)
+  "print.comanda.readyOne": "Comanda pronta: {table}", // (da approvare)
+  "print.comanda.readyMany": "{count} comande pronte", // (da approvare)
+  "print.comanda.reprint": "Ristampa comanda", // (da approvare)
+  "print.comanda.reprintAria": "Ristampa la comanda di {course}", // (da approvare)
+  "print.comanda.reprintTable": "Ristampa la comanda di {table}, {course}", // (da approvare)
+  "print.comanda.reprintMark": "RISTAMPA", // (da approvare)
+  "print.comanda.none":
+    "Nessuna comanda da stampare: i piatti aspettano ancora la loro uscita, oppure la comanda non è più nello schermo Cucina di oggi.", // (da approvare)
+  "print.comanda.forbidden": "Puoi ristampare solo le comande che hai inviato tu.", // (da approvare)
 } as const;

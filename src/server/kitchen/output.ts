@@ -54,7 +54,7 @@ const instant = z.string().regex(FIRED_AT_RE);
 
 const staffRef = z.strictObject({ id: z.uuid(), displayName: z.string() });
 
-const kitchenTicket = z.strictObject({
+export const kitchenTicket = z.strictObject({
   /** `<sessionId>|<firedAt>|u<uscita>`: the id of the ticket for the screen. */
   key: z.string(),
   sessionId: z.uuid(),
