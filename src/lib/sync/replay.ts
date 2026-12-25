@@ -6,6 +6,7 @@ import { backoffDelay } from "./backoff";
 import { takeBatch, toWire } from "./batch";
 import { planPrune, type DeadEntity } from "./prune";
 import { sendable, type Held } from "./sendable";
+import { effectOf } from "./settled";
 import type { SettledEvent } from "./tables-refresh";
 import type { OutboxOp, Settlement } from "./types";
 
@@ -88,7 +89,12 @@ function settlementOf(result: OpResult, now: number): Settlement {
   const base = { opId: result.opId, settledAt: now };
   switch (result.status) {
     case "applied":
-      return { ...base, status: "applied", receivedAt: result.receivedAt };
+      return {
+        ...base,
+        status: "applied",
+        receivedAt: result.receivedAt,
+        unread: effectOf(result.reply),
+      };
     case "conflict":
       return {
         ...base,
@@ -110,6 +116,7 @@ function settlementOf(result: OpResult, now: number): Settlement {
         ...base,
         status: "duplicate",
         receivedAt: stored.receivedAt ?? undefined,
+        ...(stored.status === "applied" ? { unread: effectOf(stored.reply) } : {}),
         ...(stored.status === "conflict" ? { conflict: stored.conflict } : {}),
         ...(stored.status === "rejected" ? { error: stored.error } : {}),
       };

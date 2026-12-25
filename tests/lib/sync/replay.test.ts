@@ -17,6 +17,7 @@ import {
   SYNC_IDS,
   syncOutputOf,
 } from "../../helpers/sync-data";
+import { LINE_STEW } from "../../helpers/orders-data";
 
 // The pure replay engine, with the real (memory) outbox, a scripted send, a fake clock and a seeded random (M20 plan step 14).
 const boxes: Outbox[] = [];
@@ -167,6 +168,61 @@ describe("AT2: replay stops at a network or 5xx error and resumes in order; a co
     }));
     await f.replayer.run();
     expect((await f.store.outcomes()).map((o) => o.status)).toEqual(["duplicate"]);
+  });
+
+  it("keeps what the server answered for an applied op and a clean duplicate, not for a conflict or a refusal", async () => {
+    const f = await fixture([
+      addDraft(1),
+      addDraft(2),
+      addDraft(3),
+      addDraft(4),
+      fireDraft(5, [1]),
+    ]);
+    const fired = { ...LINE_STEW, state: "fired" as const };
+    f.script.push((ops) => ({
+      kind: "ok",
+      output: syncOutputOf([
+        resultFor(ops[0]!, "applied"),
+        resultFor(ops[1]!, "duplicate"),
+        resultFor(ops[2]!, "conflict"),
+        resultFor(ops[3]!, "rejected"),
+        resultFor(ops[4]!, "applied", {
+          reply: { lines: [fired], fired: [fired.id], skipped: [], held: [] },
+        }),
+      ]),
+    }));
+    await f.replayer.run();
+    expect((await f.store.outcomes()).map((o) => o.unread)).toEqual([
+      { lines: [LINE_STEW] },
+      { lines: [LINE_STEW] },
+      undefined,
+      undefined,
+      { lines: [fired] },
+    ]);
+  });
+
+  it("a duplicate whose first answer was a conflict or a refusal keeps no effect", async () => {
+    const f = await fixture([addDraft(1), addDraft(2)]);
+    f.script.push((ops) => ({
+      kind: "ok",
+      output: syncOutputOf([
+        resultFor(ops[0]!, "duplicate", {
+          stored: { status: "conflict", receivedAt: "x", conflict: { reason: "fired" } },
+        }),
+        resultFor(ops[1]!, "duplicate", {
+          stored: {
+            status: "rejected",
+            receivedAt: "x",
+            error: { httpStatus: 409, code: "item_unavailable", message: "x" },
+          },
+        }),
+      ]),
+    }));
+    await f.replayer.run();
+    const outcomes = await f.store.outcomes();
+    expect(outcomes.map((o) => o.unread)).toEqual([undefined, undefined]);
+    expect(outcomes[0]!.conflict).toBeDefined();
+    expect(outcomes[1]!.error).toBeDefined();
   });
 
   it("a result for an op that was not in the request is ignored", async () => {

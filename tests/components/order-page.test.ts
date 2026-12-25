@@ -19,7 +19,7 @@ import { LINE_SOUP, LINE_STEAK, LINE_STEW, OIDS, ORDER_VIEW, STEW } from "../hel
 import { BILL, BILL_BY_COVERS, BILL_BY_ITEMS, BILL_CLOSED, TOKEN } from "../helpers/bill-data";
 import { assignLine, initialSplitForm, splitBodyFrom } from "@/lib/bill/split-form";
 import { bridge, startRuntime, stopRuntime } from "../helpers/sync-runtime";
-import { addDraft, DEMO, DUE } from "../helpers/sync-data";
+import { addDraft, DEMO, DUE, openDraft } from "../helpers/sync-data";
 
 // The Comanda page after M20 (plan step 20): the page READS /api/menu and /api/table-sessions/:id/lines and WRITES only into the outbox. Here
 // apiJson answers the reads and records every call, a real runtime (memory outbox, the real queue and overlay) stands behind the
@@ -289,6 +289,128 @@ describe("Comanda page: reading", () => {
     const before = reads(LINES).length;
     await bridge.runtime!.outbox.settle([{ opId: op.opId, status: "applied", settledAt: 1 }]);
     await waitFor(() => expect(reads(LINES).length).toBe(before + 1));
+  });
+});
+
+describe("Comanda page: an operation the server took, before the order is read again", () => {
+  const NEW_LINE = {
+    ...LINE_STEW,
+    id: addDraft(9).scope.lineId!,
+    updatedAt: "2026-11-02T19:40:00+00:00",
+  };
+  const failed: Result = {
+    ok: false,
+    status: 0,
+    error: { code: "network", message: "Nessuna rete" },
+  };
+  const unread = async () =>
+    (await bridge.runtime!.outbox.outcomes()).filter((o) => o.unread !== undefined).length;
+  const settleAdd = async () => {
+    const op = await bridge.runtime!.outbox.enqueue(addDraft(9));
+    await waitFor(() => expect(row(NEW_LINE.id).textContent).toContain("In coda"));
+    await bridge.runtime!.outbox.settle([
+      { opId: op.opId, status: "applied", settledAt: 1, unread: { lines: [NEW_LINE] } },
+    ]);
+    await waitFor(() => expect(row(NEW_LINE.id)?.textContent ?? "").not.toContain("In coda"));
+  };
+  const readAgain = async () => {
+    const before = reads(LINES).length;
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(reads(LINES).length).toBe(before + 1));
+  };
+
+  it("stays while the read fails or is the worker's older copy, and gives way to the next live read", async () => {
+    await open();
+    viewReply = failed;
+    await settleAdd();
+    expect(row(NEW_LINE.id)).not.toBeNull();
+
+    viewReply = ok(ORDER_VIEW, "2026-11-02T19:39:00.000Z");
+    await readAgain();
+    expect(row(NEW_LINE.id)).not.toBeNull();
+    expect(await unread()).toBe(1);
+
+    // A colleague removed it meanwhile: the live view is without it, and the kept answer does not bring it back.
+    viewReply = ok(ORDER_VIEW);
+    await readAgain();
+    await waitFor(() => expect(row(NEW_LINE.id)).toBeNull());
+    await waitFor(async () => expect(await unread()).toBe(0));
+  });
+
+  it("effects that show up after the first read (the queue opened late) cause exactly one more read", async () => {
+    await open();
+    const { outbox } = bridge.runtime!;
+    vi.spyOn(outbox, "pending").mockResolvedValue([]); // the operation left the outbox before this page saw it
+    const before = reads(LINES).length;
+    const op = await outbox.enqueue(addDraft(9));
+    await act(async () => {
+      await outbox.settle([
+        { opId: op.opId, status: "applied", settledAt: 1, unread: { lines: [NEW_LINE] } },
+      ]);
+    });
+    await waitFor(async () => expect(await unread()).toBe(0));
+    expect(reads(LINES)).toHaveLength(before + 1);
+  });
+
+  it("a live view is shown as it is even when the kept answer cannot be dropped from the phone", async () => {
+    await open();
+    viewReply = failed;
+    await settleAdd();
+    vi.spyOn(bridge.runtime!.outbox, "markRead").mockRejectedValue(new Error("storage"));
+    viewReply = ok(ORDER_VIEW);
+    await readAgain();
+    await waitFor(() => expect(row(NEW_LINE.id)).toBeNull());
+    expect(await unread()).toBe(1);
+  });
+
+  it("a table the server opened whose order cannot be read says why, next to what the phone knows", async () => {
+    viewReply = {
+      ok: false,
+      status: 500,
+      error: { code: "internal", message: "Errore del server" },
+    };
+    const { outbox } = bridge.runtime!;
+    const op = await outbox.enqueue(openDraft(1));
+    const session = {
+      id: OIDS.session,
+      tableId: OIDS.table,
+      tableName: "Tavolo 1 (demo)",
+      covers: 2,
+      openedAt: "2026-11-02T19:14:00+00:00",
+      businessDate: "2026-11-02",
+      waiter: DEMO,
+      billRequested: false,
+      coperto: null,
+    };
+    await outbox.settle([
+      { opId: op.opId, status: "applied", settledAt: 1, unread: { lines: [], session } },
+    ]);
+    await open();
+    expect((await screen.findByRole("alert")).textContent).toBe("Errore del server");
+  });
+
+  it("right after an applied send nothing is left to send, so the bar offers no Invia", async () => {
+    await open();
+    expect(screen.getByRole("button", { name: "Comanda · 2 righe · 1 da inviare" })).toBeTruthy();
+    viewReply = failed;
+    const op = await bridge.runtime!.outbox.enqueue({
+      ...addDraft(3),
+      kind: "fire",
+      payload: { sessionId: OIDS.session, lineIds: [LINE_STEW.id] },
+      scope: { sessionId: OIDS.session },
+    });
+    await waitFor(() => expect(bridge.runtime!.getSnapshot().pending).toBe(1));
+    const fired = { ...LINE_STEW, state: "fired" as const };
+    await act(async () => {
+      await bridge.runtime!.outbox.settle([
+        { opId: op.opId, status: "applied", settledAt: 1, unread: { lines: [fired] } },
+      ]);
+    });
+    await waitFor(() => expect(bridge.runtime!.getSnapshot().pending).toBe(0));
+    expect(await screen.findByRole("button", { name: "Comanda · 2 righe" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Invia secondi/ })).toBeNull();
   });
 });
 

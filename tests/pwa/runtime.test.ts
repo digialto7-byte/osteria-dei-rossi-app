@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openOutbox } from "@/pwa/outbox";
 import { createSyncRuntime } from "@/pwa/runtime";
-import { DEMO, SYNC_IDS } from "../helpers/sync-data";
+import { LINE_STEW } from "../helpers/orders-data";
+import { addDraft, DEMO, SYNC_IDS } from "../helpers/sync-data";
 
 // The runner starts only once the current user is known, and logging out clears that user (M20 review finding 8).
 const runner = vi.hoisted(() => ({
@@ -73,5 +74,19 @@ describe("the runner and the current user", () => {
         item: { id: SYNC_IDS.item, name: "x" },
       }),
     ).rejects.toThrow(/Not signed in/);
+  });
+
+  it("clearUser drops the kept order lines of applied operations; the queue and the notices stay", async () => {
+    const { runtime, outbox } = await open(true);
+    const done = await outbox.enqueue(addDraft(1));
+    await outbox.enqueue(addDraft(2));
+    await outbox.settle([
+      { opId: done.opId, status: "applied", settledAt: 1, unread: { lines: [LINE_STEW] } },
+    ]);
+    await runtime.clearUser();
+    expect((await outbox.outcomes()).map((o) => [o.opId, o.unread])).toEqual([
+      [done.opId, undefined],
+    ]);
+    expect(await outbox.pending()).toHaveLength(1);
   });
 });
