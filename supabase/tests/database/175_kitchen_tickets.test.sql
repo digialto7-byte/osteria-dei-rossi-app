@@ -203,7 +203,8 @@ select is((pg_temp.rows('1997-11-20 18:00:00+00') -> 'tickets' -> 199 ->> 'fired
 
 -- Roles: kitchen_tickets() reads the current business day; a line fired now for the check. Every fixed instant above is
 -- in 2025, so no fixture line can fall on the real business day this file runs on (it did on 1998-11-03, CI).
-select pg_temp.mkl('r1', 't1', 'secondi', 1, clock_timestamp() - interval '1 minute');
+-- Fired at the instant itself, not a minute ago: in the first minute after the 02:00 cutoff that was yesterday's business day (CI, 1998-12-25 01:00:07Z).
+select pg_temp.mkl('r1', 't1', 'secondi', 1, clock_timestamp());
 create temporary table kt (nm text primary key, j jsonb);
 grant insert, select on kt to authenticated;
 grant select on reg to authenticated;
