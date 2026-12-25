@@ -241,8 +241,14 @@ as $$
            'packCount', si.pack_count, 'packSize', si.pack_qty, 'packUnit', si.pack_unit, 'packLabel', si.pack_label,
            'costCentreId', l.cost_centre_id, 'costCentre', c.name, 'creditQty', l.credit_qty, 'creditedAmount', a.credited_amount,
            'lotCode', l.lot_code, 'expiry', l.expiry, 'reviewed', l.reviewed_at is not null, 'checks', to_jsonb(l.checks),
-           'receivedQty', a.received_qty, 'baseUnit', a.base_unit, 'unitCostEur', a.unit_price)
+           -- Approved: what the ledger holds, whatever the pack says today. Not decided yet: what an approval would post. Rejected: nothing.
+           'receivedQty', case when i.status = 'approved' then m.qty when i.status in ('review', 'duplicate') then a.received_qty end,
+           'baseUnit', case when i.status = 'approved' then r.base_unit when i.status in ('review', 'duplicate') then a.base_unit end,
+           'unitCostEur', case when i.status = 'approved' then m.unit_cost when i.status in ('review', 'duplicate') then a.unit_price end)
     from public.invoice_line l
+    join public.invoice i on i.tenant_id = l.tenant_id and i.id = l.invoice_id
+    left join public.raw_lot r on r.tenant_id = p_tenant and r.invoice_line_id = l.id
+    left join public.stock_movement m on m.tenant_id = p_tenant and m.raw_lot_id = r.id and m.type = 'receipt' and m.ref_type = 'invoice_line' and m.ref_id = l.id
     left join public.ingredient g on g.tenant_id = p_tenant and g.id = l.ingredient_id
     left join public.ingredient sg on sg.tenant_id = p_tenant and sg.id = l.suggested_ingredient_id
     left join public.supplier_item si on si.tenant_id = p_tenant and si.id = l.supplier_item_id
@@ -295,7 +301,8 @@ begin
   return v_header || jsonb_build_object(
     'blockers', app.connector_invoice_blockers(v_tenant, v_preview -> 'blockers'),
     'receiptDate', v_preview -> 'receiptDate',
-    'toPay', v_preview -> 'payable',
+    -- Only while it can still be approved; from then on the payable says it.
+    'toPay', case when v_header ->> 'status' in ('review', 'duplicate') then v_preview -> 'payable' end,
     'payable', (select jsonb_build_object('id', p.id, 'status', p.status, 'amount', p.amount, 'creditedAmount', p.credited_amount,
                                           'dueDate', p.due_date, 'paidOn', p.paid_on)
                   from public.payable p where p.tenant_id = v_tenant and p.invoice_id = v_id),
@@ -345,6 +352,35 @@ as $$
 $$;
 revoke all on function app.connector_invoice_changes(jsonb, jsonb, text[]) from public, anon, authenticated, service_role;
 
+create function app.connector_invoice_header_patch(p_invoice uuid, p_header jsonb) returns void
+  language sql
+  volatile
+  security definer
+  set search_path = ''
+as $$
+  select public.review_update_header(p_invoice, (
+    select jsonb_object_agg(case e.key when 'number' then 'number_raw' when 'date' then 'invoice_date' when 'dueDate' then 'due_date'
+                                       when 'netTotal' then 'net_total' when 'vatTotal' then 'vat_total' when 'grossTotal' then 'gross_total' end, e.value)
+      from jsonb_each(p_header) e))
+$$;
+revoke all on function app.connector_invoice_header_patch(uuid, jsonb) from public, anon, authenticated, service_role;
+
+-- Between two steps of one correction: an invoice that has just become a duplicate takes no further step, so the refusal says so and names the look-alike.
+create function app.connector_invoice_still_open(p_tenant uuid, p_invoice uuid) returns void
+  language plpgsql
+  stable
+  security definer
+  set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.invoice i where i.tenant_id = p_tenant and i.id = p_invoice and i.status = 'duplicate') then
+    raise exception 'correction_makes_duplicate' using errcode = 'P0001',
+      detail = app.connector_invoice_blockers(p_tenant, app.approval_blockers(p_invoice, null))::text;
+  end if;
+end
+$$;
+revoke all on function app.connector_invoice_still_open(uuid, uuid) from public, anon, authenticated, service_role;
+
 create function app.connector_invoice_correct(p_body jsonb, p_grant uuid) returns jsonb
   language plpgsql
   volatile
@@ -360,6 +396,7 @@ declare
   v_others integer;
   v_header jsonb;
   v_changes jsonb;
+  v_packs jsonb;
   l jsonb;
 begin
   if v_before is null then
@@ -368,10 +405,24 @@ begin
   select jsonb_object_agg(x.line_id, x.item) into v_lines from app.connector_invoice_lines(v_tenant, v_id) x;
   select count(*) into v_others from public.invoice_line x join public.invoice i on i.tenant_id = x.tenant_id and i.id = x.invoice_id
    where x.tenant_id = v_tenant and x.invoice_id <> v_id and i.status = 'review' and x.ingredient_id is not null;
+  -- The packs that other invoices in review use now.
+  select coalesce(jsonb_object_agg(si.id, jsonb_build_array(si.pack_count, si.pack_qty, si.pack_unit)), '{}'::jsonb) into v_packs
+    from public.supplier_item si
+   where si.tenant_id = v_tenant and exists (
+           select 1 from public.invoice_line x join public.invoice i on i.tenant_id = x.tenant_id and i.id = x.invoice_id
+            where x.tenant_id = v_tenant and x.supplier_item_id = si.id and x.invoice_id <> v_id and i.status = 'review' and x.superseded_at is null);
 
-  -- The supplier first (its change clears the mappings), the header last (it can move the invoice to duplicate, which locks the rest).
+  -- The supplier and the header (number, date) can each move the invoice to duplicate, which locks it. With a new supplier: the header first, so the
+  -- supplier's check sees the final number and date, then the lines (its change clears their mappings). Without one: the header last.
   if p_body ? 'supplierId' then
+    if p_body ? 'header' then
+      perform app.connector_invoice_header_patch(v_id, p_body -> 'header');
+      perform app.connector_invoice_still_open(v_tenant, v_id);
+    end if;
     perform public.review_set_supplier(v_id, (p_body ->> 'supplierId')::uuid, null);
+    if p_body ?| array['competenceMonth', 'lines'] then
+      perform app.connector_invoice_still_open(v_tenant, v_id);
+    end if;
   end if;
   if p_body ? 'competenceMonth' then
     perform public.set_invoice_competence_month(v_id, (p_body ->> 'competenceMonth')::date);
@@ -384,16 +435,13 @@ begin
                                          else e.key end, e.value)
         from jsonb_each(l - 'lineId') e));
   end loop;
-  if p_body ? 'header' then
-    perform public.review_update_header(v_id, (
-      select jsonb_object_agg(case e.key when 'number' then 'number_raw' when 'date' then 'invoice_date' when 'dueDate' then 'due_date'
-                                         when 'netTotal' then 'net_total' when 'vatTotal' then 'vat_total' when 'grossTotal' then 'gross_total' end, e.value)
-        from jsonb_each(p_body -> 'header') e));
+  if p_body ? 'header' and not p_body ? 'supplierId' then
+    perform app.connector_invoice_header_patch(v_id, p_body -> 'header');
   end if;
 
   v_after := app.connector_invoice_header(v_tenant, v_id);
   v_header := app.connector_invoice_changes(v_before, v_after,
-    array['status', 'supplier', 'supplierVat', 'number', 'date', 'dueDate', 'netTotal', 'vatTotal', 'grossTotal', 'competenceMonth']);
+    array['status', 'supplierId', 'supplier', 'supplierVat', 'number', 'date', 'dueDate', 'netTotal', 'vatTotal', 'grossTotal', 'competenceMonth']);
   select coalesce(jsonb_agg(jsonb_build_object('lineId', d.line_id, 'position', d.item -> 'position', 'description', d.item -> 'description',
                                                'changes', d.changes) order by d.ord), '[]'::jsonb) into v_changes
     from (select x.*, app.connector_invoice_changes(v_lines -> x.line_id::text, x.item,
@@ -418,6 +466,11 @@ begin
     'invoice', v_after, 'headerChanges', v_header, 'lineChanges', v_changes,
     'otherInvoicesLinesMapped', (select count(*) from public.invoice_line x join public.invoice i on i.tenant_id = x.tenant_id and i.id = x.invoice_id
                                   where x.tenant_id = v_tenant and x.invoice_id <> v_id and i.status = 'review' and x.ingredient_id is not null) - v_others,
+    'otherInvoicesLinesRepacked', (select count(*) from public.invoice_line x
+                                     join public.invoice i on i.tenant_id = x.tenant_id and i.id = x.invoice_id
+                                     join public.supplier_item si on si.tenant_id = x.tenant_id and si.id = x.supplier_item_id
+                                    where x.tenant_id = v_tenant and x.invoice_id <> v_id and i.status = 'review' and x.superseded_at is null
+                                      and v_packs -> si.id::text <> jsonb_build_array(si.pack_count, si.pack_qty, si.pack_unit)),
     'blockers', case when v_after ->> 'status' = 'approved' then '[]'::jsonb
                      else app.connector_invoice_blockers(v_tenant, app.approval_blockers(v_id, null)) end);
 end
@@ -468,12 +521,11 @@ begin
     'lines', (select coalesce(jsonb_agg(jsonb_build_object(
                        'position', x.item -> 'position', 'subPosition', x.item -> 'subPosition', 'description', left(x.item ->> 'description', 120),
                        'isStock', x.item -> 'isStock', 'ingredient', x.item -> 'ingredient', 'qty', x.item -> 'qty', 'unit', x.item -> 'unit',
-                       'receivedQty', m.qty, 'baseUnit', case when m.qty is not null then x.item -> 'baseUnit' end, 'unitCostEur', m.unit_cost,
+                       'receivedQty', x.item -> 'receivedQty', 'baseUnit', x.item -> 'baseUnit', 'unitCostEur', x.item -> 'unitCostEur',
                        'costCentre', x.item -> 'costCentre', 'lineAmount', x.item -> 'lineAmount', 'vatRate', x.item -> 'vatRate',
                        'creditQty', x.item -> 'creditQty', 'creditedAmount', x.item -> 'creditedAmount', 'lotCode', x.item -> 'lotCode',
                        'expiry', x.item -> 'expiry') order by x.ord), '[]'::jsonb)
                 from app.connector_invoice_lines(v_tenant, v_id) x
-                left join public.stock_movement m on m.tenant_id = v_tenant and m.ref_type = 'invoice_line' and m.ref_id = x.line_id and m.type = 'receipt'
                where not (x.item ->> 'isSplit')::boolean),
     'warnings', jsonb_build_object(
       -- The candidates and the threshold of app.price_variance_check, which raises the alert.
@@ -541,6 +593,9 @@ begin
     when 'approva_fattura' then app.connector_invoice_approve(p_body, p_grant)
     when 'segna_pagata' then app.connector_invoice_pay(p_body, p_grant)
   end;
+exception when unique_violation then
+  -- The one unique rule a correction can meet: two preferred supplier items for one ingredient. No name is involved (name_taken).
+  raise exception 'mapping_conflict' using errcode = 'P0001';
 end
 $$;
 revoke all on function app.connector_invoice_apply(text, jsonb, uuid) from public, anon, authenticated, service_role;
@@ -683,7 +738,7 @@ as $$
     when p_state = 'P0002' then 'not_found'
     -- SP5: the venue's plan lacks the module.
     when p_message = 'feature_disabled' then 'forbidden'
-    when p_message in ('invoice_changed', 'approval_blocked', 'no_payable', 'paid_on_future') then p_message
+    when p_message in ('invoice_changed', 'approval_blocked', 'no_payable', 'paid_on_future', 'correction_makes_duplicate', 'mapping_conflict') then p_message
     when p_message in ('payable_already_paid', 'payable_paid_locked') then 'already_paid'
     when p_message in ('invoice_not_in_review', 'invoice_already_approved', 'invoice_rejected', 'invoice_line_frozen') then 'invoice_not_editable'
     -- What the person can fix in the same correction: the review procedures' own codes, a closed list.
@@ -696,14 +751,14 @@ as $$
     else 'internal' end
 $$;
 
--- The refusal of a write; a blocked approval also carries its blockers.
+-- The refusal of a write; a blocked approval, and a correction stopped by a duplicate, also carry the blockers.
 create function app.connector_write_refusal(p_state text, p_message text, p_detail text) returns jsonb
   language sql
   immutable
   set search_path = ''
 as $$
   select jsonb_build_object('ok', false, 'code', app.connector_write_code(p_state, p_message))
-         || case when p_state = 'P0001' and p_message = 'approval_blocked' then jsonb_build_object('blockers', p_detail::jsonb) else '{}'::jsonb end
+         || case when p_state = 'P0001' and p_message in ('approval_blocked', 'correction_makes_duplicate') then jsonb_build_object('blockers', p_detail::jsonb) else '{}'::jsonb end
 $$;
 revoke all on function app.connector_write_refusal(text, text, text) from public, anon, authenticated, service_role;
 

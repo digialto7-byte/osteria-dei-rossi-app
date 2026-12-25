@@ -496,7 +496,7 @@ const invoiceDetailData = z.strictObject({
   ...invoiceHead.shape,
   blockers: blockerList,
   receiptDate: isoDate.nullable(),
-  toPay: amountToPay,
+  toPay: amountToPay.nullable(),
   payable: z
     .strictObject({
       id: z.uuid(),
@@ -565,6 +565,7 @@ const correctionData = z.strictObject({
     z.strictObject({ lineId: z.uuid(), position: int, description: text, changes }),
   ),
   otherInvoicesLinesMapped: int,
+  otherInvoicesLinesRepacked: int,
   blockers: blockerList,
 });
 const approvalData = z.strictObject({

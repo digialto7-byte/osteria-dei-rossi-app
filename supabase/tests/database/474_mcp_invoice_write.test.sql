@@ -9,7 +9,7 @@
 --   7. the write limit, the module switched off (forbidden), tenant B untouched. Fake data; amounts are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(72);
+select plan(80);
 
 insert into auth.users (id, email) values
   ('c6000000-0000-4000-8000-000000000001', 'owner-a@example.test'), ('c6000000-0000-4000-8000-000000000002', 'admin-a@example.test'),
@@ -109,6 +109,7 @@ begin
 end $$;
 create function pg_temp.read(p_args jsonb) returns jsonb language plpgsql as $$
 begin
+  delete from app.connector_context;
   raise exception using message = public.connector_read('fattura_dettaglio', p_args)::text, errcode = 'P0099';
 exception when sqlstate 'P0099' then
   return sqlerrm::jsonb;
@@ -284,6 +285,38 @@ select is((select string_agg(pg_temp.step1('correggi_fattura', jsonb_build_objec
   'not_found non_stock_has_ingredient cost_centre_required credit_qty_exceeds_qty not_found invalid_request',
   'tenant B''s supplier, an ingredient on a non-stock line, no centre, too much credit, a line of another invoice, tenant B''s ingredient');
 
+-- A second supplier of the same name: the id is the change, and it is audited.
+insert into public.supplier (id, tenant_id, name, vat_number, payment_terms_days) values
+  ('5a000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', 'Fornitore Demo Srl', null, 60);
+insert into k values ('same', pg_temp.step1('correggi_fattura', jsonb_build_object('invoiceId', pg_temp.i(5), 'supplierId', '5a000000-0000-4000-8000-000000000003')));
+select is((select string_agg(x ->> 'field', ',') from jsonb_array_elements(pg_temp.k('same') #> '{data,preview,headerChanges}') x), 'supplierId',
+  'another supplier with the same name is a change of the preview');
+
+-- A new supplier that makes the invoice a duplicate, alone and together with other changes.
+select pg_temp.mk(11, false);
+update public.invoice set supplier_id = null, supplier_vat = null, supplier_name = 'Ignoto', number_raw = 'FT 2' where id = pg_temp.i(11);
+create function pg_temp.sup(b jsonb) returns jsonb language sql as $$
+  select pg_temp.step1('correggi_fattura', jsonb_build_object('invoiceId', pg_temp.i(11), 'supplierId', '5a000000-0000-4000-8000-000000000001') || b) $$;
+select is(pg_temp.sup('{}') #>> '{data,preview,notice}', 'becomes_duplicate', 'the supplier alone: the duplicate outcome is announced');
+insert into k values ('sl', pg_temp.sup(jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('lineId', pg_temp.l(11, 1), 'qty', 3)))));
+select is((pg_temp.k('sl') ->> 'code') || ' ' || (pg_temp.k('sl') #>> '{blockers,0,lookAlike,invoiceId}'), 'correction_makes_duplicate ' || pg_temp.i(2),
+  'with a line: refused, naming the look-alike');
+insert into k values ('sh', pg_temp.sup('{"header": {"number": "FT 11"}}'));
+select is((pg_temp.k('sh') ->> 'ok') || ' ' || (pg_temp.k('sh') #>> '{data,preview,invoice,status}'), 'true review', 'with a new number: judged on the final data, no duplicate');
+
+-- A shared pack, and two preferred items for one ingredient.
+select pg_temp.mk(12); select pg_temp.mk(13);
+update public.invoice_line set supplier_code = 'MAN-12', supplier_item_id = pg_temp.l(12, 9) where id = pg_temp.l(13, 1);
+insert into k values ('pk', pg_temp.step1('correggi_fattura', jsonb_build_object('invoiceId', pg_temp.i(12), 'lines', jsonb_build_array(
+  jsonb_build_object('lineId', pg_temp.l(12, 1), 'pack', '{"count": 6, "size": 1, "unit": "kg"}'::jsonb)))));
+select is(jsonb_build_array(pg_temp.k('pk') #> '{data,preview,otherInvoicesLinesRepacked}', pg_temp.k('pk') #> '{data,preview,otherInvoicesLinesMapped}'), '[1, 0]'::jsonb,
+  'a pack that another invoice in review uses is counted');
+update public.supplier_item set is_preferred = true where id = pg_temp.l(12, 9);
+update public.supplier_item set is_preferred = true, ingredient_id = '1a000000-0000-4000-8000-000000000002' where id = pg_temp.l(13, 9);
+select is(pg_temp.step1('correggi_fattura', jsonb_build_object('invoiceId', pg_temp.i(12), 'lines', jsonb_build_array(
+  jsonb_build_object('lineId', pg_temp.l(12, 1), 'ingredientId', '1a000000-0000-4000-8000-000000000002')))) ->> 'code', 'mapping_conflict',
+  'a second preferred item for an ingredient: its own code, not name_taken');
+
 -- Becoming a duplicate; an approved invoice.
 insert into k values ('dup', pg_temp.step1('correggi_fattura', jsonb_build_object('invoiceId', pg_temp.i(5), 'header', '{"number": "FT 2"}'::jsonb)));
 select is((pg_temp.k('dup') #>> '{data,preview,notice}') || ' ' || (pg_temp.k('dup') #>> '{data,preview,invoice,status}'), 'becomes_duplicate duplicate', 'the duplicate outcome is announced');
@@ -316,6 +349,11 @@ select is(pg_temp.ledger(7), pg_temp.ledger(8), 'parity: lots, movements, prices
 select is((select jsonb_build_array(a.created_by, a.after -> 'grantId') from public.audit_event a where a.entity_id = pg_temp.i(7) and a.action = 'invoice.approved_by_connector'),
   '["c7000000-0000-4000-8000-000000000001", "c9000000-0000-4000-8000-000000000001"]'::jsonb, 'plus the connector''s audit row');
 select pg_temp.conn();
+select is(pg_temp.read(jsonb_build_object('id', pg_temp.i(7))) #> '{data,toPay}', 'null'::jsonb, 'an approved invoice: the payable says what is due, not an estimate');
+update public.supplier_item set pack_count = 6 where id = pg_temp.l(7, 9);
+select is((select jsonb_build_array(x -> 'receivedQty', x -> 'baseUnit', x -> 'unitCostEur') from jsonb_array_elements(pg_temp.read(jsonb_build_object('id', pg_temp.i(7))) #> '{data,lines}') x
+            where x -> 'position' = '1'), '[1.5000, "kg", 10.0000]'::jsonb, 'and its quantities and costs are the posted ones, whatever the pack says now');
+update public.supplier_item set pack_count = 1 where id = pg_temp.l(7, 9);
 select is(pg_temp.step1('approva_fattura', jsonb_build_object('invoiceId', pg_temp.i(7))) ->> 'code', 'invoice_not_editable', 'an approved invoice cannot be approved again');
 select is(pg_temp.step1('correggi_fattura', jsonb_build_object('invoiceId', pg_temp.i(7), 'header', '{"number": "Z"}'::jsonb)) ->> 'code', 'invoice_not_editable', 'nor corrected');
 select is(pg_temp.step1('correggi_fattura', jsonb_build_object('invoiceId', pg_temp.i(7), 'competenceMonth', '1998-03-01', 'lines',

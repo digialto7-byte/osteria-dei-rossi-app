@@ -39,6 +39,9 @@ export const TOOL_CODES = [
   "no_payable",
   "already_paid",
   "paid_on_future",
+  "correction_makes_duplicate",
+  "mapping_conflict",
+  "result_too_large",
   "supplier_required",
   "pack_required",
   "cost_centre_required",
@@ -82,6 +85,12 @@ export const TOOL_MESSAGES: Record<ToolCode, string> = {
   no_payable: "Questa fattura non ha ancora un pagamento: va prima approvata.",
   already_paid: "Questa fattura risulta già pagata. Per correggere il pagamento usa l'app.",
   paid_on_future: "La data del pagamento non può essere nel futuro.",
+  correction_makes_duplicate:
+    "Con questi dati la fattura diventa un doppione di un'altra (vedi lookAlike) e il resto della correzione non si può applicare: non ho scritto nulla. Controlla fornitore, numero e data.",
+  mapping_conflict:
+    "Per questo ingrediente c'è già un altro articolo preferito del fornitore: sistema l'abbinamento nell'app.",
+  result_too_large:
+    "Il risultato è troppo lungo da mostrare qui: restringi la richiesta o usa l'app.",
   supplier_required: "Collega prima il fornitore: gli abbinamenti sono per fornitore.",
   pack_required: "Indica la confezione: l'unità della riga non basta a calcolare la quantità.",
   cost_centre_required: "Una riga non a magazzino richiede un centro di costo.",
@@ -97,7 +106,7 @@ export const TOOL_MESSAGES: Record<ToolCode, string> = {
 
 const reply = z.union([
   z.strictObject({ ok: z.literal(true), data: z.unknown() }),
-  // approval_blocked alone carries its blockers: codes of a closed list, line ids and the look-alike.
+  // approval_blocked and correction_makes_duplicate carry the blockers: codes of a closed list, line ids and the look-alike.
   z.strictObject({ ok: z.literal(false), code: z.string(), blockers: blockerList.optional() }),
 ]);
 
@@ -143,7 +152,7 @@ function toolData(data: unknown, verbatim: readonly string[] = []): CallToolResu
   }
   const structured = { data: clean };
   const text = JSON.stringify(structured);
-  if (text.length > MAX_RESULT_CHARS) return toolError("invalid_request");
+  if (text.length > MAX_RESULT_CHARS) return toolError("result_too_large");
   return { content: [{ type: "text", text }], structuredContent: structured };
 }
 

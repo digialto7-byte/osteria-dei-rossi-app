@@ -11,11 +11,15 @@
 | Tool | Input | Runs | Output |
 |---|---|---|---|
 | `fattura_dettaglio` (read) | `id`, `locationId?`, `page?` (100 lines a page) | `public.invoice_approval_preview` and the invoice's rows | header, flags, totals difference, lines with ids, every blocker with its lines and look-alike, what will be received and at what cost, the payable, active locations and cost centres |
-| `correggi_fattura` | `invoiceId`, `supplierId?`, `competenceMonth?`, `header?`, `lines?` (1–50, each `lineId` + the fields of `review_update_line`), or `conferma` | `review_set_supplier`, `set_invoice_competence_month`, `review_update_line` per line, `review_update_header`, in this order, in one transaction | `notice`, every changed field from/to on any line, lines mapped in other invoices, the invoice after, blockers left |
+| `correggi_fattura` | `invoiceId`, `supplierId?`, `competenceMonth?`, `header?`, `lines?` (1–50, each `lineId` + the fields of `review_update_line`), or `conferma` | `set_invoice_competence_month`, `review_update_line` per line, `review_update_header`; with a new supplier, the header and `review_set_supplier` first; in one transaction | `notice`, every changed field from/to on any line, lines mapped or repacked in other invoices, the invoice after, blockers left |
 | `approva_fattura` | `invoiceId`, `locationId?`, or `conferma` | `approve_invoice` | `notice`, header, amount to pay, location, each line as posted (read from the ledger rows), warnings |
 | `segna_pagata` | `invoiceId`, `paidOn`, or `conferma` | `set_payable_status(…, 'paid', paidOn)` | supplier, number, amount, due date, status from/to, `paidOn` |
 
-The header goes last because it can move the invoice to `duplicate`, which locks everything else.
+The header goes last because it can move the invoice to `duplicate`, which locks everything else. A new supplier can do the same, so with one the
+order is header, supplier, month, lines: the duplicate check sees the final number and date. If the invoice becomes a duplicate with steps still to
+do, the correction is refused (`correction_makes_duplicate`) and names the look-alike.
+
+For an approved invoice, `fattura_dettaglio` gives the quantities and costs that were posted, never a new estimate.
 
 ## Preview and commit
 

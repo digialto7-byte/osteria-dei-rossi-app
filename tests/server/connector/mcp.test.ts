@@ -703,6 +703,7 @@ describe("invoice writes (docs/plans/2026-12-24-mcp-invoice-writes.md)", () => {
           lineChanges: [],
           headerChanges: [{ field: "number", from: "FT 5", to: "FT 2" }],
           otherInvoicesLinesMapped: 0,
+          otherInvoicesLinesRepacked: 0,
           monthTotals: null,
           notice: "becomes_duplicate",
         },
