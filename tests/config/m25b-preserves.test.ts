@@ -333,6 +333,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261214100000_print_settings.sql",
   // Comanda printing PR 2 (December 2026): one migration, added here on purpose.
   "20261217100000_comanda_tickets.sql",
+  // re-pinned on purpose by the MCP invoice tools (December 2026)
+  "20261224100000_connector_invoice_write.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {
