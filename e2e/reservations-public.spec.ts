@@ -246,6 +246,58 @@ test.describe("the public booking page on a phone (360 px)", () => {
     }
   });
 
+  test("a service closed on one date cannot be picked that day and can the next", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const slug = `osteria-demo-${randomUUID().slice(0, 8)}`;
+    await signInWithMagicLink(page, createOwner());
+    const closedDate = addDays(await businessDateOf(page), 3);
+    // Both services are online by default (Pranzo and Cena): only dinner of that date is closed.
+    for (const data of [
+      {
+        publicSlug: slug,
+        privacyControllerName: "Osteria Demo S.r.l. (demo)",
+        privacyContactEmail: "privacy@example.com",
+        closedServices: [{ date: closedDate, serviceKey: "cena" }],
+      },
+      { enabled: true },
+    ]) {
+      const saved = await page.request.patch("/api/settings/reservations", {
+        timeout: CRON_TIMEOUT_MS,
+        data,
+      });
+      expect(saved.status(), await saved.text()).toBe(200);
+    }
+
+    const context = await browser.newContext({ baseURL, viewport: { width: 360, height: 740 } });
+    context.setDefaultTimeout(ACTION_TIMEOUT_MS);
+    context.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT_MS);
+    try {
+      const guest = await context.newPage();
+      await guest.goto(`/prenota/${slug}`);
+      const note = guest.getByText("Cena: per questa data non accettiamo prenotazioni.", {
+        exact: true,
+      });
+      const cena = guest.getByRole("tab", { name: "Cena", exact: true });
+
+      await guest.getByLabel("Data", { exact: true }).fill(closedDate);
+      await expect(note).toBeVisible();
+      await expect(cena).toHaveCount(0);
+      await expect(guest.getByRole("button", { name: "20:00", exact: true })).toHaveCount(0);
+      await expect(guest.getByRole("button", { name: "12:30", exact: true })).toBeEnabled();
+      await expectPhoneFriendly(guest);
+
+      await guest.getByLabel("Data", { exact: true }).fill(addDays(closedDate, 1));
+      await cena.click();
+      await expect(guest.getByRole("button", { name: "20:00", exact: true })).toBeEnabled();
+      await expect(note).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("the English page is reached with ?lang=en and an unknown address is a plain not-available text", async ({
     page,
   }) => {

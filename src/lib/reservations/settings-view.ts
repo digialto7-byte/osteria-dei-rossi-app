@@ -5,6 +5,7 @@ import {
   GROUP_SEATS_MIN,
   GROUP_TABLES_MAX,
   GROUP_TABLES_MIN,
+  MAX_CLOSED_SERVICES,
   PRIVACY_EMAIL_MAX,
   PRIVACY_NAME_MAX,
   PRIVACY_NAME_MIN,
@@ -18,7 +19,11 @@ import {
   VENUE_PHONE_PATTERN,
   type SettingsInvalidReason,
 } from "@/server/reservations/constants";
-import type { ReservationSettings, TableBooking } from "@/server/reservations/output";
+import type {
+  ClosedService,
+  ReservationSettings,
+  TableBooking,
+} from "@/server/reservations/output";
 import type {
   ReservationSettingsBody,
   TableBookingBody,
@@ -52,6 +57,7 @@ export interface SettingsDraft {
   retentionDays: string;
   closedWeekdays: number[];
   closedDates: string[];
+  closedServices: ClosedService[];
   services: ServiceDraft[];
   privacyControllerName: string;
   privacyContactEmail: string;
@@ -113,6 +119,7 @@ export function draftFromSettings(settings: ReservationSettings): SettingsDraft 
     retentionDays: String(settings.retentionDays),
     closedWeekdays: [...settings.closedWeekdays],
     closedDates: [...settings.closedDates],
+    closedServices: [...settings.closedServices],
     services: settings.services.map((s) => ({
       key: s.key,
       name: s.name,
@@ -139,6 +146,8 @@ function whole(value: string): number | null {
 
 const sameList = (a: readonly (string | number)[], b: readonly (string | number)[]) =>
   a.join(",") === b.join(",");
+
+const closureKey = (c: ClosedService) => `${c.date} ${c.serviceKey}`;
 
 /** A limit typed as digits: "" is no limit (null), else 1 to 999; undefined when it is not valid. */
 function limit(value: string): number | null | undefined {
@@ -204,6 +213,10 @@ export function settingsBody(settings: ReservationSettings, draft: SettingsDraft
   if (!sameList(draft.closedDates, settings.closedDates)) {
     body.closedDates = [...draft.closedDates];
   }
+  if (!sameList(draft.closedServices.map(closureKey), settings.closedServices.map(closureKey))) {
+    if (draft.closedServices.length > MAX_CLOSED_SERVICES) return bad("closed_services");
+    body.closedServices = [...draft.closedServices];
+  }
 
   if (servicesChanged(settings, draft.services)) {
     const services: NonNullable<ReservationSettingsBody["services"]> = [];
@@ -268,6 +281,14 @@ export const addDate = (dates: readonly string[], date: string): string[] =>
   dates.includes(date) ? [...dates] : [...dates, date].sort();
 export const removeDate = (dates: readonly string[], date: string): string[] =>
   dates.filter((d) => d !== date);
+
+/** The list sorted by date and service after a pair is added (once) or taken out. */
+export const addClosedService = (list: readonly ClosedService[], add: ClosedService) =>
+  list.some((c) => closureKey(c) === closureKey(add))
+    ? [...list]
+    : [...list, add].sort((a, b) => (closureKey(a) < closureKey(b) ? -1 : 1));
+export const removeClosedService = (list: readonly ClosedService[], remove: ClosedService) =>
+  list.filter((c) => closureKey(c) !== closureKey(remove));
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Bookable tables and groups

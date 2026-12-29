@@ -38,6 +38,8 @@ export const slotsReply = z.strictObject({
       key: z.string(),
       name: z.string(),
       slots: z.array(z.strictObject({ time: hhmm, available: z.boolean() })),
+      // The service takes no bookings on this date. The database sends the key only when it is true.
+      closed: z.literal(true).optional(),
     }),
   ),
 });

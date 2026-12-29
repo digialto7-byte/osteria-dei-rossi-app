@@ -4,6 +4,7 @@ exports[`GET /api/settings/reservations > matches the snapshot of the reply shap
 {
   "cancelUntilMinutes": 0,
   "closedDates": [],
+  "closedServices": [],
   "closedWeekdays": [],
   "enabled": false,
   "horizonDays": 60,

@@ -108,3 +108,15 @@
   - abuse that gets past the DB limits (then a CAPTCHA or a Vercel firewall rule);
   - Supabase offering custom JWT roles that make a dedicated low-privilege role simpler than the gate;
   - a second public write feature: the gate should then become a shared helper.
+
+## Addendum: closing one service on one date (2026-12-29)
+
+`reservation_settings.closed_services` holds `{date, serviceKey}` pairs (migration `20261229100000_reservation_service_closures.sql`). The rule lives in
+`app.reservation_slot_reason` (`service_closed`), so the public page, the public request and a staff move all follow it.
+
+- The public slots read answers a closed service with no times and `closed: true`; when every online service of the date is closed, it answers as for a closed date.
+- Staff bookings typed by hand stay allowed, as on a closed date; the screen shows a notice. A move onto a closed service is refused. Existing bookings are not touched,
+  and a change of the party alone stays allowed.
+- Claude (ADR-050) is refused on a closed service and, from this change, on a whole closed day too.
+- `closed` (slots) and `closedServices` (staff day) are sent only when there is something to say, and the app reads a missing key as "none", so the app may go live
+  before the database. In the settings reply `closedServices` is always sent: with the database first, only the owner's settings screen waits for the new app.

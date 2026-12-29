@@ -30,6 +30,7 @@ export const RESERVATION_SETTINGS = {
   retentionDays: 30,
   closedWeekdays: [] as number[],
   closedDates: [] as string[],
+  closedServices: [] as { date: string; serviceKey: string }[],
   services: [
     {
       key: "pranzo",
@@ -153,6 +154,7 @@ export const WAITER_ROW_ACCEPTED: WaiterReservationRow = {
 
 const dayShape = <R>(rows: R[]) => ({
   businessDate: "2026-11-20",
+  closedServices: [] as { date: string; serviceKey: string }[],
   services: [
     {
       key: "pranzo",

@@ -181,3 +181,8 @@ ruling.
 - `feature_disabled` inside a connector write now answers `forbidden` (it was `invalid_request`).
 - **A new power needs a new consent** (lead ruling, 2026-12-25). A grant keeps the version of the text the person accepted. The invoice tools need
   version 2 and answer `reconsent_required` on an older grant; the other tools are unaffected. The next tool with a new power raises the version.
+
+## Addendum: closed days and closed services (2026-12-29)
+
+`crea_prenotazione` is refused on a closed day (`closed`) and on a service closed for that date (`service_closed`); `disponibilita` says both. The check is in the connector's
+prepare and commit, not in the staff procedure: staff in the app may still book by hand. See the addendum of ADR-032.

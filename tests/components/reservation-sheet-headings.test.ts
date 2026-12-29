@@ -92,6 +92,7 @@ const SHEETS: [string, string, () => ReturnType<typeof createElement>][] = [
         ...common,
         date: "2026-11-20",
         services: SERVICES,
+        closedServices: [],
         onSubmit: none,
       }),
   ],

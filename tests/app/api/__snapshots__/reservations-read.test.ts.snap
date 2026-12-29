@@ -78,6 +78,7 @@ exports[`GET /api/reservations/:id > matches the snapshot 1`] = `
 exports[`GET /api/reservations?date= > matches the snapshot of the owner's and the waiter's reply shape > owner 1`] = `
 {
   "businessDate": "2026-11-20",
+  "closedServices": [],
   "services": [
     {
       "counts": {
@@ -182,6 +183,7 @@ exports[`GET /api/reservations?date= > matches the snapshot of the owner's and t
 exports[`GET /api/reservations?date= > matches the snapshot of the owner's and the waiter's reply shape > waiter 1`] = `
 {
   "businessDate": "2026-11-20",
+  "closedServices": [],
   "services": [
     {
       "counts": {

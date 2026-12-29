@@ -2764,6 +2764,8 @@ export const it = {
   "reservationError.settings.retention_days": "I dati dei clienti si conservano da 1 a 365 giorni.",
   "reservationError.settings.closed_weekdays": "I giorni di chiusura vanno da lunedì a domenica.",
   "reservationError.settings.closed_dates": "Le date di chiusura non sono valide (massimo 366).",
+  "reservationError.settings.closed_services":
+    "I servizi chiusi non sono validi (massimo 366, solo servizi esistenti).",
   "reservationError.settings.privacy_controller_name":
     "Il nome del titolare del trattamento ha da 2 a 200 caratteri.",
   "reservationError.settings.privacy_contact_email": "L'e-mail per la privacy non è valida.",
@@ -2793,6 +2795,8 @@ export const it = {
     "La data non è valida: puoi vedere da 62 giorni fa fino al limite delle prenotazioni.",
   "reservationError.service": "L'orario non rientra nel servizio scelto.",
   "reservationError.slot.closed": "Il locale è chiuso quel giorno.",
+  "reservationError.slot.service_closed":
+    "Per quella data questo servizio non accetta prenotazioni.",
   "reservationError.slot.service": "L'orario non rientra nel servizio scelto.",
   "reservationError.slot.seating": "L'orario è fuori dagli orari di prenotazione del servizio.",
   "reservationError.slot.grid": "L'orario non è tra quelli disponibili (ogni 15, 30 o 60 minuti).",
@@ -2847,6 +2851,16 @@ export const it = {
   "reservations.closedDates.add": "Aggiungi data",
   "reservations.closedDates.remove": "Togli",
   "reservations.closedDates.removeAria": "Togli {date}",
+  "reservations.closedServices": "Servizi chiusi per data",
+  "reservations.closedServices.hint":
+    "Chiude le prenotazioni online di un solo servizio in una data. Le prenotazioni già prese restano.",
+  "reservations.closedServices.none": "Nessun servizio chiuso.",
+  "reservations.closedServices.date": "Data del servizio chiuso",
+  "reservations.closedServices.service": "Servizio chiuso",
+  "reservations.closedServices.add": "Aggiungi",
+  "reservations.closedServices.remove": "Togli",
+  "reservations.closedServices.removeAria": "Togli {service} del {date}",
+  "reservations.closedServices.notice": "Servizio chiuso alle prenotazioni online",
   "reservations.services": "Orari di prenotazione per servizio",
   "reservations.service.limitHint": "Lascia vuoto per nessun limite.",
   "reservations.service.online": "{name}: prenotabile online",
@@ -3002,6 +3016,8 @@ export const it = {
   "publicReservationError.cancel_closed": "Il tempo per annullare online è finito.",
   "publicReservationError.cancel_status": "Questa prenotazione non si può più annullare online.",
   "publicReservationError.slot.closed": "Il locale è chiuso quel giorno.",
+  "publicReservationError.slot.service_closed":
+    "Per quella data questo servizio non accetta prenotazioni.",
   "publicReservationError.slot.service": "L'orario non rientra nel servizio scelto.",
   "publicReservationError.slot.seating": "L'orario è fuori dagli orari di prenotazione.",
   "publicReservationError.slot.grid": "Scegli uno degli orari proposti.",
@@ -3056,6 +3072,7 @@ export const it = {
   "publicReservation.services": "Servizio",
   "publicReservation.pickDate": "Scegli una data per vedere gli orari.",
   "publicReservation.closed": "Quel giorno siamo chiusi. Scegli un'altra data.",
+  "publicReservation.serviceClosed": "{service}: per questa data non accettiamo prenotazioni.",
   "publicReservation.noSlots": "Nessun orario disponibile per questa data. Prova un altro giorno.",
   "publicReservation.slotsLoading": "Cerco gli orari…",
   "publicReservation.slotUnavailable": "{time}, non disponibile",

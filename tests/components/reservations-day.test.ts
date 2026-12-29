@@ -792,6 +792,33 @@ describe("Nuova prenotazione", () => {
       fireEvent.change(sheet().getByLabelText(label), { target: { value } });
   };
 
+  it("a service closed to online booking is said on the day and, for its date and service only, on the sheet; it can still be saved", async () => {
+    const notice = "Servizio chiuso alle prenotazioni online";
+    dayReply = ok({
+      ...RESERVATIONS_DAY,
+      closedServices: [
+        { date: "2026-11-20", serviceKey: "cena" },
+        { date: "2026-12-31", serviceKey: "pranzo" },
+      ],
+    });
+    writeReply = ok({});
+    await open();
+    expect(screen.getByText(`Cena: ${notice}`)).toBeTruthy();
+    expect(screen.queryByText(`Pranzo: ${notice}`)).toBeNull();
+    const pick = (label: string, value: string) =>
+      fireEvent.change(sheet().getByLabelText(label), { target: { value } });
+    pick("Servizio", "pranzo");
+    expect(sheet().queryByText(notice)).toBeNull();
+    pick("Data", "2026-12-31");
+    expect(sheet().getByText(notice)).toBeTruthy();
+    pick("Data", "2026-11-20");
+    pick("Servizio", "cena");
+    expect(sheet().getByText(notice)).toBeTruthy();
+    fill({ Ora: "20:00" });
+    fireEvent.click(sheet().getByRole("button", { name: "Salva prenotazione" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+  });
+
   it("starts on the viewed day with the party at 2, and sends exactly the typed fields (no e-mail key when empty)", async () => {
     writeReply = ok({});
     await open();

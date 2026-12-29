@@ -15,6 +15,7 @@ import {
   GROUP_TABLES_MAX,
   GROUP_TABLES_MIN,
   MAX_CLOSED_DATES,
+  MAX_CLOSED_SERVICES,
   PRIVACY_EMAIL_MAX,
   PRIVACY_NAME_MAX,
   PRIVACY_NAME_MIN,
@@ -91,6 +92,11 @@ export const reservationSettingsBody = z
     retentionDays: range(SETTINGS_RANGES.retentionDays),
     closedWeekdays: z.array(z.number().int().min(1).max(7)).max(7),
     closedDates: z.array(z.iso.date()).max(MAX_CLOSED_DATES),
+    closedServices: z
+      .array(
+        z.strictObject({ date: z.iso.date(), serviceKey: z.string().regex(SERVICE_KEY_PATTERN) }),
+      )
+      .max(MAX_CLOSED_SERVICES),
     services: z.array(serviceBody).max(6),
     privacyControllerName: privacyName.nullable(),
     privacyContactEmail: privacyEmail.nullable(),

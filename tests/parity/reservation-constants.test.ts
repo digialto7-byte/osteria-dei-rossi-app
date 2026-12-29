@@ -11,6 +11,7 @@ import {
   GROUP_TABLES_MAX,
   GROUP_TABLES_MIN,
   MAX_CLOSED_DATES,
+  MAX_CLOSED_SERVICES,
   MARKS,
   NOT_READY_REASONS,
   PARTY_MAX,
@@ -34,6 +35,7 @@ const read = (name: string) =>
   readFileSync(new URL(`../../supabase/migrations/${name}`, import.meta.url), "utf8");
 const core = read("20261124100000_reservation_core.sql");
 const settings = read("20261124100200_reservation_settings.sql");
+const closures = read("20261229100000_reservation_service_closures.sql");
 const publicApi = read("20261128100000_reservation_public.sql");
 const found = (name: string, text: string, pattern: RegExp) => {
   const match = pattern.exec(text);
@@ -101,6 +103,11 @@ describe("settings bounds match the migration", () => {
     expect(MAX_CLOSED_DATES).toBe(Number(m[1]));
   });
 
+  it("closed services are at most the validator's length", () => {
+    const m = found("closed services", closures, /jsonb_array_length\(p\) > (\d+)/);
+    expect(MAX_CLOSED_SERVICES).toBe(Number(m[1]));
+  });
+
   it("HH:MM and the service limits are the validator's", () => {
     const m = found("time", core, /\(v ->> 'firstSeating'\) ~ '([^']+)'/);
     expect(new RegExp(m[1]!).source).toBe(TIME_PATTERN.source);
@@ -141,7 +148,7 @@ describe("table and group bounds match the migrations", () => {
 
 describe("reason codes match what the writers raise", () => {
   it("reservation_settings_invalid reasons are the fields of the writer", () => {
-    const reasons = [...settings.matchAll(/reservation_settings_fail\('(\w+)'\)/g)].map(
+    const reasons = [...closures.matchAll(/reservation_settings_fail\('(\w+)'\)/g)].map(
       (x) => x[1],
     );
     expect([...new Set(reasons)].sort()).toEqual([...SETTINGS_INVALID_REASONS].sort());
@@ -176,7 +183,7 @@ describe("staff action bounds and reasons match the migrations (A10)", () => {
   it("slot_unavailable reasons are what app.reservation_slot_reason returns", () => {
     const body = found(
       "slot reason",
-      request,
+      closures,
       /function app\.reservation_slot_reason[\s\S]*?\n\$\$;/,
     )[0];
     const reasons = [...body.matchAll(/return '(\w+)';/g)].map((x) => x[1]);
