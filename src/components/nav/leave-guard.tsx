@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   createContext,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   type ComponentProps,
@@ -47,7 +47,8 @@ export function LeaveGuardProvider({ children }: { children: React.ReactNode }) 
 /** Registers `guard` while the page is shown (null: none). Give it a stable identity (`useCallback`). */
 export function useLeaveGuard(guard: LeaveGuard | null): void {
   const { register } = useContext(LeaveGuardContext);
-  useEffect(() => {
+  // With the paint, not after it: a passive effect leaves a gap in which an exit tapped at once is not asked.
+  useLayoutEffect(() => {
     register(guard);
     return () => register(null);
   }, [guard, register]);
