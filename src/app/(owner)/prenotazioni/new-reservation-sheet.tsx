@@ -1,7 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, ErrorAlert, Field, Select, SubHeading, TextInput } from "@/components/ui";
+import {
+  Button,
+  Card,
+  ErrorAlert,
+  Field,
+  Muted,
+  Select,
+  SubHeading,
+  TextInput,
+} from "@/components/ui";
 import { useFocusIntoView } from "@/components/use-focus-into-view";
 import { t } from "@/lib/i18n";
 import {
@@ -11,16 +20,19 @@ import {
   STAFF_PHONE_PATTERN,
   TIME_PATTERN,
 } from "@/server/reservations/constants";
+import type { ClosedService } from "@/server/reservations/output";
 import type { StaffReservationBody } from "@/server/reservations/schemas";
 import { InfoTip } from "@/components/info-tip";
 
 /**
  * "Nuova prenotazione": a booking taken by phone. Name, phone, party, date and time are required; the e-mail is optional (with one, the customer gets the
- * confirmation). It starts accepted. There is no note field on purpose. The service is chosen here because the time must belong to it; the server checks that.
+ * confirmation). It starts accepted. A service closed to online booking on that date is said, not refused: staff may still book it.
+ * There is no note field on purpose. The service is chosen here because the time must belong to it; the server checks that.
  */
 export function NewReservationSheet({
   date,
   services,
+  closedServices,
   busy,
   error,
   onSubmit,
@@ -28,6 +40,7 @@ export function NewReservationSheet({
 }: {
   date: string;
   services: { key: string; name: string }[];
+  closedServices: ClosedService[];
   busy: boolean;
   error: string | null;
   onSubmit: (body: StaffReservationBody) => void;
@@ -138,6 +151,11 @@ export function NewReservationSheet({
           ))}
         </Select>
       </Field>
+      <div role="status">
+        {closedServices.some((c) => c.date === day && c.serviceKey === serviceKey) && (
+          <Muted>{t("reservations.closedServices.notice")}</Muted>
+        )}
+      </div>
       <Field label={t("reservations.field.emailOptional")}>
         <TextInput
           name="newEmail"

@@ -103,8 +103,9 @@ export function RequestForm({ slug, locale }: { slug: string; locale: Locale }) 
   }, [wantsSlots, date, partyNumber, slotsNonce, base, locale, startSlots]);
 
   const list = slots !== null && slots !== "loading" ? slots : null;
-  const activeKey =
-    list?.services.find((service) => service.key === serviceKey)?.key ?? list?.services[0]?.key;
+  // A service closed on this date is a note, never the open tab, even when it was the tab of the date before.
+  const open = list?.services.filter((service) => !service.closed) ?? [];
+  const activeKey = open.find((service) => service.key === serviceKey)?.key ?? open[0]?.key;
   // A choice the latest times no longer offer (a place was taken meanwhile) is not a choice.
   const chosen =
     picked &&

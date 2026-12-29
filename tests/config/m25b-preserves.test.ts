@@ -335,6 +335,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261217100000_comanda_tickets.sql",
   // re-pinned on purpose by the MCP invoice tools (December 2026)
   "20261224100000_connector_invoice_write.sql",
+  // Service closures (December 2026): one migration, added here on purpose.
+  "20261229100000_reservation_service_closures.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {

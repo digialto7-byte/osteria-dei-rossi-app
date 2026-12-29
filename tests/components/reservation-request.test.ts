@@ -90,6 +90,46 @@ describe("the booking form", () => {
     expect(document.body.textContent).not.toMatch(/tavol|table/i);
   });
 
+  describe("a service closed on the date", () => {
+    const PRANZO = { key: "pranzo", name: "Pranzo", slots: [{ time: "12:30", available: true }] };
+    const CENA = SLOTS_REPLY.services[0]!;
+    const CENA_CLOSED = { key: "cena", name: "Cena", slots: [], closed: true };
+    const note = "Cena: per questa data non accettiamo prenotazioni.";
+
+    it("is a note with no tab and no time; the open service is offered, also when Cena was the open tab", async () => {
+      slotsReply = ok({ ...SLOTS_REPLY, services: [PRANZO, CENA] });
+      await loaded();
+      await pickDate("2026-12-30");
+      fireEvent.click(await screen.findByRole("tab", { name: "Cena" }));
+      expect(screen.getByRole("button", { name: "19:00" })).toBeTruthy();
+
+      slotsReply = ok({ ...SLOTS_REPLY, date: "2026-12-31", services: [PRANZO, CENA_CLOSED] });
+      await pickDate("2026-12-31");
+      expect(await screen.findByText(note)).toBeTruthy();
+      expect(screen.queryByRole("tab", { name: "Cena" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "19:00" })).toBeNull();
+      expect(screen.getByRole("button", { name: "12:30" })).toBeTruthy();
+
+      slotsReply = ok({ ...SLOTS_REPLY, date: "2027-01-01", services: [PRANZO, CENA] });
+      await pickDate("2027-01-01");
+      expect(await screen.findByRole("tab", { name: "Cena" })).toBeTruthy();
+      expect(screen.queryByText(note)).toBeNull();
+    });
+
+    it("closed between the read and the send: the refusal is worded and the times are read again", async () => {
+      await loaded();
+      await fillEverything();
+      fireEvent.click(ack());
+      postReply = failure(422, "slot_unavailable", { reason: "service_closed" });
+      slotsReply = ok({ ...SLOTS_REPLY, services: [PRANZO, CENA_CLOSED] });
+      const before = slotCalls().length;
+      fireEvent.click(submitButton());
+      expect(await screen.findByText(note)).toBeTruthy();
+      expect(slotCalls().length).toBeGreaterThan(before);
+      expect(screen.queryByRole("button", { name: "19:00" })).toBeNull();
+    });
+  });
+
   it("shows a loading text first, and the not-available message for a 404", async () => {
     pageReply = failure(404, "not_found");
     show();

@@ -246,6 +246,10 @@ insert into p27_objs values
 -- SP5 PR 3 (20261209101700_entitlements_console.sql), left out on purpose: the console's entitlement read and three writes.
   ('public_fn', 'platform_tenant_entitlements'), ('public_fn', 'platform_set_plan'), ('public_fn', 'platform_set_feature_override'),
   ('public_fn', 'platform_set_entitlement_mode');
+-- Service closures (20261229100000_reservation_service_closures.sql), left out on purpose: the closed_services column with its check, its validator and the connector's closure check.
+insert into p27_objs values
+  ('column', 'reservation_settings.closed_services'), ('constraint', 'reservation_settings.reservation_settings_closed_services_check'),
+  ('app_fn', 'reservation_closed_services_ok'), ('app_fn', 'connector_booking_closure');
 select is((select count(*)::int from p27_objs o where case o.kind
               when 'app_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = o.name)
               when 'public_fn' then exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = o.name)
@@ -278,7 +282,7 @@ insert into unchanged values
   ('app.menu_push_periods(uuid, timestamp with time zone, timestamp with time zone)', '9a8ca48215fb1935bf1f208b8eb1feb6'),
   ('app.discards_vs_push_json(uuid, date, timestamp with time zone)', 'c316fc120376c51c1bb3820d5251273b'),
   ('app.forecast_json(uuid, text, date, timestamp with time zone)', 'ac7930444dba421b830ef8901ab6b80e'),
-  ('app.reservations_day_json(uuid, text, date, timestamp with time zone)', '1352702ca1e2e04db40103c899829602'),
+  ('app.reservations_day_json(uuid, text, date, timestamp with time zone)', '530c10042127e4fc051046d7041f60c3' /* re-pinned on purpose by service closures (20261229100000_reservation_service_closures.sql; was 1352702ca1e2e04db40103c899829602): closedServices, sent only when there is one */),
   ('app.kpi_sales_lines(uuid, date, date)', '062abe6d320266baa73fd790a495bb74'),
   ('app.order_line_portions(numeric, integer, integer)', 'd2aa06dd9d58279d904107b6bf0f9bb4'),
   ('app.demo_purge_tables()', '420d4be1e82b0c768360361070bdf29b' /* re-pinned on purpose by invoice fixed costs (December 2026); was 388c1f5828f79d565ef17fa20f3278db: invoice_fixed_cost_link joins the purge list */ /* re-pinned on purpose by web push (was ff9b354f1efa632693281432010d2277): push_delivery and push_outbox join the list */ /* re-pinned on purpose by the MCP connector (PR 1, step 4; review finding 1): the demo reset also deletes connector_grant and tenant_connector_event ; was 184b7f9825ba4b3c658d4c2e903cfe15 */ /* re-pinned on purpose by comanda-uscite (step 3; was 7921893e) */ /* re-pinned on purpose by opening stock (step 5; was 5a0d9d6e) */),

@@ -20,6 +20,11 @@ export function parseReply<S extends z.ZodType>(schema: S, data: unknown): z.inf
 }
 
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
+/** One service closed to online booking on one date. */
+export const closedService = z.strictObject({ date: z.string(), serviceKey: z.string() });
+export type ClosedService = z.infer<typeof closedService>;
+// The app is deployed before the database (20261229100000): a reply without the key means "none".
+const closedServices = z.array(closedService).default([]);
 const limit = z.number().int().nullable();
 
 export const settingsService = z.strictObject({
@@ -50,6 +55,7 @@ const settingsShape = {
   retentionDays: z.number().int(),
   closedWeekdays: z.array(z.number().int()),
   closedDates: z.array(z.string()),
+  closedServices,
   services: z.array(settingsService),
   privacy: z.strictObject({
     controllerName: z.string().nullable(),
@@ -145,6 +151,7 @@ export const waiterReservationRow = z.strictObject(rowShape);
 const dayShape = <R extends z.ZodType>(row: R) =>
   z.strictObject({
     businessDate: z.string(),
+    closedServices,
     services: z.array(
       z.strictObject({
         key: z.string(),

@@ -14,9 +14,11 @@ import {
 } from "@/components/ui";
 import { t, type MessageKey } from "@/lib/i18n";
 import {
+  addClosedService,
   addDate,
   draftFromSettings,
   NUMBER_FIELDS,
+  removeClosedService,
   removeDate,
   settingsBody,
   slugPreview,
@@ -57,6 +59,8 @@ export function ReservationsCard({
 }) {
   const [draft, setDraft] = useState<SettingsDraft>(() => draftFromSettings(settings));
   const [newDate, setNewDate] = useState("");
+  const [closureDate, setClosureDate] = useState("");
+  const [closureService, setClosureService] = useState(settings.services[0]?.key ?? "");
   const [localError, setLocalError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -79,6 +83,8 @@ export function ReservationsCard({
     onSave(result.body);
   }
 
+  // A service a later version dropped has no name any more: its key says which one it was.
+  const serviceName = (key: string) => settings.services.find((s) => s.key === key)?.name ?? key;
   const preview = slugPreview(origin, draft.publicSlug);
   // A page that is on can always be switched off; one that is off needs the server's "ready".
   const switchDisabled = busy || (!settings.ready && !settings.enabled);
@@ -218,6 +224,82 @@ export function ReservationsCard({
           className="self-start"
         >
           {t("reservations.closedDates.add")}
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-rule pt-3">
+        <p className="font-bold">{t("reservations.closedServices")}</p>
+        <InfoTip>{t("reservations.closedServices.hint")}</InfoTip>
+        {draft.closedServices.length === 0 ? (
+          <Muted>{t("reservations.closedServices.none")}</Muted>
+        ) : (
+          <ul aria-label={t("reservations.closedServices")} className="flex flex-col gap-2">
+            {draft.closedServices.map((closure) => {
+              const service = serviceName(closure.serviceKey);
+              return (
+                <li
+                  key={`${closure.date} ${closure.serviceKey}`}
+                  className="flex flex-wrap items-center gap-3"
+                >
+                  <span className="[overflow-wrap:anywhere]">
+                    <span className="num">{closure.date}</span> · {service}
+                  </span>
+                  <Button
+                    variant="quiet"
+                    aria-label={t("reservations.closedServices.removeAria", {
+                      date: closure.date,
+                      service,
+                    })}
+                    disabled={busy}
+                    onClick={() =>
+                      change({ closedServices: removeClosedService(draft.closedServices, closure) })
+                    }
+                  >
+                    {t("reservations.closedServices.remove")}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Field label={t("reservations.closedServices.date")}>
+          <TextInput
+            name="reservationsClosureDate"
+            type="date"
+            value={closureDate}
+            disabled={busy}
+            onChange={(event) => setClosureDate(event.target.value)}
+          />
+        </Field>
+        <Field label={t("reservations.closedServices.service")}>
+          <Select
+            name="reservationsClosureService"
+            value={closureService}
+            disabled={busy}
+            onChange={(event) => setClosureService(event.target.value)}
+          >
+            {settings.services.map((service) => (
+              <option key={service.key} value={service.key}>
+                {service.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Button
+          variant="secondary"
+          disabled={busy || closureDate === "" || closureService === ""}
+          onClick={() => {
+            change({
+              closedServices: addClosedService(draft.closedServices, {
+                date: closureDate,
+                serviceKey: closureService,
+              }),
+            });
+            setClosureDate("");
+          }}
+          className="self-start"
+        >
+          {t("reservations.closedServices.add")}
         </Button>
       </div>
 

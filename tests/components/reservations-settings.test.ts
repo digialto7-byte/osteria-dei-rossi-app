@@ -180,6 +180,52 @@ describe("ReservationsCard", () => {
     expect(onSave).toHaveBeenCalledWith({ closedDates: [] });
   });
 
+  it("a closed service is added once per (date, service), sorted, by name, and sent as pairs", () => {
+    const onSave = vi.fn();
+    card({ onSave });
+    const add = (date: string, service: string) => {
+      type("Data del servizio chiuso", date);
+      fireEvent.change(field("Servizio chiuso"), { target: { value: service } });
+      fireEvent.click(screen.getByRole("button", { name: "Aggiungi" }));
+    };
+    add("2026-12-31", "cena");
+    add("2026-12-31", "cena");
+    add("2026-12-24", "pranzo");
+    const list = screen.getByRole("list", { name: "Servizi chiusi per data" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(list.textContent).toContain("2026-12-31 · Cena");
+    save();
+    expect(onSave).toHaveBeenCalledWith({
+      closedServices: [
+        { date: "2026-12-24", serviceKey: "pranzo" },
+        { date: "2026-12-31", serviceKey: "cena" },
+      ],
+    });
+  });
+
+  it("a closed service can be taken out again; one whose service is gone is shown by its key", () => {
+    const onSave = vi.fn();
+    const gone = { date: "2026-12-31", serviceKey: "brunch" };
+    card({
+      settings: {
+        ...RESERVATION_SETTINGS,
+        closedServices: [{ date: "2026-12-31", serviceKey: "cena" }, gone],
+      },
+      onSave,
+    });
+    expect(screen.getByRole("button", { name: "Togli brunch del 2026-12-31" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Togli Cena del 2026-12-31" }));
+    save();
+    expect(onSave).toHaveBeenCalledWith({ closedServices: [gone] });
+  });
+
+  it("nothing can be added without a date", () => {
+    card();
+    expect((screen.getByRole("button", { name: "Aggiungi" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+
   it("a service edit sends the whole services list with all seven keys per row", () => {
     const onSave = vi.fn();
     card({ onSave });

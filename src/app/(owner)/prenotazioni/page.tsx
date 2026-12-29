@@ -271,6 +271,7 @@ function ReservationsScreen({
       <NewReservationSheet
         date={shownDate}
         services={services}
+        closedServices={day?.closedServices ?? []}
         busy={busy === "new"}
         error={panelError}
         onSubmit={(body: StaffReservationBody) =>
@@ -431,6 +432,15 @@ function ReservationsScreen({
       </div>
       <ErrorAlert message={loadError} />
       {sheet}
+      {day?.services
+        .filter((s) =>
+          day.closedServices.some((c) => c.date === day.businessDate && c.serviceKey === s.key),
+        )
+        .map((s) => (
+          <Muted key={s.key}>
+            {s.name}: {t("reservations.closedServices.notice")}
+          </Muted>
+        ))}
       {day === null ? (
         !loadError && <Muted>{t("common.loading")}</Muted>
       ) : view === "board" ? (

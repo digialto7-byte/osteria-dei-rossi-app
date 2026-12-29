@@ -188,6 +188,7 @@ const availabilityData = z.strictObject({
       reservations: int,
       covers: int,
       onlineSlots: z.array(z.strictObject({ time: text, available: z.boolean() })),
+      closed: z.literal(true).optional(),
     }),
   ),
 });
@@ -904,7 +905,8 @@ export const CONNECTOR_TOOLS: readonly ConnectorTool[] = [
     "Disponibilità",
     'Per una data e un numero di persone: per ogni servizio la finestra prenotabile (from, until) e prenotazioni e coperti già presi. La base è "staff" (basis): ' +
       "il locale può prenotare ogni orario del servizio, da oggi in poi, anche oltre i limiti online. onlineSlots dice solo, per informazione, cosa offre " +
-      "ora la pagina pubblica; non limita una prenotazione fatta con crea_prenotazione.",
+      "ora la pagina pubblica; non limita una prenotazione fatta con crea_prenotazione. Eccezioni: bookable false (data passata o locale chiuso) e un servizio con " +
+      "closed true non accettano prenotazioni.",
     z.strictObject({ date: isoDate, party: int.min(1).max(99) }),
     availabilityData,
   ),

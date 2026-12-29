@@ -26,6 +26,8 @@ export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 export const VENUE_PHONE_PATTERN = /^\+?[0-9 ]{6,20}$/;
 /** reservation_settings.closed_dates holds at most this many dates. */
 export const MAX_CLOSED_DATES = 366;
+/** reservation_settings.closed_services holds at most this many (date, service) pairs. */
+export const MAX_CLOSED_SERVICES = 366;
 /** HH:MM, 00:00 to 23:59. */
 export const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 /** A stable service key (the M25c rule). */
@@ -64,6 +66,7 @@ export const SETTINGS_INVALID_REASONS = [
   "retention_days",
   "closed_weekdays",
   "closed_dates",
+  "closed_services",
   "privacy_controller_name",
   "privacy_contact_email",
   "services",
@@ -112,6 +115,7 @@ export type ReservationAction = (typeof RESERVATION_ACTIONS)[number];
 /** The DETAIL reasons of P0001 slot_unavailable (app.reservation_slot_reason, and dst_gap of the staff functions). */
 export const SLOT_UNAVAILABLE_REASONS = [
   "closed",
+  "service_closed",
   "service",
   "seating",
   "grid",

@@ -30,6 +30,8 @@ export const TOOL_CODES = [
   "not_found",
   "confirmation_invalid",
   "slot_unavailable",
+  "closed",
+  "service_closed",
   "name_taken",
   "version_conflict",
   "drink_not_ingredient",
@@ -71,6 +73,8 @@ export const TOOL_MESSAGES: Record<ToolCode, string> = {
     "Il codice di conferma non è valido o è scaduto: ripeti il primo passo per una nuova anteprima.",
   slot_unavailable:
     "Quell'orario non è prenotabile (data passata o fuori dal servizio): scegli un altro orario.",
+  closed: "Il locale è chiuso quel giorno: non accettiamo prenotazioni.",
+  service_closed: "Per quella data questo servizio non accetta prenotazioni.",
   name_taken: "Esiste già un ingrediente o una ricetta con questo nome: scegline un altro.",
   version_conflict:
     "La ricetta è cambiata nel frattempo: rileggila con ricette e prepara di nuovo la nuova versione.",

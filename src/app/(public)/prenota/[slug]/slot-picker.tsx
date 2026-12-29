@@ -1,6 +1,6 @@
 import { useId, type Ref } from "react";
 import { SegmentedControl } from "@/components/segmented-control";
-import { Button } from "@/components/ui";
+import { Button, Muted } from "@/components/ui";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locale";
 import type { SlotsReply } from "@/server/reservations/public/output";
@@ -12,10 +12,10 @@ export interface Chosen {
 
 /**
  * The services as tabs and the times of the active one as buttons: exactly what the slots reply lists, nothing computed here. A time the database says is taken is
- * shown disabled. No count of places is ever shown or known.
+ * shown disabled. A service closed on the date keeps its place in a note, with no tab and no time. No count of places is ever shown or known.
  */
 export function SlotPicker({
-  services,
+  services: all,
   activeKey,
   chosen,
   locale,
@@ -34,6 +34,7 @@ export function SlotPicker({
 }) {
   const id = useId();
   const panelId = `${id}-panel`;
+  const services = all.filter((service) => !service.closed);
   const active = services.find((service) => service.key === activeKey);
   const firstFree = active?.slots.find((slot) => slot.available)?.time;
   // The open service is full but another has free times: the form's focus goes to the open tab, where the guest can switch. A free time of
@@ -42,6 +43,13 @@ export function SlotPicker({
     firstFree === undefined && services.some((s) => s.slots.some((x) => x.available));
   return (
     <div className="flex flex-col gap-3">
+      {all
+        .filter((service) => service.closed)
+        .map((service) => (
+          <Muted key={service.key}>
+            {t("publicReservation.serviceClosed", { service: service.name }, locale)}
+          </Muted>
+        ))}
       <SegmentedControl
         label={t("publicReservation.services", {}, locale)}
         segments={services.map((service) => ({

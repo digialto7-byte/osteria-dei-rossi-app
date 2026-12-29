@@ -177,6 +177,11 @@ describe("PATCH /api/settings/reservations", () => {
     ["a phone with letters", { venuePhone: "abc" }],
     ["weekday 8", { closedWeekdays: [8] }],
     ["a closed date that is not a date", { closedDates: ["2026-13-01"] }],
+    [
+      "a closed service whose date is not a date",
+      { closedServices: [{ date: "2026-13-01", serviceKey: "cena" }] },
+    ],
+    ["a closed service with no service", { closedServices: [{ date: "2026-12-31" }] }],
     ["a one-character privacy name", { privacyControllerName: "A" }],
     ["a privacy e-mail without @", { privacyContactEmail: "privacy" }],
     ["enabled as text", { enabled: "true" }],
