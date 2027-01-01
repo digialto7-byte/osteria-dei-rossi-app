@@ -10,7 +10,7 @@ begin;
 lock table app.job_run in share row exclusive mode;
 delete from app.job_run;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(39);
 
 create function pg_temp.err(stmt text) returns text language plpgsql as $$
 declare
@@ -128,7 +128,7 @@ select is((select count(*)::int from unnest(array['anon', 'authenticated', 'serv
 select is((select count(*)::int from pg_trigger where tgrelid = 'public.reservation_event'::regclass and tgfoid = 'app.push_enqueue_reservation()'::regprocedure), 1, 'one trigger, not two');
 select is((select string_agg(n.nspname || '.' || p.proname, ', ' order by n.nspname, p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname in ('app', 'public') and p.prosrc like '%''cancelled\_by\_customer''%'),
-  'app.cancel_reservation_at, app.push_enqueue_reservation', 'only the public cancel writes cancelled_by_customer, and only the push trigger reads it: no staff or Claude path can');
+  'app.cancel_reservation_at, app.push_enqueue_reservation', 'only the public cancel writes cancelled_by_customer, and only the push trigger reads it (by name)');
 
 -- 2. The guest cancels --------------------------------------------------------------------------------------------------------------------------------------------
 select pg_temp.mk(1, '11111111-1111-4111-8111-111111111111', true);
@@ -169,6 +169,8 @@ select is(pg_temp.queued(), '-', 'no push');
 select is(pg_temp.staff('mark_reservation_at', 12, '{"mark": "no_show"}', '30 minutes'), 'no_show', 'a no-show');
 select is(pg_temp.queued(), '-', 'no push');
 select is(pg_temp.staff('mark_reservation_at', 13, '{"mark": "arrived"}', '0'), 'arrived', 'an arrival');
+select is(pg_temp.queued(), '-', 'no push');
+select is(pg_temp.staff('mark_reservation_at', 12, '{"mark": "cancelled_by_customer"}', '30 minutes'), '22023 invalid_request', 'staff cannot mark a booking as cancelled by the guest');
 select is(pg_temp.queued(), '-', 'no push');
 select is(pg_temp.guest_cancel('osteria-demo-a', 13), 'P0001 status_invalid', 'a guest who has arrived can no longer cancel');
 select is(pg_temp.queued(), '-', 'no push');

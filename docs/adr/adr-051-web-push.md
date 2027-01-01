@@ -4,7 +4,7 @@
 - **Date:** 2026-12-02 · **Decided by:** founder for scope (2026-12-02: owner and admin are told when a new reservation arrives, on the iPhone Home
   Screen app, opt-in per person and device); design by the server builder, approved by the lead on 2026-12-02 (with conditions).
 - **Plan:** `docs/plans/2026-12-02-web-push-reservations.md`. Migration `20261209100000_web_push.sql`; pgTAP `460`.
-- **Partly reverses:** ADR-006 (the alert pipeline is in-app only). Alerts stay in-app; only the new-reservation event goes out, and only as a push.
+- **Partly reverses:** ADR-006 (the alert pipeline is in-app only). Alerts stay in-app; only the reservation events of Decision 1 go out, and only as a push.
 - **Builds on:** ADR-003 (tenant_id, RLS, roles in Postgres), ADR-022 (the service worker), ADR-032 (the reservation e-mail outbox), ADR-050 (Claude bookings).
 
 ## Context
@@ -23,7 +23,7 @@
 2. **The payload is minimal:** `{v, type, venue, url}`, where `url` is `/prenotazioni?data=YYYY-MM-DD`. No guest name, phone, party size, time,
    notes or cost. It is encrypted end to end (RFC 8291 aes128gcm), so a push service sees only the ciphertext, its size and the time. The
    notification text is built by the service worker from the type and the venue.
-3. **A database outbox, in the reservation's transaction.** An AFTER INSERT trigger on the booking's first event (`public.reservation_event`, kind `requested` or `created_by_staff`, whose `created_by` names the creator) writes `push_outbox` and one
+3. **A database outbox, in the reservation's transaction.** An AFTER INSERT trigger on the booking's first event (`public.reservation_event`, kind `requested` or `created_by_staff`, whose `created_by` names the creator; since 2027-01-01 also on `cancelled_by_customer`, which has none) writes `push_outbox` and one
    `push_delivery` per subscription. A booking that rolls back (the connector's prepare dry run) leaves nothing. A minute pg_cron job
    (`web-push`) calls `/api/cron/push` only when a delivery is due. Retries are bounded (1, 5 and 15 minutes, 4 attempts). A 404 or 410 from the
    push service deletes the subscription. Outbox rows older than 7 days are deleted by the next claim (so only while pushes still flow; idle rows wait for it).
@@ -47,7 +47,7 @@
 - **An immediate pg_net kick on every insert:** the lead chose a delay of at most about 60 s instead (2026-12-02), so the public booking path cannot wake the route at will.
 
 ## Consequences
-- A new third party per subscription (the browser vendor's push service) receives an opaque, encrypted message per new booking. The privacy notice should
+- A new third party per subscription (the browser vendor's push service) receives an opaque, encrypted message per new booking or guest cancellation. The privacy notice should
   name web push as a channel the staff chose (founder step, with the next privacy review).
 - Key rotation invalidates every subscription, so each device opts in again.
 - Notifications arrive within about a minute. The service worker must show one for every push; iOS revokes the permission of a site that does not.

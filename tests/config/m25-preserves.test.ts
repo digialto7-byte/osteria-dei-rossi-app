@@ -111,7 +111,7 @@ describe("M25 adds no migration", () => {
     const dir = mkdtempSync(join(tmpdir(), "m25-mig-"));
     writeFileSync(join(dir, LAST_MIGRATION), "-- x\n");
     expect(listMigrations(dir).at(-1)).toBe(LAST_MIGRATION);
-    writeFileSync(join(dir, "20261299000000_x.sql"), "-- x\n");
+    writeFileSync(join(dir, "99991231000000_x.sql"), "-- x\n");
     expect(listMigrations(dir).at(-1)).not.toBe(LAST_MIGRATION);
   });
 });

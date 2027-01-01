@@ -117,7 +117,7 @@ describe("M25a leaves migrations, dependencies, nav and the privileged surface a
   it("the migration listing sees an extra file (self-test)", () => {
     const dir = mkdtempSync(join(tmpdir(), "m25a-mig-"));
     writeFileSync(join(dir, LAST_MIGRATION), "-- x\n");
-    writeFileSync(join(dir, "20261299000000_x.sql"), "-- x\n");
+    writeFileSync(join(dir, "99991231000000_x.sql"), "-- x\n");
     const names = listMigrations(dir);
     expect(names[names.length - 1]).not.toBe(LAST_MIGRATION);
   });
