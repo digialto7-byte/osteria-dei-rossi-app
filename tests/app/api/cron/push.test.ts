@@ -103,6 +103,20 @@ describe("POST /api/cron/push", () => {
     );
   });
 
+  it.each(["reservation.cancelled", "reservation.request_cancelled"])(
+    "sends a guest's cancellation (%s) like the other kinds",
+    async (type) => {
+      const url = "/prenotazioni?data=2026-12-10";
+      setup(ok([row(1, { payload: { v: 1, type, venue: "Osteria Demo A", url } })]));
+      const response = await route.POST(post(`Bearer ${SECRET}`));
+      expect(response.status).toBe(200);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(finishes()).toEqual([
+        expect.objectContaining({ p_id: row(1).id, p_outcome: "sent", p_error: null }),
+      ]);
+    },
+  );
+
   it.each([
     ["no header", undefined],
     ["wrong token", "Bearer wrong-token-0123456789abcdef0123456789"],

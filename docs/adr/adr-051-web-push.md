@@ -16,6 +16,10 @@
 ## Decision
 1. **One event, one channel.** A new reservation (an online request, a staff booking, a Claude booking) is pushed to every active owner and admin
    of the venue who turned notifications on, on each such browser, except the person who created it. Nothing else is pushed in v1.
+   **Amended 2027-01-01 (founder):** a cancellation by the guest, through the public link, is pushed too, to the same people:
+   `reservation.cancelled` for a confirmed booking, `reservation.request_cancelled` for a request not confirmed yet (told apart by an earlier
+   `accepted` or `created_by_staff` event). The trigger reads the event `cancelled_by_customer`, which only the public cancel writes, so a decline,
+   a no-show and the jobs stay silent. Same payload, topic and delivery rules. Migration `20270101100000_push_guest_cancellation.sql`; pgTAP `476`.
 2. **The payload is minimal:** `{v, type, venue, url}`, where `url` is `/prenotazioni?data=YYYY-MM-DD`. No guest name, phone, party size, time,
    notes or cost. It is encrypted end to end (RFC 8291 aes128gcm), so a push service sees only the ciphertext, its size and the time. The
    notification text is built by the service worker from the type and the venue.

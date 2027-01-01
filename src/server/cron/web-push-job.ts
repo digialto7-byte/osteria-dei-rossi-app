@@ -4,7 +4,7 @@ import { z } from "zod";
 import { reportError } from "@/lib/observability/report";
 import { sendPush, type PushOutcome, type SendDeps, type Vapid } from "@/server/web-push/webpush";
 
-// Web push for new reservations (ADR-051): the one place where the secret-key client meets the push services. `admin` is handed in by withCron, so this module is
+// Web push for new reservations and guest cancellations (ADR-051): the one place where the secret-key client meets the push services. `admin` is handed in by withCron, so this module is
 // only reachable from the cron route. Per delivery: send -> finish. A delivery that fails never stops the rest, and nothing but ids, outcomes and codes is logged:
 // no endpoint, key, payload or venue name.
 
@@ -28,7 +28,12 @@ export const claimedPush = z
     payload: z
       .object({
         v: z.literal(1),
-        type: z.enum(["reservation.request", "reservation.new"]),
+        type: z.enum([
+          "reservation.request",
+          "reservation.new",
+          "reservation.cancelled",
+          "reservation.request_cancelled",
+        ]),
         venue: z.string().min(1).max(200),
         url: z.string().regex(/^\/prenotazioni\?data=\d{4}-\d{2}-\d{2}$/),
       })

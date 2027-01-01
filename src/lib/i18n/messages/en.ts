@@ -3477,7 +3477,8 @@ export const en: Record<MessageKey, string> = {
   "nav.costCentres": "Cost centres", // (da approvare)
   "nav.password": "Set or change password",
   "webPush.title": "Notifications", // (da approvare)
-  "webPush.intro": "Get an alert on this device when a new reservation arrives.", // (da approvare)
+  "webPush.intro":
+    "Get an alert on this device when a new reservation arrives or a guest cancels one.", // (da approvare)
   "webPush.enable": "Turn on notifications", // (da approvare)
   "webPush.disable": "Turn off", // (da approvare)
   "webPush.test": "Send a test", // (da approvare)
