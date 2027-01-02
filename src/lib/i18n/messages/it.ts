@@ -3521,7 +3521,8 @@ export const it = {
   "nav.costCentres": "Centri di costo", // (da approvare)
   "nav.password": "Imposta o cambia password", // (da approvare)
   "webPush.title": "Notifiche", // (da approvare)
-  "webPush.intro": "Ricevi un avviso su questo dispositivo quando arriva una nuova prenotazione.", // (da approvare)
+  "webPush.intro":
+    "Ricevi un avviso su questo dispositivo quando arriva una nuova prenotazione o un cliente la annulla.", // (da approvare)
   "webPush.enable": "Attiva notifiche", // (da approvare)
   "webPush.disable": "Disattiva", // (da approvare)
   "webPush.test": "Invia una prova", // (da approvare)

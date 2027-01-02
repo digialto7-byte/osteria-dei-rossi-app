@@ -418,6 +418,8 @@
   const PUSH_TITLES = {
     "reservation.request": "Nuova richiesta di prenotazione",
     "reservation.new": "Nuova prenotazione",
+    "reservation.cancelled": "Prenotazione annullata dal cliente", // (da approvare)
+    "reservation.request_cancelled": "Richiesta annullata dal cliente", // (da approvare)
     test: "Notifica di prova",
   };
   const PUSH_DEFAULT_URL = "/prenotazioni";

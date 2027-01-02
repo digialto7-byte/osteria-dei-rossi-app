@@ -19,6 +19,24 @@ describe("public/sw.js push", () => {
     });
   });
 
+  it.each([
+    ["reservation.cancelled", "Prenotazione annullata dal cliente"],
+    ["reservation.request_cancelled", "Richiesta annullata dal cliente"],
+  ])(
+    "shows a guest's cancellation (%s) with its own title and the day's link",
+    async (type, title) => {
+      const worker = loadWorker("t1");
+      const url = "/prenotazioni?data=2026-12-10";
+      await worker.push({ v: 1, type, venue: "Osteria Demo", url });
+      expect(worker.showNotification).toHaveBeenCalledWith(title, {
+        body: "Osteria Demo",
+        tag: `${type}|${url}`,
+        renotify: true,
+        data: { url },
+      });
+    },
+  );
+
   it("still shows a notification for a payload it cannot read, and never keeps a foreign link", async () => {
     const worker = loadWorker("t1");
     await worker.push("not json");

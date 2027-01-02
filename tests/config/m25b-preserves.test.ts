@@ -337,6 +337,8 @@ const ALLOWED_NEW_MIGRATIONS = [
   "20261224100000_connector_invoice_write.sql",
   // Service closures (December 2026): one migration, added here on purpose.
   "20261229100000_reservation_service_closures.sql",
+  // Push on a guest cancellation (January 2027): one migration, added here on purpose.
+  "20270101100000_push_guest_cancellation.sql",
 ];
 
 function pageFiles(root: string, dir = ""): string[] {
